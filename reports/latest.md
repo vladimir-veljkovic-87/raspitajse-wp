@@ -1,9 +1,9 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.70 — Kompletan transakcioni rollback paket za combined staging release
-- Task ID: 2.70
-- Result: PASS
-- Recorded at (UTC): 2026-11-17T17:23:46Z
+- Task: Zadatak 2.71 — Immutable transactional snapshot i combined staging deploy
+- Task ID: 2.71
+- Result: PARTIAL
+- Recorded at (UTC): 2026-11-29T07:58:17Z
 - Source branch: feature/task-2.70-transactional-staging-rollback
 - Source HEAD: 2c0c70123af61fc539f61d3349fff369fe1cd9d5
 - Source working tree clean: YES
@@ -12,88 +12,43 @@
 
 ## Task report
 
-Zadatak 2.70 — Kompletan transakcioni rollback paket za combined staging release
+Zadatak 2.71 — Immutable transactional snapshot i combined staging deploy
 
-PASS: COMPLETE_TRANSACTIONAL_STAGING_ROLLBACK_READY
+Result BLOCKED: PREFLIGHT_MISMATCH.
+Report helper result PARTIAL because its supported result enum has no BLOCKED value.
 
-Branch feature/task-2.70-transactional-staging-rollback.
-Verified local/remote HEAD 2c0c70123af61fc539f61d3349fff369fe1cd9d5.
-Direct parent accepted release 0c233ad646d7f8f0bac1079eb21f7e73b43d29b0.
-Baseline f6093c11d71ddc175ebf83fc69453c20aaca5239.
-Accepted release preflight confirmed 19 ahead, 0 behind and exactly 22 changed paths.
-Working tree clean. Previous 2.69.2 attestation PASS.
+Remote release feature/task-2.70-transactional-staging-rollback 2c0c70123af61fc539f61d3349fff369fe1cd9d5.
+Remote staging f6093c11d71ddc175ebf83fc69453c20aaca5239.
+Server checkout clean at 1da38e2cb4d53e1f4356d6454248b9a276c2c6fa, branch feature/task-2.68-wp-7.1.2-release-preparation.
+Server repository non-bare. core.sparseCheckout not configured.
+Staging realpath verified exactly /home/u601262303/domains/raspitajse.com/public_html/public_html_stage.
+Marker regular non-symlink, contains f6093c11d71ddc175ebf83fc69453c20aaca5239.
+Communications manifest regular non-symlink.
+Python3, flock, git, rsync, php and wp available.
+Process sample contained ps only, using PID/name/state/elapsed time without arguments.
 
-Changed files
-- deployment/deploy-staging.sh
-- deployment/tests/transactional-release-rollback-harness.sh
+Preflight mismatch
+git worktree list --porcelain reported two additional stale detached worktree registrations:
+- /tmp/raspitajse-task-2.49-report-fix.fE8qkX at f43ca1637b008837459bda8d3ae11fd4ccdc70fa
+- /tmp/raspitajse-task-2.51.2-report-repair.GRTQwe at f082ca22fa1f3d22de481cc139796c96c5266bee
+Both were explicitly marked prunable with gitdir file pointing to a non-existent location.
+The primary checkout itself is a normal worktree. The stop decision interprets these unexpected additional registrations as failure of the task's no-unexpected-worktree-state precondition. No prune, removal, reset, checkout or server repair was attempted.
 
-No delta outside deployment. All 20 accepted release paths outside deployment retain identical blobs; the accepted 22-path inventory includes two deployment paths.
-
-Interface
-snapshot-release <branch> [previous-sha]
-restore-release <branch> <previous-sha>
-Snapshot reads previous SHA from marker and rejects a conflicting explicit argument. Missing marker requires explicit previous SHA. Restore requires explicit previous SHA and exact checked-out HEAD.
-Python 3 is required and documented in usage; available in test environment, no server installation attempted.
-
-Mutation plan
-Deterministic PREVIOUS..HEAD Git diff expands any package change to all three package roots and 15 core root files. Changed/deleted owned allowlisted files are included individually. Vendor roots are reconciled and snapshotted only when their diff is touched. Retired roots are protected when present in previous Git tree and absent in release. Marker and Communications manifest are included with absence represented. Absent parent directories are recorded for safe rmdir cleanup.
-Owned-file rsync now uses --no-implied-dirs to preserve existing parent attributes outside the plan. Owned changed/deleted paths reject symlink components.
-
-Snapshot
-Root /home/u601262303/deploy-state/raspitajse-release-snapshots-v1.
-Key is full PREVIOUS_SHA--HEAD_SHA.
-metadata.json contains format 1, previous/head and SHA-256 of deterministic manifest.json.
-Manifest contains sorted plan, file/directory/absence inventories with SHA-256 file hashes and absent-parent ledger. Runtime bytes, including drift from Git baseline, are authoritative.
-Same-parent temporary snapshot is fully verified before exclusive publication flock and atomic rename. Duplicate rejection occurs under lock. Cleanup removes only the operation-created temporary directory. No latest/glob selection, legacy fallback, retention or pruning.
-
-Restore
-Before writes validates exact pair, checkout/marker transaction, safe types, path components, metadata, complete manifest and payload.
-Content is restored and verified first, including removal of newly created ledger files and package/vendor extras. Communications manifest and marker are restored last, byte-exact or absent.
-Content failure leaves marker/manifest unchanged and reports failure. A failed restore may leave partially restored content, requiring recovery while the caller retains transaction locks.
-Successful restore verifies aggregate ledger prestate. Unrelated paths and legacy/package-v2 snapshots remain outside the plan.
-
-Validation
-Docker dependencies were prepared locally, then bridge networking disconnected. All behavioral tests ran offline in private fixture roots. No server paths remained in fixture script copies.
-bash -n PASS for deployment and both harness scripts.
-git diff --check PASS, including final commit in fresh clone.
-shellcheck SKIPPED, not installed.
-Immutable package harness PASS twice.
-Transactional release harness PASS twice.
-Both harnesses PASS twice again in fresh clone of exact final commit.
-Stacked product journey PASS twice, repeated twice in fresh clone.
-Candidate desired positions, employer job posting, candidate application tracking and private-message notification harnesses PASS.
-PHP lint PASS for cumulative product PHP changes and imported core PHP files.
-Initial stdin-fed lint invocation failed from argument handling; direct Docker invocation and final fresh-clone lint passed.
-Fresh checkout confirmed accepted release as direct parent and no changes outside deployment.
-
-Behavioral coverage
-- Exact pair key, deterministic plan and coexistence of multiple pairs.
-- Full package and changed owned restoration after actual fixture changed deploy.
-- Newly created file/parent cleanup and deleted file return.
-- Runtime drift restored from snapshot rather than Git.
-- Marker and manifest byte-exact restoration, including absence.
-- Untouched vendor remains unchanged during changed deploy; touched vendor fully restored with extras removed.
-- Existing and absent retired-plugin lifecycle.
-- Duplicate rejection leaves first snapshot fingerprint unchanged.
-- Deterministic concurrency uses separate checkouts and publication-directory flock held until both temporary snapshots have metadata. Release yields exactly one success and one rejection, with no operation temp left.
-- Wrong previous and metadata HEAD rejection.
-- Changed/missing/extra snapshot payload, bad metadata and symlinked root/payload/metadata rejected before target changes.
-- Injected prepublication failure cleans only its temporary snapshot.
-- Injected failure after content restore but before state copy preserves marker and manifest.
-- Successful full runtime fingerprint equals prestate.
-- Unrelated runtime/deploy-state, legacy and package-v2 sentinels preserved.
-
-Remote feature HEAD verified equal to local. Remote staging and prior release remained unchanged.
-Real server snapshot/restore/deploy invocations 0.
-Staging filesystem and DB/cache changes 0.
-Scheduler/mail/payment/browser actions 0.
-Production access 0.
+Lock acquisition NOT STARTED. No task locks held. Required order cron-runner then runtime and reverse release remains unexecuted.
+WordPress bootstrap count 0.
+Runtime protection re-attestation NOT RUN.
+Snapshot invocation count 0; metadata/manifest verification NOT RUN.
+Intended snapshot key f6093c11d71ddc175ebf83fc69453c20aaca5239--2c0c70123af61fc539f61d3349fff369fe1cd9d5 under /home/u601262303/deploy-state/raspitajse-release-snapshots-v1.
+No snapshot created, changed or deleted.
+Deploy invocation count 0; exit status NOT APPLICABLE.
+All post-deploy gates NOT RUN because preflight stopped.
+Restore count 0; rollback NOT APPLICABLE.
+DB/cache mutations attributable to task 0.
+HTTP/mail/scheduler/payment/browser actions 0.
+No server task-private directory or guard created; server cleanup not applicable.
 Deploy NO.
+Production access 0.
 Production touched: NO.
-No SSH or WordPress runtime invocation in Task 2.70. Test container removed.
 
-Report publication initially blocked by automatic approval review usage limit; the publication command was not executed at that time. User requested continuation.
-
-Next task defined only
-Zadatak 2.71 — Immutable transactional snapshot i combined staging deploy.
-Start from exact remote 2c0c70123af61fc539f61d3349fff369fe1cd9d5, confirm Python 3 and active runtime protections, acquire cron-runner then runtime locks, create/verify exact commit-pair snapshot, perform one combined changed deploy and server-side gates. On any failed gate invoke exact restore-release and prove byte-exact prestate, marker and manifest. No browser/fixture journey or production access. Not executed here.
+The existing SSH .bashrc nexport command-not-found diagnostic was observed; no shell configuration was changed.
+Task 2.72 not executed or recommended as ready.
