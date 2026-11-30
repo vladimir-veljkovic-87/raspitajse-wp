@@ -1,174 +1,291 @@
-# Zadatak 2.71.3.2 — Dodaj ripgrep u offline test sliku i završi release 2.71.3
+# Zadatak 2.71.4 — Fresh-key single-process transactional staging deploy
 
 Status: READY
-Supersedes blocked execution: 2.71.3.1 — PARTIAL: ADDITIONAL_TEST_DEPENDENCY_REQUIRED — ripgrep
-Base branch: feature/task-2.70-transactional-staging-rollback
-Base HEAD: 2c0c70123af61fc539f61d3349fff369fe1cd9d5
-Staging marker / PREVIOUS_SHA: f6093c11d71ddc175ebf83fc69453c20aaca5239
+Staging PREVIOUS_SHA: f6093c11d71ddc175ebf83fc69453c20aaca5239
+Release branch: feature/task-2.71.3-wp-7.1.5-postdeploy-verifier
+Release HEAD / HEAD_SHA: 8bba193a0c81813dc9d4c022f0fbe2b05f9640da
+Previous task: 2.71.3.2 — PASS
 Production: FORBIDDEN
-Risk class: AUTONOMOUS_SAFE
-Mutation class: REPOSITORY_ONLY_RELEASE_REFRESH_WITH_PINNED_TEST_DEPENDENCIES
-Deployment: FORBIDDEN
-Time budget: 90 minutes
+Risk class: CONTROLLED_STAGING_MUTATION
+Mutation class: ONE_FRESH_SNAPSHOT_ONE_CHANGED_DEPLOY_MANDATORY_ROLLBACK
+Remote SSH transaction processes: EXACTLY_ONE
+Browser/fixture journey: FORBIDDEN
+Time budget: 60 minutes
 
 ## Cilj
 
-Dodaj jedini dokazano nedostajući harness dependency, Debian paket `ripgrep`, u disposable PHP test sliku i zatim izvrši kompletan Zadatak 2.71.3 bez staging ili produkcijskih mutacija.
+Izvrši tačno jedan transakcioni `changed` deploy novog WordPress 7.1.5 release-a na staging.
+
+Cela serverska transakcija mora teći unutar jednog neprekinutog foreground SSH procesa koji preuzima oba locka i drži iste deskriptore kroz preflight, runtime attestation, fresh-key snapshot, deploy, repository-owned verifier, postdeploy runtime gate i eventualni rollback.
 
 Uspešan rezultat:
 
-`PASS: WP_7_1_5_RELEASE_AND_POSTDEPLOY_VERIFIER_READY`
+`PASS: WP_7_1_5_SINGLE_PROCESS_TRANSACTIONAL_STAGING_DEPLOY_VERIFIED`
 
-Ovaj dokument menja samo odobrenu package listu iz 2.71.3.1. Svi ostali zahtevi iz `tasks/2.71.3.md` i `tasks/2.71.3.1.md` ostaju obavezni.
+## Izričito odobrenje
+
+Bez dodatnog pitanja odobreni su samo:
+
+- lokalne read-only Git/GitHub provere;
+- tačno jedna foreground SSH invokacija ka odobrenom Hostinger staging nalogu;
+- task-private lokalni wrapper/output fajlovi i cleanup;
+- nonblocking lock acquisition propisanim redosledom;
+- najviše dva kontrolisana fail-closed WordPress bootstrapa;
+- jedan novi exact `snapshot-release` za PREVIOUS_SHA--HEAD_SHA;
+- jedno `changed` deploy izvršenje;
+- jedan read-only `verify-staging-release.sh` poziv;
+- jedan `restore-release` samo ako deploy ili postdeploy gate ne prođe;
+- objava jednog konačnog izveštaja na `codex-reports`.
+
+Nisu odobreni drugi SSH proces, drugi deploy, `full` deploy, reuse ili brisanje starog snapshota, DB migracija, ručna runtime popravka, browser/fixture podaci, merge/push drugih grana ili produkcija.
 
 ## Obavezni kontekst
 
 Pročitaj u celosti:
 
-- `tasks/2.71.3.md`;
-- `tasks/2.71.3.1.md`;
-- `reports/20261129T142242Z-zadatak-2_71_3.md`;
-- `reports/20261129T144008Z-zadatak-2_71_3_1.md`;
-- sve ostale dokumente i izveštaje koje ta dva zadatka zahtevaju.
+- `AGENTS.md`;
+- `CODEX_WORKFLOW.md`;
+- `CODEX_HOST_RESILIENCE.md`;
+- `STAGING_MUTATION_POLICY.md`;
+- `STAGING_DEFINITION_OF_DONE.md`;
+- `tasks/2.71.md`, `tasks/2.71.1.md`, `tasks/2.71.2.md`;
+- konačne izveštaje 2.69.2, 2.70, 2.71.2 i 2.71.3.2;
+- `deployment/deploy-staging.sh` na exact release HEAD-u;
+- `deployment/verify-staging-release.sh` na exact release HEAD-u.
 
-Potvrdi pre rada:
+Ne menjaj tracked fajlove. Ne pravi novu feature granu ili commit.
 
-- base i remote reference su nepromenjeni;
-- source working tree je čist na exact base HEAD-u;
-- propisana feature grana i dalje ne postoji lokalno ni remote;
-- prethodni pokušaji nisu napravili implementaciju, WordPress import, commit, push, SSH poziv ili staging mutaciju;
-- zvanična PHP bazna slika ima RepoDigest `docker.io/library/php@sha256:ab657f49471efd8ec265ce14ee20a855e19aee3f3ed3c55910528dab9fa3ffd8`;
-- postojeći derived cache, ako se koristi, odgovara prijavljenom image ID-u `sha256:fb15e161c4b965605e2871bbc5e20ab2192c727356a3066beffcd6541b5e1137` i nije pokrenut.
+## Lokalni preflight — bez SSH
 
-Ako bilo šta odstupa, ne veruj cache-u; ponovo izgradi disposable sliku iz exact zvaničnog RepoDigest-a. Ne menjaj host.
+Pre jedine SSH invokacije potvrdi:
 
-## Jedino novo odobrenje
+1. remote release branch HEAD je tačno `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`;
+2. remote `staging` je tačno `f6093c11d71ddc175ebf83fc69453c20aaca5239`;
+3. release HEAD ima `2c0c70123af61fc539f61d3349fff369fe1cd9d5` kao pretka;
+4. konačni 2.71.3.2 izveštaj je PASS i remote feature HEAD mu odgovara;
+5. lokalni checkout je čist na exact release grani/HEAD-u;
+6. `bash -n` prolazi za deploy i verifier skriptu;
+7. verifier interfejs je tačno:
 
-Pored pet već odobrenih Debian paketa iz 2.71.3.1, izričito je dozvoljen još samo:
+`bash deployment/verify-staging-release.sh <branch> <previous> <head> <repo> <target> <marker> <communications-manifest>`
 
-- `ripgrep` iz standardnog Debian Bookworm repozitorijuma pod `deb.debian.org`.
+Ako bilo šta odstupa, završi `BLOCKED: LOCAL_RELEASE_PREFLIGHT_MISMATCH` bez SSH-a.
 
-Finalna eksplicitna package lista je:
+## Jedan remote proces
 
-- `git`;
-- `rsync`;
-- `python3`;
-- `unzip`;
-- `ca-certificates`;
-- `ripgrep`.
+Serverski rad izvrši kroz tačno jednu foreground SSH komandu. Preporučeni oblik je jedan `ssh <odobreni-alias> 'bash --noprofile --norc -s'` proces sa proverljivim wrapperom prosleđenim na stdin.
 
-Normalne zavisnosti koje Debian `apt` automatski razreši za ove pakete su dozvoljene. Nije dozvoljen nijedan sedmi eksplicitni paket.
+Zabranjeno je:
 
-Zabranjeni ostaju third-party izvori, Composer/Packagist, host instalacije, curl-pipe-shell, dodatne PHP ekstenzije, baza, web server, Node i cron servis.
+- otvaranje pomoćne ili read-only SSH konekcije;
+- držanje lockova u jednom procesu, a izvršavanje komandi kroz drugi;
+- background, `nohup`, detached shell, tmux/screen ili cron;
+- lokalni paralelni SSH poziv;
+- oslanjanje na raniju SSH sesiju.
 
-## Preflight dependency inventory
+Wrapper mora imati `set -Eeuo pipefail`, eksplicitne state flagove i trap koji pre otpuštanja lockova pokušava tačno jedan rollback ako je deploy započet, transakcija nije označena uspešnom i rollback još nije pokušavan.
 
-Pre build-a statički pregledaj obavezne postojeće harness-e i novi planirani verifier harness. Potvrdi da van standardnih coreutils/findutils alata zahtevaju samo:
+Ako jedina SSH veza neočekivano nestane, ne otvaraj drugu vezu u ovom zadatku. Rezultat je `BLOCKED: SSH_TRANSACTION_OUTCOME_UNCONFIRMED`; jasno prijavi poslednji potvrđeni korak.
 
-- Bash;
-- PHP CLI;
-- Git;
-- rsync;
-- Python 3;
-- unzip;
-- `rg`;
-- standardne alate već prisutne u Debian/PHP base slici (`grep`, `sed`, `awk`, `find`, `xargs`, `cmp`, `sha256sum`, `mktemp`, `flock`).
+## Lock protokol unutar istog procesa
 
-Ako je pre početka implementacije dokazano potreban još jedan nestandardni alat, završi `BLOCKED: ADDITIONAL_TEST_DEPENDENCY_REQUIRED` bez instalacije i bez izmene source-a.
+Na samom početku remote wrappera:
 
-Ne menjaj postojeći harness samo da bi sakrio ili zaobišao dependency.
+1. potvrdi/bezbedno kreiraj samo regularan non-symlink `/tmp/raspitajse-staging-owned-cron-runner.lock`;
+2. otvori deskriptor i izvrši tačno jedan `flock -n` pokušaj;
+3. potvrdi/bezbedno kreiraj samo regularan non-symlink `/tmp/raspitajse-staging-runtime.lock`;
+4. otvori drugi deskriptor i izvrši tačno jedan `flock -n` pokušaj;
+5. iste deskriptore drži do konačnog cleanup-a;
+6. otpusti runtime pa cron-runner.
 
-## Disposable test slika
+Nema kill/signala, retry-a, sleep/poll petlje, brisanja ili zamene lock fajla.
 
-Koristi task-private build context van repozitorijuma.
+Ako je prvi lock zauzet: `BLOCKED: CRON_RUNNER_LOCK_BUSY`.
 
-- Baziraj se na exact zvaničnom RepoDigest-u iznad.
-- Instaliraj samo finalnu eksplicitnu package listu.
-- Zabeleži novi derived image ID, `rg --version`, PHP/Git/rsync/Python verzije i package verziju `ripgrep`.
-- Ne menjaj Windows/WSL host package manager, PATH, sistemski PHP ili Docker daemon konfiguraciju.
-- Ukloni build context nakon provere.
+Ako je drugi zauzet: otpusti prvi i završi `BLOCKED: RUNTIME_LOCK_BUSY`.
 
-## Mrežna izolacija
+Snapshot/deploy/bootstrap counts tada ostaju 0.
 
-Mreža je dozvoljena samo za:
+## Server preflight pod lockovima
 
-- zvaničnu PHP sliku ako exact digest nije lokalno dostupan;
-- Debian `apt-get update/install` za odobrenu listu;
-- zvanične WordPress 7.1.5 archive/checksum resurse.
+Dok isti proces drži oba locka, potvrdi:
 
-Svi lint, harness, byte-parity, commit i fresh-checkout testovi moraju se izvršiti u containeru sa `--network none`.
+- serverski repo je očekivani non-bare realpath;
+- target realpath je tačno `/home/u601262303/domains/raspitajse.com/public_html/public_html_stage`, non-symlink;
+- primary worktree je jedini registrovani worktree i prune dry-run je prazan;
+- repo je čist;
+- marker je regularan non-symlink i sadrži PREVIOUS_SHA;
+- Communications manifest je regularan non-symlink;
+- nema Git/rsync/deploy/core-update procesa osim sopstvenog procesa, koristeći samo PID/name/state/elapsed-time;
+- Python 3, flock, Git, rsync, PHP i WP-CLI su dostupni bez instalacije.
 
-Pre testova ponovo dokaži:
+Unutar istog procesa fetchuj potrebne origin refove, potvrdi remote SHA-eve, checkoutuj exact release branch/HEAD i ponovo potvrdi clean tree.
 
-- nema default route;
-- DNS probe pada;
-- HTTP probe pada;
-- `command -v rg` uspeva;
-- `rg --version` odgovara instaliranom Debian paketu.
+Ako server state odstupa, završi `BLOCKED: SERVER_PREFLIGHT_MISMATCH` bez bootstrapa, snapshota ili deploya.
 
-Mrežu ne uključuj ponovo tokom test faze.
+## Stari i novi snapshot ključ
 
-## Izvršenje kompletnog release zadatka
+Stari immutable snapshot mora ostati netaknut:
 
-Posle dependency preflighta izvrši ceo 2.71.3 od početka, bez preskakanja:
+`f6093c11d71ddc175ebf83fc69453c20aaca5239--2c0c70123af61fc539f61d3349fff369fe1cd9d5`
 
-1. kreiraj propisanu feature granu tačno iz base HEAD-a;
-2. preuzmi i verifikuj zvanični WordPress 7.1.5 paket;
-3. importuj kanonski core byte-identično;
-4. implementiraj potpuno read-only repository-owned postdeploy verifier;
-5. implementiraj LF/literalni-`\n` i NUL-safe parser regresije;
-6. pokreni novi verifier harness dva puta;
-7. pokreni oba postojeća snapshot/rollback harness-a dva puta;
-8. pokreni stacked i fokusirane product harness-e;
-9. izvrši PHP lint, diff/syntax i fresh-checkout gate-ove;
-10. dokaži archive/working-tree/index/commit/fresh-checkout byte parity;
-11. pushuj samo propisanu feature granu;
-12. objavi tačno jedan konačni izveštaj.
+Pre rada read-only potvrdi njegov safe inventory, metadata/manifest integritet i manifest SHA-256 `57c0aa2b3a3c616a7d3d7584a5c0b0a11bd56aeb163f9c06246d9d21c59b15af`. Snimi fingerprint starog snapshot stabla i potvrdi isti fingerprint na kraju. Ne koristi ga za restore novog release-a.
 
-Ne koristi PARTIAL izveštaje kao zamenu za testove. Ne pristupaj staging serveru.
+Novi exact key mora biti odsutan pre snapshotovanja:
 
-## Cleanup i stanje
+`f6093c11d71ddc175ebf83fc69453c20aaca5239--8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
 
-Na kraju:
+Ako novi key već postoji ili je unsafe, završi `BLOCKED: FRESH_SNAPSHOT_KEY_UNAVAILABLE` bez deploya. Ne briši, ne preimenuj i ne reuse-uj nijedan snapshot.
 
-- svi test containere moraju biti uklonjeni;
-- task-private build context, WordPress arhiva i fresh checkout ukloni tek posle svih dokaza;
-- derived image može ostati samo kao lokalni cache;
-- repository working tree mora biti čist na finalnom commitu;
-- postojeći staging immutable snapshot ostaje netaknut i neinspektovan.
+## Pre-deploy runtime attestation
 
-## Nulta staging mutacija
+Pod istim lockovima pokreni najviše jedan fail-closed pre-deploy WordPress bootstrap metodologijom 2.69.2/2.71.2.
 
-Obavezno:
+Potvrdi:
 
-- SSH invocations: `0`;
-- WordPress bootstraps: `0`;
-- snapshot/deploy/restore invocations: `0/0/0`;
-- staging filesystem/DB/cache changes: `0`;
-- production access: `0`.
+- environment `staging`;
+- external object cache false;
+- obavezne preload konstante;
+- mail, cron recovery i Action Scheduler zaštite i očekivane hook prioritete;
+- WordPress runtime verzija `7.1.5`;
+- core DB verzija i read-only DB option `61833`;
+- sanitized cron pre/post identičan;
+- mutating/unknown SQL 0;
+- HTTP, object-cache transport, mail, scheduler/action i payment pokušaji 0.
+
+Ne prikazuj DB konfiguraciju, SQL tekst, cron argumente, option vrednosti, tajne ili PII.
+
+Ako attestation ne prođe, završi `BLOCKED: PREDEPLOY_RUNTIME_ATTESTATION_FAILED` bez snapshota/deploya.
+
+## Fresh-key snapshot
+
+Izvrši tačno jednom:
+
+`./deployment/deploy-staging.sh snapshot-release feature/task-2.71.3-wp-7.1.5-postdeploy-verifier f6093c11d71ddc175ebf83fc69453c20aaca5239`
+
+Zahtevaj exit 0 i exact novi key. Nezavisno read-only proveri:
+
+- safe non-symlink root, metadata, manifest i payload;
+- format 1, exact previous/head i manifest SHA-256;
+- mutation plan i kompletan inventory;
+- payload hashove i runtime prestate stabilnost;
+- nema operation temp ostatka;
+- stari snapshot fingerprint je nepromenjen.
+
+Ako snapshot komanda ili nezavisna verifikacija ne prođe, ne deployuj. Rezultat je `FAIL: FRESH_TRANSACTIONAL_SNAPSHOT_INVALID`; snapshot ništa ne briši.
+
+## Jedini deploy
+
+Tek posle potpuno verifikovanog novog snapshota postavi wrapper flag da će svaki naredni neuspeh zahtevati rollback, zatim izvrši tačno jednom:
+
+`./deployment/deploy-staging.sh changed feature/task-2.71.3-wp-7.1.5-postdeploy-verifier`
+
+Nema drugog pokušaja, `full` deploya, ručnog rsync/copy/delete, marker izmene ili DB upgrade komande.
+
+Ako deploy vrati non-zero, odmah izvrši rollback kroz isti proces i iste lockove.
+
+## Repository-owned postdeploy verifier
+
+Ako deploy vrati zero, izvrši tačno jednom:
+
+`bash deployment/verify-staging-release.sh feature/task-2.71.3-wp-7.1.5-postdeploy-verifier f6093c11d71ddc175ebf83fc69453c20aaca5239 8bba193a0c81813dc9d4c022f0fbe2b05f9640da /home/u601262303/repo/raspitajse-wp /home/u601262303/domains/raspitajse.com/public_html/public_html_stage /home/u601262303/deploy-state/raspitajse-staging.commit /home/u601262303/deploy-state/raspitajse-staging-communications.manifest`
+
+Zahtevaj:
+
+- exit 0;
+- `READ_ONLY_FINGERPRINT=PASS`;
+- `PASS verify-staging-release f6093c11d71ddc175ebf83fc69453c20aaca5239--8bba193a0c81813dc9d4c022f0fbe2b05f9640da`;
+- razuman nenulti `OWNED_CHANGED_COUNT` koji odgovara NUL-safe PREVIOUS..HEAD diff-u.
+
+Na bilo kom verifier neuspehu odmah rollback.
+
+## Postdeploy runtime gate
+
+Posle verifier PASS pokreni najviše jedan dodatni kontrolisani bootstrap. Ukupan broj bootstrapa u zadatku je najviše 2.
+
+Ponovo potvrdi sve zaštite i transport/SQL nulte brojače, plus:
+
+- runtime WordPress `7.1.5`;
+- core i DB option verzija `61833`;
+- marker exact HEAD_SHA;
+- Communications manifest exact HEAD_SHA;
+- snapshot i stari snapshot fingerprinti nepromenjeni;
+- server checkout čist na exact remote HEAD-u.
+
+Ne pokreći browser, fixture journey, cron runner, Action Scheduler action, mail ili payment.
+
+Na bilo kom neuspehu odmah rollback.
+
+## Obavezni rollback
+
+Ako deploy započne i bilo koji deploy/verifier/postdeploy gate ne prođe, kroz isti remote proces izvrši tačno jednom:
+
+`./deployment/deploy-staging.sh restore-release feature/task-2.71.3-wp-7.1.5-postdeploy-verifier f6093c11d71ddc175ebf83fc69453c20aaca5239`
+
+Zahtevaj restore exit 0 i nezavisno potvrdi:
+
+- aggregate prestate svih new-snapshot ledger putanja;
+- byte-exact marker vraćen na PREVIOUS_SHA;
+- byte-exact Communications manifest vraćen;
+- runtime WordPress vraćen na prestate `7.1.5`;
+- unrelated/vendor sentineli netaknuti;
+- oba immutable snapshot stabla netaknuta;
+- repo čist.
+
+Ako rollback prođe:
+
+`PARTIAL: DEPLOY_FAILED_TRANSACTIONAL_ROLLBACK_VERIFIED`
+
+Ako rollback ili dokaz ne prođe:
+
+`FAIL: TRANSACTIONAL_ROLLBACK_INCOMPLETE`
+
+Nema dodatne mutacije ili drugog deploya.
+
+## PASS završetak
+
+PASS je dozvoljen samo ako:
+
+- isti remote proces i isti lock deskriptori pokrivaju celu transakciju;
+- fresh snapshot, deploy, verifier i postdeploy runtime gate prođu;
+- rollback nije korišćen;
+- marker ostane HEAD_SHA;
+- oba snapshot stabla ostanu immutable;
+- lockovi se otpuste obrnutim redosledom;
+- task-private resursi budu očišćeni;
+- produkcijski pristup je 0.
+
+Ne mergeuj release u `staging` u ovom zadatku.
 
 ## Izveštaj
 
 Objavi tačno jedan konačni izveštaj:
 
-`Zadatak 2.71.3.2 — Dodaj ripgrep u offline test sliku i završi release 2.71.3`
+`Zadatak 2.71.4 — Fresh-key single-process transactional staging deploy`
 
-Izveštaj mora sadržati sve stavke iz 2.71.3 i 2.71.3.1, plus:
+Izveštaj mora sadržati:
 
-- finalni dependency inventory;
-- `ripgrep` package i tool verziju;
-- exact base RepoDigest i novi derived image ID;
-- offline probe rezultate;
-- rezultate svih harness-a i byte-parity gate-ova;
-- remote feature HEAD i clean working tree;
-- Deploy: `NO`;
+- rezultat i tačan reason code;
+- remote release/staging SHA i server checkout SHA;
+- SSH invocation count i dokaz jednog foreground remote procesa;
+- lock attempt/count/order i reverse release;
+- bootstrap count i runtime protection sažetak;
+- stari i novi snapshot key, manifest/fingerprint dokaze;
+- snapshot/deploy/verifier/restore invocation counts i exit statuse;
+- `OWNED_CHANGED_COUNT` i verifier PASS linije;
+- WordPress/core DB/runtime verzije;
+- marker i Communications manifest stanje;
+- DB/cache mutation, HTTP/mail/scheduler/payment/browser counts;
+- Deploy: `YES` samo ako je changed deploy pokrenut;
 - Production access: `0`;
 - `Production touched: NO`.
 
+Ne objavljuj tajne, PII, DB konfiguraciju, SQL tekst, cron argumente ili process command arguments.
+
 ## Sledeći zadatak — samo definisati
 
-Samo ako 2.71.3.2 završi PASS, preporuči:
+Samo ako 2.71.4 završi PASS, preporuči:
 
-`Zadatak 2.71.4 — Fresh-key single-process transactional staging deploy`
+`Zadatak 2.72 — Guarded staging E2E product journey i release acceptance`
 
-Ne izvršavaj 2.71.4 sada. Posle potvrđene objave konačnog izveštaja — STOP.
+Ne izvršavaj 2.72 sada. Posle potvrđene objave konačnog izveštaja — STOP.
