@@ -1,403 +1,274 @@
 # Raspitajse production-readiness roadmap — oblasti 2.71–2.78
 
-Status: AUTHORITATIVE_SCOPE
-Production access before 2.77: FORBIDDEN
+Status: AUTHORITATIVE_SCOPE  
+Production access before 2.77: FORBIDDEN  
 Current active task remains: `tasks/current.md`
 
-## Pravilo numeracije i završetka
+## Pravilo obuhvata i završetka
 
 Brojevi 2.71–2.78 predstavljaju cele oblasti rada, a ne pojedinačne uske taskove.
 
-- Svaka oblast se deli na podzadatke `2.xx.1`, `2.xx.2`, `2.xx.3` itd.
-- Podzadaci se mogu dodatno deliti, na primer `2.72.3.1`, kada je potreban bezbedan recovery ili fokusirana korekcija.
-- Roditeljska oblast nije završena dok svi obavezni podzadaci nemaju prihvatljiv dokaz i dok završni acceptance gate oblasti ne prođe.
-- Tehnički PASS jednog podzadatka ne znači PASS cele oblasti.
-- BLOCKED/PARTIAL/FAIL nikada se ne preskače; dobija korektivni podzadatak u istoj oblasti.
-- Sledeća roditeljska oblast počinje tek posle završnog PASS-a prethodne, osim read-only planiranja koje ne menja runtime.
-- Svaki task mora navesti tačan scope, zavisnosti, dozvoljene mutacije, rollback/cleanup, testove, rezultat i sledeći korak.
+- Svaka oblast se deli na mali broj sadržajnih, end-to-end podzadataka.
+- Jedan podzadatak treba da isporuči zaokružen rezultat, a ne samo jednu tehničku proveru.
+- Pod-podzadaci, na primer `2.72.2.1`, uvode se samo za korekciju stvarnog BLOCKED/PARTIAL/FAIL rezultata ili za bezbedan recovery.
+- Roditeljska oblast nije završena dok svi obavezni ishodi nisu dokazani i njen završni acceptance gate ne prođe.
+- PASS jednog podzadatka ne znači PASS cele oblasti.
+- Sledeća oblast počinje tek posle `2.xx COMPLETE: PASS`, osim read-only planiranja bez runtime mutacija.
+- Svaki task mora navesti scope, zavisnosti, dozvoljene mutacije, lock/rollback/cleanup, testove, dokaze, rezultat i sledeći korak.
+- Task treba napisati tako da Codex može da ga završi u jednom izvršenju kada ne postoji stvarni spoljašnji blocker.
 - Produkcija je zabranjena do eksplicitnog 2.77 go-live zadatka.
 
 ## 2.71 — Produkcijski podaci, vendor pluginovi i konfiguracioni parity
 
-Cilj oblasti: dokazati da kandidat za release radi sa produkcijski realnim podatkovnim modelom, podržanim vendor komponentama i konfiguracijom koja odgovara budućoj produkciji, bez tajni i bez pristupa produkciji.
+Cilj: dokazati da release kandidat radi sa produkcijski realnim podatkovnim modelom, podržanim vendor komponentama i konfiguracijom koja odgovara budućoj produkciji, bez tajni i bez pristupa produkciji.
 
-Već korišćeni podzadaci 2.71.1–2.71.4.1 pokrivaju staging release infrastrukturu, snapshot/rollback, WordPress 7.1.5 refresh, verifier i transakcioni staging deploy. Oni su preduslov, ali ne zatvaraju celu oblast 2.71.
+Dosadašnji podzadaci 2.71.1–2.71.4.1 pokrivaju staging release infrastrukturu, snapshot/rollback, WordPress refresh, verifier i transakcioni staging deploy. Oni su preduslov, ali ne zatvaraju celu oblast.
 
-Preostali plan:
+### 2.71.5 — Production-data readiness
 
-### 2.71.5 — Inventar i klasifikacija produkcijskih podataka
+Jedan zaokružen paket obuhvata:
 
-- mapiranje svih WordPress/core/plugin/custom tabela i važnih option/meta ključeva;
-- vlasnik, izvor, PII/sensitive klasifikacija i retention za svaki skup;
-- obavezni, opcioni, izvedeni i regenerabilni podaci;
-- referencijalni integritet i orphan rizici;
-- razlike staging fixture podataka prema realnom produkcijskom modelu;
-- bez čitanja ili kopiranja produkcijskih vrednosti.
+- inventar WordPress, plugin i custom tabela, važnih option/meta ključeva i fajlova;
+- klasifikaciju PII/sensitive, retention, vlasništvo i izvor podataka;
+- obavezne, opcione, izvedene i regenerabilne skupove;
+- referencijalni integritet, orphan rizike i razlike postojećih fixture podataka;
+- deterministički sintetički ili propisno sanitizovani production-like dataset bez produkcijskih tajni;
+- reprezentativan obim, edge-case naloge i relacije;
+- import/migracionu probu, idempotenciju, cleanup i ponovljivost;
+- data-integrity i ključne product regresije;
+- izveštaj o poznatim ograničenjima dataset-a.
 
-### 2.71.6 — Sanitizovani production-like dataset i migraciona proba
+### 2.71.6 — Vendor i configuration parity
 
-- deterministički sintetički/sanitizovani dataset reprezentativnog obima;
-- zabrana PII i produkcijskih tajni;
-- migracioni/import/export postupak;
-- idempotency, collision, duplicate i rollback testovi;
-- brojčana i referencijalna reconciliacija pre/posle;
-- cleanup svih task-owned podataka.
+Jedan zaokružen paket obuhvata:
 
-### 2.71.7 — Vendor plugin inventar, licence i kompatibilnost
+- inventar vendor pluginova, tema, drop-inova i MU pluginova;
+- vlasnika, izvor, verziju, licencu, update kanal, podršku i rollback za svaku komponentu;
+- kompatibilnost sa WordPress/PHP verzijama i release kandidatom;
+- uklanjanje ili eksplicitno opravdanje nepoznatih, napuštenih i dupliranih komponenti;
+- parity WordPress/PHP/web/DB/cache/cron/mail/HTTP/storage/logging postavki;
+- samo prisustvo i pravilno ožičenje tajni, nikada njihove vrednosti;
+- environment-only razlike kao dokumentovane allowlist izuzetke;
+- mašinski čitljiv drift detector za kritične fajlove, verzije, manifeste i runtime capability-je;
+- čist parity izveštaj ili zatvoren spisak odobrenih razlika;
+- offline i staging-safe testove sa rollbackom za sve dozvoljene mutacije.
 
-- kompletan inventar tema, vendor pluginova, drop-inova i MU pluginova;
-- verzija, izvor, licenca/subscription, update kanal i vlasnik;
-- kompatibilnost sa WordPress 7.1.5 i aktivnim PHP/MySQL okruženjem;
-- poznate ranjivosti i abandoned-plugin rizik;
-- aktivacija/deaktivacija, update i rollback proba na stagingu;
-- potvrda da deploy ne prepisuje netaknute vendor rootove;
-- plan zamene za nepodržane komponente.
+### 2.71.7 — Integrisana proba i zatvaranje oblasti 2.71
 
-### 2.71.8 — Konfiguracioni parity
-
-- WordPress environment, URL/cookie/session konfiguracija;
-- PHP verzija, ekstenzije, limiti i error/log policy;
-- web server, TLS/proxy, filesystem dozvole i upload limiti;
-- DB charset/collation/sql-mode/timezone i connection policy;
-- object cache, page cache i invalidation ponašanje;
-- cron/Action Scheduler režim;
-- mail transport safety na stagingu i budući production transport contract;
-- external HTTP allowlist/denylist;
-- storage, backup i logging putanje;
-- secrets samo kao redigovani presence/type dokaz.
-
-### 2.71.9 — Drift detector i parity report
-
-- automatizovan read-only parity checker;
-- allowlisted očekivane razlike staging/production;
-- fail-closed za neočekivani drift;
-- machine-readable rezultat i ljudski sažetak;
-- testovi za missing/extra/wrong-type/symlink/config drift;
-- bez prikazivanja vrednosti tajni.
-
-### 2.71.10 — Završni 2.71 acceptance gate
-
-- svi podzadaci PASS;
-- staging release stabilan i marker/verifier tačni;
-- data reconciliation PASS;
-- vendor compatibility PASS ili eksplicitno odobren mitigation;
-- konfiguracioni parity PASS;
-- otvoreni rizici, vlasnici i launch blokatori popisani;
-- odluka `2.71 COMPLETE` ili povratak na korektivni podzadatak.
+- izvršiti objedinjenu staging proveru production-like podataka, vendor komponenti i konfiguracije;
+- potvrditi release marker, snapshot/rollback, integritet podataka i ključne tokove;
+- dokazati odsustvo neodobrenog drifta i tajni u izveštajima;
+- popisati sve rezultate 2.71.x, otvorene rizike i cleanup stanje;
+- objaviti `2.71 COMPLETE: PASS` ili `2.71 INCOMPLETE`;
+- predložiti 2.72 samo ako je oblast 2.71 kompletna.
 
 ## 2.72 — Security, privacy i account-lifecycle hardening
 
-Cilj oblasti: sistematski zatvoriti sigurnosne, privatnosne i lifecycle rizike za sve uloge i naloge.
+Cilj: zatvoriti bezbednosne i privatnosne rizike kroz kompletan životni ciklus kandidata, poslodavca i administratora.
 
-### 2.72.1 — Threat model i security baseline
+### 2.72.1 — Security architecture, authentication i authorization
 
-- assets, trust boundaries, uloge i napadačke površine;
-- auth, admin, upload, forme, REST/AJAX, cron, email i payment boundaries;
-- OWASP-style threat inventory;
-- security headers, TLS, cookie i session baseline;
-- secrets, filesystem i logging policy.
+- threat model, trust boundaries, asset/role/capability matrica i abuse cases;
+- login, reset, verifikacija, enumeracija naloga, rate limiting i brute-force zaštita;
+- session/cookie/nonce/CSRF hardening i bezbedna promena emaila/lozinke;
+- least privilege, horizontalna i vertikalna autorizacija;
+- ownership/tenant/object isolation za profile, oglase, prijave, poruke i fajlove;
+- zaštita REST/AJAX/CLI/admin ruta i security regression testovi.
 
-### 2.72.2 — Authentication i session hardening
+### 2.72.2 — Account lifecycle i privacy
 
-- registracija, login/logout i email verification;
-- password reset/change i session invalidation;
-- brute-force/rate-limit/lockout zaštita;
-- CSRF/nonces, fixation, remember-me i concurrent sessions;
-- admin/MFA politika gde je primenljivo;
-- user enumeration i error-message leakage.
+- registracija, aktivacija, suspenzija, reaktivacija, deaktivacija i brisanje;
+- pravila za povezana lica, prijave, oglase, poruke i kupljene pakete;
+- retention/anonymization politike i audit trail;
+- consent/cookie/privacy tekstovi i data minimization;
+- export/access/correction/deletion zahtevi sa dokazom identiteta;
+- zabrana PII i tajni u logovima, izveštajima, cache-u i emailovima;
+- testovi celog životnog ciklusa za sve uloge.
 
-### 2.72.3 — Authorization i tenant/object isolation
+### 2.72.3 — Input, upload, dependency i abuse hardening
 
-- capabilities za kandidata, poslodavca i administraciju;
-- horizontal/vertical privilege escalation testovi;
-- IDOR za poruke, prijave, oglase, profile i fajlove;
-- REST/AJAX/admin-post permission matrica;
-- direct URL i forged request negativni testovi.
+- validacija, escaping, sanitization i output encoding;
+- upload MIME/ekstenzija/veličina, direktan pristup, izvršavanje i malware rizici;
+- spam/CAPTCHA/rate-limit zaštita na javnim formama i porukama;
+- SSRF, redirect, webhook i outbound HTTP ograničenja;
+- dependency/plugin/core scan i trijaža poznatih ranjivosti;
+- uklanjanje debug curenja i bezbednosno opravdanje svakog izuzetka;
+- regresije za sve ispravljene nalaze.
 
-### 2.72.4 — Account lifecycle
+### 2.72.4 — Integrisana security/privacy acceptance
 
-- kreiranje, aktivacija, suspenzija, reaktivacija i zabrana;
-- promena emaila/uloge/organizacije;
-- zatvaranje i brisanje naloga;
-- orphan ownership, transfer i retention pravila;
-- anonimization vs deletion;
-- aktivne sesije, tokeni, poruke, prijave i oglasi pri promeni statusa.
-
-### 2.72.5 — Privacy i data-subject prava
-
-- consent i privacy notice;
-- data minimization i purpose limitation;
-- export/access/correction/deletion tokovi;
-- retention i legal-hold izuzeci;
-- audit bez PII leakage-a;
-- third-party processors i transfer inventory;
-- cookie/tracking provera.
-
-### 2.72.6 — Input, upload i abuse hardening
-
-- sanitization/escaping/validation;
-- XSS, SQLi, SSRF, path traversal i command injection;
-- upload MIME/content/size/filename i malware policy;
-- spam/bot/CAPTCHA/rate-limit ponašanje;
-- email/header/template injection;
-- log forging i unsafe serialization.
-
-### 2.72.7 — Dependency i vulnerability remediation
-
-- WordPress core, teme, pluginovi i frontend biblioteke;
-- CVE/advisory inventar;
-- supported-version i update policy;
-- uklanjanje mrtvih/disabled komponenti;
-- patch, regression i rollback dokaz.
-
-### 2.72.8 — Security/privacy regression suite i acceptance
-
-- automatizovani pozitivni i negativni testovi;
-- role/capability matrica;
-- no-secret/no-PII log dokaz;
-- account-lifecycle E2E;
-- privacy export/delete dokaz;
-- završni `2.72 COMPLETE` gate.
+- objediniti rezultate svih 2.72 podzadataka;
+- izvršiti negativne testove uloga, objekata, lifecycle-a i privatnosti;
+- potvrditi da nema otvorenih Critical/High nalaza;
+- dokumentovati prihvaćene preostale rizike, vlasnike i rokove;
+- objaviti `2.72 COMPLETE: PASS` ili `2.72 INCOMPLETE`.
 
 ## 2.73 — Performance, mobile, accessibility i SEO provera
 
-### 2.73.1 — Performance baseline i budžeti
+Cilj: dokazati upotrebljiv, brz, pristupačan i pretraživački ispravan proizvod na realnim uređajima i reprezentativnim podacima.
 
-- TTFB/LCP/INP/CLS i server metričke osnove;
-- realistični cold/warm cache scenariji;
-- page/query/request budžeti;
-- najsporije rute i upiti.
+### 2.73.1 — Performance baseline i optimizacija
 
-### 2.73.2 — Backend, DB, cache i asset optimizacija
+- dogovoreni budžeti za ključne javne, kandidat, poslodavac i admin stranice;
+- merenja hladnog/toplog cache-a i reprezentativnih dataset-a;
+- server latency, spori upiti, N+1, indeksiranje, cache i scheduler uticaj;
+- CSS/JS/font/image težina, lazy loading i third-party zahtevi;
+- optimizacije bez lomljenja funkcionalnosti i before/after dokazi;
+- regression pragovi za buduće release-ove.
 
-- query/N+1/index pregled;
-- cache hit/miss i invalidation;
-- cron/background uticaj;
-- slike, CSS/JS/fontovi i compression;
-- regresioni performance gate.
+### 2.73.2 — Mobile, accessibility, cross-browser i SEO
 
-### 2.73.3 — Mobile i responsive QA
+- ključni tokovi na 320/360/390 px i desktopu, touch i tastatura;
+- navigacija, forme, tabele, modali, poruke i upload bez overflow-a;
+- WCAG 2.2 AA: semantika, fokus, kontrast, label/error/status i screen-reader smoke;
+- Chrome, Firefox, Edge i Safari/WebKit reprezentativna provera;
+- title/meta/canonical/robots/sitemap/OpenGraph/schema i status kodovi;
+- noindex za privatne/staging površine i kontrola duplikata;
+- crawl i link provera sa ispravkama kritičnih nalaza.
 
-- ključne širine i stvarni touch tokovi;
-- navigacija, forme, tabele, modal i upload;
-- tastatura, viewport, zoom i orientation;
-- kandidat/poslodavac/admin putanje.
+### 2.73.3 — Integrisana quality acceptance
 
-### 2.73.4 — Accessibility
-
-- WCAG 2.2 AA cilj;
-- keyboard-only i focus management;
-- screen-reader semantics i landmarks;
-- labels/errors/status poruke;
-- contrast, zoom/reflow i reduced motion;
-- automatizovani i ručni dokaz.
-
-### 2.73.5 — Technical SEO i discoverability
-
-- robots/sitemap/canonical/noindex;
-- title/meta/Open Graph;
-- schema/structured data;
-- redirects, 404/410 i pagination;
-- duplicate/thin content;
-- staging zabrana indeksiranja i production activation plan.
-
-### 2.73.6 — Cross-browser i završni 2.73 gate
-
-- podržani desktop/mobile browseri;
-- Core Web Vitals/budžeti;
-- mobile, accessibility i SEO PASS;
-- dokumentovani izuzeci i vlasnici;
-- `2.73 COMPLETE`.
+- ponoviti performance, mobile, accessibility i SEO suite na finalnom kandidatu;
+- potvrditi budžete ili eksplicitno odobrene izuzetke;
+- zatvoriti Critical/High nalaze i dokumentovati ostale;
+- objaviti `2.73 COMPLETE: PASS` ili `2.73 INCOMPLETE`.
 
 ## 2.74 — Email deliverability, scheduler i monitoring
 
-### 2.74.1 — Email inventory i template correctness
+Cilj: dokazati da komunikacije i pozadinski poslovi rade pouzdano, bez duplikata i sa operativnom vidljivošću.
 
-- sve transactional/admin poruke i okidači;
-- sender/reply-to, locale, linkovi i escaping;
-- duplicate/idempotency i preference/unsubscribe pravila;
-- no-PII leakage i preview testovi.
+### 2.74.1 — Email correctness i deliverability
 
-### 2.74.2 — Deliverability konfiguracija
+- inventar svih transactional i notification emailova, okidača, primaoca i vlasnika;
+- From/Reply-To, linkovi, tokeni, lokalizacija, HTML/text i PII redakcija;
+- SPF, DKIM, DMARC alignment, TLS i provider konfiguracija bez izlaganja tajni;
+- bounce/complaint/suppression obrada, rate limits i retry/backoff;
+- idempotencija i zaštita od duplog slanja;
+- staging mail safety i kontrolisani deliverability testovi.
 
-- SPF, DKIM, DMARC i alignment;
-- bounce/complaint/suppression tokovi;
-- provider rate limit i retry policy;
-- staging sink/capture i production activation plan;
-- mailbox placement test plan.
+### 2.74.2 — Scheduler, monitoring i operativna otpornost
 
-### 2.74.3 — Scheduler i Action Scheduler pouzdanost
+- inventar WP-Cron/Action Scheduler/custom poslova i očekivane frekvencije;
+- single-runner/lock, retry/backoff, timeout i dead-letter ponašanje;
+- detekcija stuck/late/duplicate poslova i kontrolisani recovery;
+- health endpointi za web, DB, cache, scheduler, mail i ključne integracije;
+- strukturisani logovi, redakcija tajni, metrike i pragovi alarma;
+- incident runbook, vlasnik, eskalacija i dokaz da signal stiže do operatera.
 
-- kompletan job inventar i vlasnik;
-- frequency, timezone, concurrency i lockovi;
-- idempotency, retry/backoff i dead-letter postupak;
-- missed/duplicate/stuck job recovery;
-- bez legacy konkurentnih schedulera.
+### 2.74.3 — Integrisana communications/operations acceptance
 
-### 2.74.4 — Monitoring, health i alerting
-
-- uptime, HTTP, PHP, DB, cache, disk i queue health;
-- email/scheduler failure metriке;
-- log rotation, retention i redaction;
-- pragovi, kanali, de-dup i eskalacija;
-- synthetic probes bez poslovne mutacije.
-
-### 2.74.5 — Incident runbooks i acceptance
-
-- mail outage, scheduler backlog, disk/db/cache incident;
-- ownership i response procedure;
-- test alarma i recovery dokaz;
-- `2.74 COMPLETE`.
+- end-to-end proba emaila, scheduler-a, retry-a, failure-a i recovery-ja;
+- potvrditi monitoring i alarmiranje bez neodobrenih spoljašnjih poruka;
+- dokumentovati backlog, rizike i operativne procedure;
+- objaviti `2.74 COMPLETE: PASS` ili `2.74 INCOMPLETE`.
 
 ## 2.75 — Backup/restore i rollback generalna proba
 
-### 2.75.1 — Backup politika i inventar
+Cilj: dokazati obnovljivost podataka i aplikacije u definisanom RPO/RTO okviru.
 
-- DB, WordPress fajlovi, uploads, config references i deploy state;
-- frequency, retention, encryption i offsite kopija;
-- access control i tajne;
-- RPO/RTO ciljevi.
+### 2.75.1 — Backup assurance
 
-### 2.75.2 — Backup integritet i automatizacija
+- inventar DB-a, uploads-a, koda, konfiguracije i eksternih zavisnosti;
+- raspored, retention, enkripcija, off-site kopije, pristup i vlasništvo;
+- automatizacija, monitoring neuspeha i redovna provera čitljivosti;
+- merljivi RPO/RTO ciljevi i mapiranje svake komponente na backup izvor;
+- dokaz konzistentnosti bez izlaganja podataka ili tajni.
 
-- checksum, completeness i age monitoring;
-- failed/partial backup alert;
-- restore metadata i version compatibility;
-- redigovani dokaz bez sadržaja podataka.
+### 2.75.2 — Full restore, release rollback i disaster-recovery proba
 
-### 2.75.3 — Izolovani full restore test
+- restore baze, fajlova i konfiguracije u izolovano okruženje;
+- provera broja zapisa, checksum-a, login-a i ključnih tokova;
+- rollback aplikacije, migracija, markera i komunikacionih manifesta;
+- simulacija gubitka release-a ili infrastrukture uz recovery runbook;
+- merenje RPO/RTO, failure injection, cleanup i potvrda da produkcija nije menjana.
 
-- nova izolovana destinacija;
-- DB + filesystem + uploads + konfiguracioni contract;
-- referencijalna i funkcionalna verifikacija;
-- meren RPO/RTO;
-- cleanup izolovanog restore-a.
+### 2.75.3 — Recovery acceptance
 
-### 2.75.4 — Application/release rollback proba
-
-- code/core/vendor/config/data compatibility;
-- partial deploy i failed migration scenariji;
-- marker/manifest/snapshot konzistentnost;
-- forward-fix vs rollback decision gate.
-
-### 2.75.5 — Disaster-recovery generalna proba
-
-- simulacija gubitka primarne instance;
-- DNS/TLS/storage/DB koraci bez produkcijske promene;
-- runbook i ownership;
-- dokaz da RPO/RTO ciljevi mogu biti ispunjeni;
-- `2.75 COMPLETE`.
+- uporediti rezultate sa ciljnim RPO/RTO;
+- zatvoriti nedostatke ili ih označiti kao launch blocker;
+- potvrditi vlasnike, kontakte, lokacije kopija i runbook;
+- objaviti `2.75 COMPLETE: PASS` ili `2.75 INCOMPLETE`.
 
 ## 2.76 — Finalni UAT i launch acceptance
 
-### 2.76.1 — UAT plan, podaci i matrica uloga
+Cilj: poslovno i tehnički potvrditi finalni release kandidat pre produkcije.
 
-- kandidat, poslodavac, administrator i anonimni korisnik;
-- task-owned/sintetički fixture podaci;
-- acceptance kriterijumi i cleanup;
-- browser/device matrica.
+### 2.76.1 — UAT paket i kompletni korisnički tokovi
 
-### 2.76.2 — Kandidatski end-to-end tokovi
+- zamrznut release kandidat, test podaci, uloge i acceptance matrica;
+- kandidat: nalog, profil/CV, pretraga, prijava, statusi, poruke i obaveštenja;
+- poslodavac: nalog, kompanija, paketi, oglas, kandidati, poruke i isteci;
+- admin/operacije: moderacija, podrška, audit, recovery i monitoring;
+- cross-role negativni testovi i cleanup pravila;
+- traceability od zahteva do dokaza.
 
-- registracija/profil/pozicije/pretraga;
-- prijava i status praćenje;
-- poruke/notifikacije;
-- privacy/account lifecycle slučajevi.
+### 2.76.2 — UAT izvršenje, defect closure i finalna regresija
 
-### 2.76.3 — Poslodavački end-to-end tokovi
+- izvršiti kompletan UAT na finalnom kandidatu;
+- trijaža Severity 1–4 i launch-blocker pravila;
+- popravka, ciljani retest i kompletna regresija nakon poslednje izmene;
+- nema otvorenih Sev-1/Sev-2 niti nedokumentovanih kritičnih odstupanja;
+- potpisani rezultati poslovnih i tehničkih vlasnika.
 
-- registracija/profil/paket ili free policy;
-- kreiranje/objava/izmena/zatvaranje oglasa;
-- pregled kandidata i komunikacija;
-- expiry/quota/approval tokovi.
+### 2.76.3 — Launch acceptance i GO/NO-GO paket
 
-### 2.76.4 — Admin i operativni tokovi
-
-- moderacija, support i audit;
-- scheduler/mail/monitoring vidljivost;
-- recovery i rollback operativna spremnost;
-- least-privilege dokaz.
-
-### 2.76.5 — Regression, defect triage i re-test
-
-- svi P0/P1/P2 nalazi;
-- vlasnik, rok i launch blokator status;
-- korektivni taskovi i ponovljeni UAT;
-- nema prećutno prihvaćenih kritičnih nalaza.
-
-### 2.76.6 — Launch acceptance i GO/NO-GO paket
-
-- svi prethodni parent gate-ovi COMPLETE;
-- finalna release/checksum/inventory potvrda;
-- backup/rollback/runbook/on-call spremnost;
-- poslovni i tehnički sign-off;
-- eksplicitna GO ili NO-GO odluka;
-- `2.76 COMPLETE`.
+- objediniti PASS dokaze 2.71–2.76;
+- finalni commit/tag, deploy i rollback plan;
+- change window, vlasnici, komunikacioni plan i monitoring;
+- poznati rizici i eksplicitno prihvatanje;
+- objaviti `2.76 COMPLETE: PASS — GO CANDIDATE` ili `NO-GO`;
+- ovaj rezultat ne odobrava sam produkcijski deploy bez posebnog 2.77 zadatka.
 
 ## 2.77 — Kontrolisani production deploy — GO-LIVE
 
-Ova oblast se kreira i izvršava samo posle eksplicitnog GO iz 2.76.
+Cilj: izvršiti produkcijski deploy samo posle eksplicitnog ljudskog GO odobrenja.
 
-### 2.77.1 — Production preflight i change freeze
+### 2.77.1 — Production preflight, change freeze i GO autorizacija
 
-- tačan release SHA i immutable artifact;
-- maintenance/change window;
-- poslednji backup i restore-readiness;
-- monitoring/on-call/rollback ownership;
-- config/secrets presence dokaz bez vrednosti.
+- potvrditi 2.76 PASS, tačan release commit/tag i čist artifact;
+- backup/snapshot, lock, rollback kriterijumi i odgovorne osobe;
+- change freeze, health/kapacitet, scheduler/mail safety i komunikacioni prozor;
+- finalni read-only preflight bez tajni;
+- zabeležiti eksplicitno GO ili NO-GO odobrenje.
 
-### 2.77.2 — Kontrolisani production deploy
+### 2.77.2 — Atomski production deploy, smoke i go-live acceptance
 
-- propisani lockovi i jedan deployment owner;
-- detaljan mutation plan;
-- automatizovani gate-ovi;
-- rollback triggeri;
-- bez ad-hoc ručnih izmena.
-
-### 2.77.3 — Immediate production smoke
-
-- read-only zdravlje i ključni anonimni/auth tokovi;
-- DB/cache/scheduler/mail bez neželjene mutacije;
-- error/log/monitoring pregled;
-- rollback ako bilo koji critical gate ne prođe.
-
-### 2.77.4 — Go-live acceptance
-
-- marker/release/config parity;
-- product owner/technical owner potvrda;
-- otvoreni nalazi i monitoring plan;
-- `GO-LIVE COMPLETE` ili potvrđen rollback.
+- jedna kontrolisana foreground transakcija sa lockovima i rollback trap-om;
+- deploy samo odobrenog artefakta, bez usputnih izmena;
+- migracije isključivo po odobrenom planu;
+- marker/checksum/runtime health i ključni anonimni/auth smoke tokovi;
+- trenutni rollback pri definisanom failure kriterijumu;
+- zabeležiti sve produkcijske mutacije i konačno stanje;
+- objaviti `2.77 GO-LIVE: PASS`, `ROLLED BACK` ili `FAILED`.
 
 ## 2.78 — Post-launch monitoring i stabilizacija
 
-### 2.78.1 — Prvih 1–2 sata
+Cilj: pratiti realno ponašanje sistema, brzo reagovati i zatvoriti launch tek kada je platforma stabilna.
 
-- uptime/error/latency/resource monitoring;
-- auth, mail, scheduler i ključni tokovi;
-- incident triage i rapid rollback kriterijumi.
+### 2.78.1 — Prvih 24 sata
 
-### 2.78.2 — Prvih 24 sata
-
-- trendovi, queue/backlog, email deliverability;
-- DB/cache/disk i plugin greške;
+- pojačan nadzor prvih 1–2 sata, zatim definisani intervali do 24 sata;
+- uptime, error rate, latency, resursi, auth, mail, scheduler i ključni tokovi;
+- queue/backlog, deliverability, DB/cache/disk i vendor greške;
 - support signal i poslovni KPI sanity check;
-- korektivni hotfix samo kroz kontrolisan postupak.
+- incident triage i rapid rollback/hotfix samo kroz kontrolisan postupak.
 
-### 2.78.3 — 72 sata i 7 dana
+### 2.78.2 — 72 sata i 7 dana stabilizacije
 
-- stabilnost, performance i error budget;
+- trendovi stabilnosti, performance-a i error budget-a;
 - scheduler/mail/backup kontinuitet;
 - security/privacy incident review;
-- post-launch defect backlog i prioriteti.
+- prioriteti post-launch defect backlog-a;
+- uklanjanje ili produženje privremenih zaštita sa obrazloženjem.
 
-### 2.78.4 — Stabilization closeout
+### 2.78.3 — Stabilization closeout
 
-- svi incidenti zatvoreni ili imaju vlasnika/rok;
-- privremene zaštite i task-owned podaci očišćeni;
-- dokumentacija/runbook ažurirani;
+- svi incidenti zatvoreni ili imaju vlasnika i rok;
+- privremeni test podaci i task-owned zaštite očišćeni;
+- dokumentacija i runbook ažurirani;
 - finalni production baseline/tag/report;
 - retrospektiva i prelazak u redovno održavanje;
-- `2.78 COMPLETE`.
+- objaviti `2.78 COMPLETE: PASS` ili `2.78 INCOMPLETE`.
 
 ## Obavezni parent acceptance format
 
@@ -407,7 +278,7 @@ Poslednji podzadatak svake oblasti mora objaviti:
 - tačne branch/commit/deploy markere;
 - test i evidence linkove;
 - otvorene rizike po ozbiljnosti;
-- produkcijski pristup/mutacije;
-- rollback/cleanup stanje;
+- produkcijski pristup i mutacije;
+- rollback i cleanup stanje;
 - eksplicitno `2.xx COMPLETE: PASS` ili `2.xx INCOMPLETE`;
 - preporuku sledeće roditeljske oblasti samo kada je trenutna COMPLETE.
