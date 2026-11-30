@@ -1,0 +1,568 @@
+{
+  "schema_version": 1,
+  "base_commit": "8bba193a0c81813dc9d4c022f0fbe2b05f9640da",
+  "runtime_scope": "Source evidence only. Table-only staging attestation is recorded separately in the final task report; no meta/option/business values are inspected.",
+  "datasets": [
+    {
+      "id": "action_scheduler",
+      "storage": [
+        "actionscheduler_actions",
+        "actionscheduler_claims",
+        "actionscheduler_groups",
+        "actionscheduler_logs"
+      ],
+      "owner": "Action Scheduler",
+      "relations": "action_id; group_id; claim_id; logs.action_id",
+      "lifecycle": "Pending actions are authoritative operational state; historical logs are bounded diagnostics. Never run queues as data fixtures.",
+      "classification": [
+        "INTERNAL",
+        "SENSITIVE"
+      ],
+      "retention": "Retain pending state; separately approve bounded historical pruning; arguments may contain PII.",
+      "necessity": "required-operational",
+      "synthetic": false,
+      "cleanup_order": 10,
+      "orphan_risk": "Logs/claims/groups can orphan actions; no business-fixture cleanup.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_StoreSchema.php",
+          "anchor": "ACTIONS_TABLE",
+          "sha256_lf_normalized": "d67e12e8b022019592fc1c0edcb8e4a273937b233837d3afb18e8dfec9784075"
+        },
+        {
+          "path": "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_LoggerSchema.php",
+          "anchor": "LOG_TABLE",
+          "sha256_lf_normalized": "668df53d24176f92709bbea1699d1594c51b487b26c889a0e718c7011f7020a9"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "applications",
+      "storage": [
+        "posts:job_applicant",
+        "postmeta:_applicant_candidate_id",
+        "postmeta:_applicant_job_id",
+        "postmeta:_raspitajse_application_status",
+        "postmeta:_applicant_app_status"
+      ],
+      "owner": "WP Job Board Pro + Raspitajse communications",
+      "relations": "ID; candidate_id -> candidate; job_id -> job_listing; author -> user",
+      "lifecycle": "Owned submitted/under_review/shortlisted/interview/hired/rejected; legacy blank/approved/rejected read fallback.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Approved recruiting retention and deletion/anonymization must include status history and notice ledgers; no invented legal duration.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 20,
+      "orphan_risk": "Dangling candidate/job and stale status/notice meta.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/class-candidate.php",
+          "anchor": "'candidate_id'",
+          "sha256_lf_normalized": "b1ac0fbf03729beadcb868a13e3199f0169ecbdc3de9e1fad5d7d9fb0592dec7"
+        },
+        {
+          "path": "wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php",
+          "anchor": "under_review",
+          "sha256_lf_normalized": "582e4ceeede2b9df2b0928968f10c11578db661ed35a76def10f2862d0ff1d0b"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "attachments",
+      "storage": [
+        "posts:attachment",
+        "postmeta:_wp_attached_file",
+        "postmeta:_wp_attachment_metadata",
+        "uploads:relative-file"
+      ],
+      "owner": "WordPress + upload consumers",
+      "relations": "ID; parent -> post; author -> user; metadata -> relative file/derivatives",
+      "lifecycle": "Attachment DB row plus actual file; thumbnails are derived. Fixture explicitly has no file.",
+      "classification": [
+        "PUBLIC",
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "CVs/private documents require access control and coordinated file/metadata erasure; do not copy media.",
+      "necessity": "optional",
+      "synthetic": true,
+      "cleanup_order": 30,
+      "orphan_risk": "Rows without files; files without rows; thumbnail/CV references.",
+      "evidence": [
+        {
+          "path": "wp-includes/post.php",
+          "anchor": "_wp_attached_file",
+          "sha256_lf_normalized": "34678856a4326b7e76ef120ba80a9e46c6903193e058b988555ec5c1f5cb8f26"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "candidate_profiles",
+      "storage": [
+        "posts:candidate",
+        "postmeta:_candidate_*",
+        "usermeta:candidate_id"
+      ],
+      "owner": "WP Job Board Pro",
+      "relations": "profile.ID <-> usermeta.candidate_id; _candidate_user_id -> users.ID; CV -> attachment/file",
+      "lifecycle": "User-owned candidate profile and CV are business source of truth.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Purpose-limited recruiting retention; anonymize or erase CV/contact/profile and dependent applications under an approved policy.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 70,
+      "orphan_risk": "User/profile reverse link, CV and application orphans.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/class-user.php",
+          "anchor": "'candidate_id'",
+          "sha256_lf_normalized": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-candidate.php",
+          "anchor": "candidate",
+          "sha256_lf_normalized": "ab5f19b9f3818b97a805f4c786fcdc3a95596820214b15de05d8c091068478ee"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "desired_positions",
+      "storage": [
+        "postmeta:_raspitajse_candidate_desired_position_ids",
+        "terms",
+        "term_taxonomy:job_listing_category"
+      ],
+      "owner": "Raspitajse candidate desired positions",
+      "relations": "candidate.ID -> up to 3 child term IDs; term.parent -> category parent",
+      "lifecycle": "Owned validated preference array; only existing child terms are selectable.",
+      "classification": [
+        "PII"
+      ],
+      "retention": "Remove with candidate; taxonomy dictionary can remain if shared.",
+      "necessity": "optional",
+      "synthetic": true,
+      "cleanup_order": 60,
+      "orphan_risk": "Dangling or parent-only preference IDs.",
+      "evidence": [
+        {
+          "path": "wp-content/mu-plugins/raspitajse-candidate-desired-positions.php",
+          "anchor": "is_selectable_term_id",
+          "sha256_lf_normalized": "65a225ce0fee2b5e72f1e35fb339fba847f9b022059445591db939b8c5f8b493"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "employer_profiles",
+      "storage": [
+        "posts:employer",
+        "postmeta:_employer_*",
+        "usermeta:employer_id"
+      ],
+      "owner": "WP Job Board Pro",
+      "relations": "profile.ID <-> usermeta.employer_id; _employer_user_id -> users.ID; employee delegation -> employer",
+      "lifecycle": "Company profile is authoritative; account/delegation controls access.",
+      "classification": [
+        "PUBLIC",
+        "PII"
+      ],
+      "retention": "Public company facts and private account/contact fields have different retention; preserve required business references.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 70,
+      "orphan_risk": "Dangling employer/job/employee ownership.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/class-user.php",
+          "anchor": "'employer_id'",
+          "sha256_lf_normalized": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-employer.php",
+          "anchor": "employer",
+          "sha256_lf_normalized": "d80d3bc93992f52b56e8e41533f8d50713f07a318f383a54f1dbe360f7917efb"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "jobs",
+      "storage": [
+        "posts:job_listing",
+        "postmeta:_job_*",
+        "term_relationships"
+      ],
+      "owner": "WP Job Board Pro + Raspitajse commerce",
+      "relations": "ID; post_author -> employer user -> employer profile; user_package_id -> job_package",
+      "lifecycle": "Draft/pending/publish/expired lifecycle; original job is source of truth, search indexes derived.",
+      "classification": [
+        "PUBLIC",
+        "PII"
+      ],
+      "retention": "Expiry is not deletion; retain application-linked history under approved recruiting policy.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 50,
+      "orphan_risk": "Applications and entitlement links can outlive a deleted job.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php",
+          "anchor": "job_listing",
+          "sha256_lf_normalized": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php",
+          "anchor": "user_package_id",
+          "sha256_lf_normalized": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "messages",
+      "storage": [
+        "posts:private_message",
+        "postmeta:_sender",
+        "postmeta:_recipient",
+        "postmeta:_read_*"
+      ],
+      "owner": "WP Private Message + Raspitajse communications",
+      "relations": "root.ID = thread; reply.post_parent -> root; post_author/sender/recipient -> users.ID",
+      "lifecycle": "Thread/root participants govern replies; read markers are derived per-user state.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Private message content and notice history need scoped retention and erasure; no content exports.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 10,
+      "orphan_risk": "Replies without root; nonexistent or unauthorized participants.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-private-message/includes/class-private-message.php",
+          "anchor": "post_parent",
+          "sha256_lf_normalized": "6de727fa1fd48ab527d675fa1cb86d11fb6799ed15786ca9cb0250368b5ba821"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "notifications_scheduler",
+      "storage": [
+        "posts:job_alert",
+        "posts:candidate_alert",
+        "posts:job_meeting",
+        "postmeta:_raspitajse_*",
+        "options:owned-delivery-claims",
+        "options:cron"
+      ],
+      "owner": "Raspitajse communications + WP Job Board Pro",
+      "relations": "alert/user/job/application IDs; deduplication ledger and atomic claim",
+      "lifecycle": "Preferences and delivery evidence have business meaning; cron schedule is operational, not fixture data.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Separate subscription consent/preferences from bounded diagnostic logs; never purge or run a broad queue.",
+      "necessity": "required-operational",
+      "synthetic": false,
+      "cleanup_order": 15,
+      "orphan_risk": "Duplicate mail on lost dedup state; orphan scheduled object IDs.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/raspitajse-communications/includes/class-candidate-job-alert-delivery.php",
+          "anchor": "add_option",
+          "sha256_lf_normalized": "959b1db181aee85f0cc9d82a40aa5784e30fe6d8c0cd026bf71b0c108f82b6e1"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job-alert.php",
+          "anchor": "job_alert",
+          "sha256_lf_normalized": "2dd4eb7f2eaf0279a8c81a115db63991f57e412b0483db1b2af57afbb831017a"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "options",
+      "storage": [
+        "options"
+      ],
+      "owner": "WordPress + component owners",
+      "relations": "option_id; unique option_name; serialized values may reference objects",
+      "lifecycle": "Configuration is authoritative; transients/derived counters are regenerable. Secret-purpose keys deliberately omitted.",
+      "classification": [
+        "INTERNAL",
+        "PII",
+        "SECRET"
+      ],
+      "retention": "Never export secret/config values; remove only explicitly classified owner-specific state.",
+      "necessity": "required",
+      "synthetic": false,
+      "cleanup_order": 90,
+      "orphan_risk": "Deleting shared configuration or scheduler/claim state changes behavior.",
+      "evidence": [
+        {
+          "path": "wp-admin/includes/schema.php",
+          "anchor": "CREATE TABLE $wpdb->options",
+          "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "packages_entitlements",
+      "storage": [
+        "posts:product",
+        "posts:job_package",
+        "postmeta:_job_package_*",
+        "postmeta:_job_user_package_id",
+        "postmeta:_job_package_id"
+      ],
+      "owner": "WP Job Board Pro WC Paid Listings + Raspitajse commerce",
+      "relations": "package.ID; product_id -> product; order_id -> Woo order; user_id -> user; job -> package",
+      "lifecycle": "Entitlements/counters are authoritative. Synthetic zero-price product and order_id=0 model manual no-payment grant, not checkout.",
+      "classification": [
+        "INTERNAL",
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Preserve purchased entitlements and legally required order references; no actual payment identifiers in fixtures.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 60,
+      "orphan_risk": "Dangling product/order/user; incorrect usage counts grant access.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/post-types/class-post-type-job_package.php",
+          "anchor": "'order_id'",
+          "sha256_lf_normalized": "ef4ca0b43e31096c84802e3479354e0101412aaef9ba7d2d63e880562affdfb0"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php",
+          "anchor": "_job_user_package_id",
+          "sha256_lf_normalized": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "posts_meta",
+      "storage": [
+        "posts",
+        "postmeta"
+      ],
+      "owner": "WordPress + CPT owners",
+      "relations": "ID; post_parent; post_author; postmeta.post_id -> posts.ID",
+      "lifecycle": "CPT owner defines lifecycle and status; revisions are derived history.",
+      "classification": [
+        "PUBLIC",
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Retention depends on subtype; delete children/meta only with proven ownership.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 75,
+      "orphan_risk": "Meta/children/authors may become orphaned; DB usually has logical rather than enforced FKs.",
+      "evidence": [
+        {
+          "path": "wp-admin/includes/schema.php",
+          "anchor": "CREATE TABLE $wpdb->postmeta",
+          "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "terms",
+      "storage": [
+        "terms",
+        "term_taxonomy",
+        "term_relationships",
+        "termmeta"
+      ],
+      "owner": "WordPress + WP Job Board Pro",
+      "relations": "term_id; term_taxonomy_id; object_id; parent term",
+      "lifecycle": "Job type/tag/location/category, employer location/category, candidate tag/location/category are shared dictionaries.",
+      "classification": [
+        "PUBLIC",
+        "INTERNAL"
+      ],
+      "retention": "Retain shared dictionaries; cleanup only exclusive task terms after associations.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 80,
+      "orphan_risk": "Dangling object relationships; cached hierarchy/count drift.",
+      "evidence": [
+        {
+          "path": "wp-admin/includes/schema.php",
+          "anchor": "CREATE TABLE $wpdb->term_taxonomy",
+          "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+        },
+        {
+          "path": "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php",
+          "anchor": "job_listing",
+          "sha256_lf_normalized": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "users_meta",
+      "storage": [
+        "users",
+        "usermeta"
+      ],
+      "owner": "WordPress + profile owners",
+      "relations": "ID; unique login; usermeta.user_id -> users.ID; roles and profile reverse links",
+      "lifecycle": "Identity/account is source of truth; roles/capabilities are security-sensitive.",
+      "classification": [
+        "PII",
+        "SECRET"
+      ],
+      "retention": "Never export password/session/auth material; anonymization must reconcile authorship and required records.",
+      "necessity": "required",
+      "synthetic": true,
+      "cleanup_order": 90,
+      "orphan_risk": "Dangling author/profile/participant links; removing another user is forbidden.",
+      "evidence": [
+        {
+          "path": "wp-admin/includes/schema.php",
+          "anchor": "CREATE TABLE $wpdb->users",
+          "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "woocommerce_operational",
+      "storage": [
+        "woocommerce_sessions",
+        "woocommerce_payment_tokens",
+        "woocommerce_payment_tokenmeta",
+        "wc_product_meta_lookup",
+        "wc_order_stats",
+        "wc_customer_lookup",
+        "wc_reserved_stock",
+        "wc_webhooks"
+      ],
+      "owner": "WooCommerce",
+      "relations": "session/customer/order/product IDs; token user_id; webhook identity",
+      "lifecycle": "Sessions/stock reservations are operational; reports/lookups derived; payment tokens are protected credentials.",
+      "classification": [
+        "INTERNAL",
+        "PII",
+        "SECRET"
+      ],
+      "retention": "Do not copy sessions/payment tokens; rebuild derived indexes only in separately approved work.",
+      "necessity": "derived-and-protected",
+      "synthetic": false,
+      "cleanup_order": 35,
+      "orphan_risk": "Leaked sessions/tokens; stale stock or reports; webhook transport.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/woocommerce/includes/class-wc-install.php",
+          "anchor": "woocommerce_payment_tokens",
+          "sha256_lf_normalized": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "woocommerce_orders",
+      "storage": [
+        "posts:shop_order",
+        "posts:shop_order_refund",
+        "wc_orders",
+        "wc_order_addresses",
+        "wc_order_operational_data",
+        "wc_orders_meta",
+        "woocommerce_order_items",
+        "woocommerce_order_itemmeta"
+      ],
+      "owner": "WooCommerce",
+      "relations": "order.id; customer_id; parent_order_id; items.order_id; meta.order_item_id",
+      "lifecycle": "HPOS or legacy authoritative storage depends on configuration; compatibility sync is derived. Never infer active mode from source alone.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Approved accounting/financial retention governs; no real order/payment fixture or wholesale migration.",
+      "necessity": "required",
+      "synthetic": false,
+      "cleanup_order": 40,
+      "orphan_risk": "Mixed HPOS/legacy authority, orphan items/refunds/addresses.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php",
+          "anchor": "CREATE TABLE",
+          "sha256_lf_normalized": "ec65d8c07e17752efcc16298a3dba0b7fe343bfeffe4ac461ea46d48a6a4ac13"
+        },
+        {
+          "path": "wp-content/plugins/woocommerce/includes/class-wc-install.php",
+          "anchor": "woocommerce_order_items",
+          "sha256_lf_normalized": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    },
+    {
+      "id": "wpforms_contact_spam",
+      "storage": [
+        "posts:wpforms",
+        "posts:wpforms-template",
+        "wpforms_payments",
+        "wpforms_payment_meta",
+        "wpforms_analytics_snapshots",
+        "wpforms_analytics_forms",
+        "wpforms_entries:conditional-pro-storage"
+      ],
+      "owner": "WPForms Lite / optional Pro runtime",
+      "relations": "form.ID; entry/form reference; payment.id; meta.payment_id",
+      "lifecycle": "Form definition in posts; entry persistence depends on edition/modules. Spam cleanup task references entry storage; source availability is not runtime proof.",
+      "classification": [
+        "PII",
+        "SENSITIVE"
+      ],
+      "retention": "Contact/spam content requires shortest approved purpose-based retention; payment data separate. Never copy submissions.",
+      "necessity": "optional",
+      "synthetic": false,
+      "cleanup_order": 20,
+      "orphan_risk": "Entry/form/payment/analytics references; absent Pro tables must not be fabricated.",
+      "evidence": [
+        {
+          "path": "wp-content/plugins/wpforms-lite/includes/class-form.php",
+          "anchor": "wpforms",
+          "sha256_lf_normalized": "4f80b50a034fd060e25639b9565ebb7bf0bd8863148818f1a90f36b97a23771e"
+        },
+        {
+          "path": "wp-content/plugins/wpforms-lite/src/Db/Payments/Payment.php",
+          "anchor": "wpforms_payments",
+          "sha256_lf_normalized": "33af6a45aed8edb3e92c8c4dbbd6aea8efc2c702c97c995f8c891806a2c864df"
+        },
+        {
+          "path": "wp-content/plugins/wpforms-lite/src/Db/Analytics/DB.php",
+          "anchor": "wpforms_analytics_snapshots",
+          "sha256_lf_normalized": "856a62ca47cd454b9d5aeacc8bd71aecc0577aca2f9e54bd65eda31cfac86115"
+        },
+        {
+          "path": "wp-content/plugins/wpforms-lite/src/Tasks/Actions/PurgeSpamTask.php",
+          "anchor": "spam",
+          "sha256_lf_normalized": "ff24604631b18be529e7e155af97a0c68c256e2dab2141dfaf48c8fbc1b67ddf"
+        }
+      ],
+      "runtime": "UNVERIFIED_RUNTIME"
+    }
+  ]
+}
