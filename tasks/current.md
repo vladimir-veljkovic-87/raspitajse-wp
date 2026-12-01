@@ -1,202 +1,154 @@
-# Zadatak 2.71.5.2 — Zatvori staging runtime schema attestation
+# Zadatak 2.71.5.3 — Dijagnostikuj i zatvori staging runtime attestation
 
 Status: READY
-Supersedes partial outcome: 2.71.5.1 — `SOURCE_INVENTORY_COMPLETE_RUNTIME_GAP_DOCUMENTED`
-Parent specifications: `tasks/2.71.5.md`, `tasks/2.71.5.1.md`
+Supersedes partial outcome: 2.71.5.2 — `RUNTIME_ATTESTATION_GAP_REMAINS`
+Parent specifications: `tasks/2.71.5.md`, `tasks/2.71.5.1.md`, `tasks/2.71.5.2.md`
 Required outcome: END_TO_END_THIS_EXECUTION
 Feature branch: `feature/task-2.71.5-production-data-readiness`
 Feature HEAD: `2b7aa5208a06270538c1ff237b92b2738bd8fa5b`
 Deployed staging marker: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
-Remote `origin/staging` ref may remain: `f6093c11d71ddc175ebf83fc69453c20aaca5239`
 Authorized SSH alias: `raspitajse-hostinger`
 Production access: FORBIDDEN
 
 ## Cilj
 
-Zatvori jedini preostali gap Zadatka 2.71.5: bezbedno pribavi sanitizovani staging runtime dokaz za podatkovni model i objavi konačni PASS ili tačan fail-closed rezultat.
+Završi preostali staging runtime dokaz oblasti 2.71.5. Nemoj ponavljati završene lokalne fixture testove. U jednom izvršenju prvo utvrdi tačnu, bezbedno klasifikovanu fazu neuspeha iz 2.71.5.2, zatim popravi task-private probe ili repo-owned inventar ako dokaz to zahteva i ponovi attestation u istoj SSH transakciji.
 
-Lokalna implementacija 2.71.5.1 je završena i prihvaćena kao dokaz:
+PASS je dozvoljen samo kao:
 
-- inventar i fixture alat su kompletni;
-- dva realna WordPress/MariaDB prolaza su PASS;
-- import, verify, idempotencija, failure rollback/resume i cleanup su PASS;
-- pre/post fingerprint je jednak;
-- PII/secret i non-task zaštite su PASS;
-- fresh-checkout testovi su PASS;
-- feature grana je čista i udaljeni HEAD je potvrđen.
+`PASS: PRODUCTION_DATA_READINESS_RUNTIME_ATTESTED`
 
-Ne ponavljaj kompletan lokalni razvoj i ne menjaj fixture implementaciju bez konkretnog razloga. Ovaj zadatak se bavi samo staging runtime attestation gap-om `UNVERIFIED_RUNTIME_BOOTSTRAP`.
+Samo taj PASS zatvara 2.71.5 i dozvoljava 2.71.6.
 
-## Obavezni izvori
+## Prihvaćeni dokazi i poznati problem
 
-Pročitaj:
+Prihvati bez ponavljanja lokalne rezultate iz izveštaja 2.71.5.1 (`dd62191935fdfa3a11644832360110d60267ccb4`). Pročitaj izveštaj 2.71.5.2 (`f37fbda2170cac2081ba5adee596fc473a204d00`) i PASS izveštaj 2.71.4.1 (`6abc8138afc9075989390c5450c199927e18bddc`).
 
-- `tasks/2.71.5.md`;
-- `tasks/2.71.5.1.md`;
-- završni izveštaj 2.71.5.1, commit `dd62191935fdfa3a11644832360110d60267ccb4`;
-- završni PASS izveštaj 2.71.4.1, commit `6abc8138afc9075989390c5450c199927e18bddc`, posebno poznato-uspešan guarded bootstrap obrazac;
-- inventar i runtime status svih 17 skupova na feature HEAD-u;
-- staging safety/lock dokumentaciju.
+Poznate činjenice iz 2.71.5.2:
 
-Prihvati sve lokalne PASS rezultate 2.71.5.1. Nemoj ih ponavljati osim kratkog syntax/lint testa task-private probe-a.
+- jedna SSH transakcija i cleanup su završeni bez staging mutacije;
+- Bootstrap A: WP-CLI exit 1, evidence zapisa 0, `UNKNOWN_STDERR`;
+- stdout je prazan; stderr SHA-256 je `bcd57a0b752378ccbbeff3b15abe95aecc8801a27bd402abe1c8e6116d4f763b`;
+- source identity poređenje nije prošlo za `action_scheduler`, `woocommerce_operational`, `woocommerce_orders` i dodatni CPT/taxonomy registration-source skup;
+- marker, server Git, lockovi i task-private cleanup su završeni ispravno;
+- feature HEAD nije promenjen.
 
-## Tačan problem koji treba rešiti
+Ne pretpostavljaj da je neuspeh WP-CLI-ja uzrokovan vendorom, guardom ili WordPressom dok to fazni dokaz ne potvrdi. Ne proglašavaj odsutnu ili hash-različitu komponentu neaktivnom bez dokaza.
 
-Prethodna SSH transakcija je završila cleanup, ali WP-CLI nije proizveo tačno jedan sanitizovani evidence zapis. Razlog je ostao samo:
+## Lokalna priprema bez staging pristupa
 
-`UNVERIFIED_RUNTIME_BOOTSTRAP`
+Pripremi i testiraj jedan LF-only foreground SSH controller sa trap cleanup-om. On mora imati fazne probe i stabilne reason code-ove najmanje za:
 
-Raw stdout/stderr nije zadržan, pa se ne sme pretpostaviti uzrok. Novi pokušaj mora:
+1. pronalaženje izvršnog PHP/WP-CLI entrypointa;
+2. PHP startup;
+3. učitavanje task-private guard-a;
+4. core bootstrap pre MU pluginova;
+5. MU hook registraciju;
+6. read-only schema attestor;
+7. allowlisted regular-plugin registracije;
+8. evidence serialization/parsing.
 
-1. bezbedno klasifikovati bootstrap neuspeh bez objavljivanja raw izlaza;
-2. razlikovati WP-CLI exit, nedostajući zapis, dupli zapis, benigni startup noise i neuspeh samog attestation gate-a;
-3. kada je uzrok popravljiv task-private wrapperom/probe-om, ispraviti ga unutar iste SSH transakcije i izvršiti završni attestation;
-4. uvek očistiti task-private fajlove i osloboditi lockove.
+Pre SSH-a moraju proći `bash -n`, `php -l`, parser testovi i lokalne simulacije svih success/failure grana. Testiraj cleanup i obrnuti redosled oslobađanja lockova. Sintaksa ili simulacija nisu završetak zadatka.
 
-## Lokalna priprema — bez staging pristupa
-
-Pre SSH-a napravi task-private controller, guard i attestor. Ne commituj ih osim ako otkriješ stvarni nedostatak u repo-owned 2.71.5 kodu koji zahteva trajnu korekciju.
-
-Obavezno:
-
-- LF-only stdin framing, bez PowerShell CR ostatka;
-- `bash -n`, `php -l` i JSON parser test;
-- lokalna simulacija parsera za: jedan PASS zapis, nedostajući zapis, dupli zapis, nonzero WP-CLI exit, benigni stderr i nepoznati stderr;
-- stabilan prefiks jedne JSON linije, npr. `RS2715_RUNTIME_EVIDENCE=`;
-- raw stdout/stderr samo u remote task-private direktorijumu sa mode 0700/0600;
-- sanitizer mora pre bilo kakvog prikaza ukloniti email/IP/path/URL/token/authorization/payment/SQL-value obrasce;
-- iz remote procesa smeju izaći samo reason code, exit code, broj evidence linija, allowlisted category i SHA-256 raw fajlova;
-- raw sadržaj i sanitizovani detalji ne ulaze u izveštaj;
-- task-private raw fajlovi se brišu pre oslobađanja lockova.
-
-Poznati Hostinger startup `nexport` dijagnostički red može biti klasifikovan kao benigni samo ako se tačno podudara sa ranije dokumentovanim oblikom; sve drugo je fail-closed.
+Task-private probe sme da proizvede samo allowlisted strukturisani zapis: phase ID, reason code, exit code, evidence count, booleane, brojeve i hash-eve. Zabranjeni su raw SQL, DB konfiguracija/prefix, putanje, URL/IP/email, tokeni, secrets, poslovne vrednosti i vendor/licence vrednosti.
 
 ## Jedna SSH transakcija
 
-Posle lokalnih provera pokreni tačno jednu foreground invokaciju:
+Pokreni tačno jednu foreground komandu:
 
 `ssh raspitajse-hostinger 'bash --noprofile --norc -s'`
 
-sa controllerom na stdin.
+Sve remote radnje moraju biti unutar tog jednog procesa. Nema dodatne SSH veze, background procesa, retry konekcije, deploya, snapshot/restore-a, checkouta, brisanja lock fajlova ili produkcijskog pristupa.
 
-Zabranjeno:
+Redosled:
 
-- druga SSH veza;
-- background/nohup/tmux/screen;
-- retry kroz novu konekciju;
-- kill ili brisanje lock fajlova;
-- deploy, snapshot, restore ili checkout druge grane;
-- staging business mutation;
-- produkcijski pristup.
+1. jednom nonblocking preuzmi cron-runner lock, pa runtime lock;
+2. potvrdi staging realpath, regularan marker, tačan marker, clean server checkout i odsustvo konkurentnog procesa;
+3. potvrdi prethodno allowlisted MU/drop-in hash-eve;
+4. kreiraj private direktorijum 0700 i fajlove 0600;
+5. izvrši faznu dijagnostiku i završni attestation prema budžetu ispod;
+6. potvrdi nepromenjene marker/Git/persistent-state fingerprint-e;
+7. ukloni sve task-private fajlove;
+8. otpusti runtime, pa cron-runner lock.
 
-U istom remote procesu:
+## Budžet bootstrap-a i popravka u istom procesu
 
-1. preuzmi `flock -n` cron-runner lock jednom;
-2. preuzmi `flock -n` runtime lock jednom;
-3. potvrdi staging realpath, regularan marker, marker `8bba193a…`, clean server checkout na istom HEAD-u i odsustvo konkurentnog procesa;
-4. potvrdi allowlisted MU/drop-in inventar i hash-eve iz 2.71.5.1;
-5. kreiraj task-private guard/attestor/raw direktorijum;
-6. izvrši najviše dva guarded WordPress bootstrapa;
-7. proizvedi završni sanitizovani evidence zapis ili tačan reason code;
-8. potvrdi marker i Git pre/post identičnost;
-9. ukloni sve task-private fajlove;
-10. otpusti runtime pa cron-runner lock.
+Dozvoljena su najviše tri read-only WordPress pokušaja u istoj SSH transakciji:
 
-## Bootstrap strategija
+- D — minimalni fazni dijagnostički bootstrap koji mora suziti neuspeh na tačnu fazu/reason code;
+- A — core + MU schema attestation;
+- B — samo nakon A PASS, allowlisted relevantni regularni pluginovi za registracije koje A/source dokaz ne može potvrditi.
 
-Prvi bootstrap mora koristiti dokazano uspešan 2.71.4.1 obrazac kao osnovu, pa mu dodati ograničenu schema attestation logiku. Nemoj ponovo koristiti neuspešni 2.71.5.1 obrazac bez poređenja.
+D nije dozvola za nasumično eksperimentisanje. Ako D pokaže task-private wrapper/guard/entrypoint grešku, ispravi je u memoriji/private direktorijumu i nastavi na A. Ako pokaže nepoznatu server/vendor grešku, završi fail-closed sa tačnom fazom i stabilnim fingerprintom; ne improvizuj mutaciju.
 
-Dozvoljena su najviše dva bootstrap-a u istoj SSH transakciji:
+Za fatal/exception dijagnostiku instaliraj task-private error, exception i shutdown handlere pre svake rizične faze. Oni smeju emitovati samo: tip greške iz allowliste, fazu, numerički code/line bucket i hash normalizovane poruke nakon obaveznog secret/PII/path/URL scrub-a. Ne objavljuj poruku ni redacted excerpt. Time `UNKNOWN_STDERR` bez faze više nije prihvatljiv ishod.
 
-- Bootstrap A: core + MU, regularni pluginovi/tema preskočeni. Potvrđuje environment, WP/DB verziju, zaštite, object-cache stanje, fizičku šemu i task mutation/transport brojače.
-- Bootstrap B: samo ako je A PASS. Učitaj isključivo allowlisted relevantne regularne pluginove potrebne za runtime registracije, dok svi ostali ostaju preskočeni. Potvrđuje CPT/taxonomy/HPOS/edition-dependent registracije. Ako je registracija dokaziva iz fizičke šeme i source evidence-a bez B, B može biti preskočen uz eksplicitni razlog.
+## Source identity odstupanja
 
-Pre drugog bootstrap-a proveri da prvi nije promenio persistent state. Ako bilo koji bootstrap pokuša mutaciju ili transport, odmah FAIL; nema drugog pokušaja.
+U istoj read-only transakciji razreši četiri neuspele source provere pomoću relativnih identifikatora, regular-file booleana i SHA-256; bez apsolutnih putanja i sadržaja.
 
-## Fail-closed guard
+Za svaki skup odredi tačno jedno:
 
-Guard mora biti aktivan pre WordPress bootstrap-a i mora:
+- `DEPLOYED_SOURCE_MATCH`;
+- `DEPLOYED_SOURCE_DIFFERENT` sa relativnim component ID-om i hash-em;
+- `DEPLOYED_SOURCE_ABSENT`;
+- `SOURCE_CHECK_INCORRECT` uz dokaz da je repo inventar koristio pogrešan path/anchor.
 
-- hard-fail ako environment nije staging;
-- privremeno onemogućiti persistent object-cache drop-in za task proces bez menjanja fajla;
-- blokirati automatic updates, WP-Cron spawn i Action Scheduler dispatch;
-- blokirati external HTTP, mail i payment pozive;
-- odbiti svaki mutating ili unknown SQL pre izvršenja;
-- dozvoliti samo strogo potrebne SELECT/SHOW/DESCRIBE/INFORMATION_SCHEMA upite;
-- ne prikazivati SQL tekst, DB konfiguraciju, prefix, vrednosti ili cron argumente;
-- zadržati brojače read/mutating/unknown SQL i svih transport pokušaja;
-- zahtevati mutating SQL 0, unknown SQL 0 i mail/HTTP/scheduler/payment 0.
+Ako je samo repo inventar netačan, ispravi isključivo `docs/data/` ili `tools/data-readiness/`, lokalno pokreni relevantne generator/parser/fresh-checkout testove, commituj i pushuj istu feature granu. Ako staging zaista nema ili ima drugu launch-relevantnu komponentu, ne instaliraj i ne usklađuj vendor kod u ovom zadatku; vrati precizan BLOCKED/PARTIAL dokaz.
 
-Ako regularni plugin pri bootstrap-u pokuša upis, rezultat je `FAIL: RUNTIME_ATTESTATION_MUTATION_ATTEMPT`; ne dozvoljavaj upis radi dovršavanja provere.
+## Fail-closed zaštite
 
-## Obavezni runtime dokaz
+Guard mora pre bootstrap-a blokirati i brojati:
 
-Evidence JSON mora sadržati samo identifikatore, booleane, brojeve i hash-eve — bez poslovnih vrednosti.
+- mutating i unknown SQL pre izvršenja;
+- mail, external HTTP, WP-Cron spawn i Action Scheduler dispatch;
+- payment/checkout pozive;
+- automatic updates;
+- persistent object-cache drop-in za task proces, bez menjanja fajla.
 
-Potvrdi:
+Dozvoljeni su samo nužni SELECT/SHOW/DESCRIBE/INFORMATION_SCHEMA upiti. Svaki pokušaj mutacije ili transporta odmah prekida dalji bootstrap i daje odgovarajući FAIL. Ne prikazuj SQL ili argumente.
 
-- environment `staging`;
-- WordPress 7.1.5 i DB 61833;
+## Obavezni završni dokaz
+
+Evidence mora potvrditi:
+
+- environment `staging`, WordPress 7.1.5 i DB 61833;
 - aktivne mail, cron-recovery i Action Scheduler staging zaštite;
 - external object cache false za task proces;
-- relevantne fizičke tabele prisutne/odsutne prema inventaru;
-- potrebne kolone, primarne/unique indekse i logičke FK veze gde fizički postoje;
-- registrovane relevantne CPT/taxonomy identifikatore ili bezbedno dokazano source-only poreklo;
-- WooCommerce order storage/HPOS authority kao identifikator režima, bez order podataka;
-- storage edition za WPForms/contact podatke kao identifikator, bez unosa;
-- za allowlisted meta/option namespace-e samo aggregate bucket `0`, `1–9`, `10–99`, `100+`, nikada vrednosti;
-- za svih 17 manifest skupova status:
-  - `RUNTIME_CONFIRMED`,
-  - `SOURCE_CONFIRMED_RUNTIME_NOT_APPLICABLE`, ili
-  - `UNVERIFIED_RUNTIME` sa razlogom.
+- fizičke tabele, kolone, relevantne indekse i logičke relacije;
+- relevantne CPT/taxonomy registracije ili dokazano source-only NOT_APPLICABLE;
+- WooCommerce HPOS authority i WPForms storage edition samo kao identifikatore;
+- bucket-e `0`, `1–9`, `10–99`, `100+` za dozvoljene namespace-e, bez vrednosti;
+- SQL/HTTP/mail/scheduler/payment brojače;
+- status svih 17 skupova: `RUNTIME_CONFIRMED`, `SOURCE_CONFIRMED_RUNTIME_NOT_APPLICABLE` ili `UNVERIFIED_RUNTIME` sa razlogom.
 
-PASS zahteva da nijedan launch-relevantan skup ne ostane `UNVERIFIED_RUNTIME`. Operativni skup može biti NOT_APPLICABLE samo kada su source evidence i odsustvo relevantne aktivne komponente dokazani.
+PASS zahteva: nijedan launch-relevantan skup nije `UNVERIFIED_RUNTIME`; mutating/unknown SQL i svi transport/mutation brojači su 0; oba locka su pravilno oslobođena; task-private fajlovi su uklonjeni; marker, server Git i persistent-state fingerprint su identični pre/posle.
 
-## Dozvoljeni ishodi
+## Ishodi
+
+Dozvoljeni finalni ishodi:
 
 - `PASS: PRODUCTION_DATA_READINESS_RUNTIME_ATTESTED`
-- `PARTIAL: RUNTIME_ATTESTATION_GAP_REMAINS`
+- `PARTIAL: RUNTIME_COMPONENT_PARITY_GAP`
 - `BLOCKED: STAGING_MARKER_CHANGED`
 - `BLOCKED: STAGING_LOCK_BUSY`
 - `BLOCKED: SERVER_PREFLIGHT_MISMATCH`
+- `BLOCKED: DEPLOYED_SOURCE_IDENTITY_MISMATCH`
 - `FAIL: RUNTIME_ATTESTATION_MUTATION_ATTEMPT`
 - `FAIL: RUNTIME_ATTESTATION_TRANSPORT_ATTEMPT`
 - `FAIL: RUNTIME_EVIDENCE_SANITIZATION_FAILED`
+- `FAIL: RUNTIME_BOOTSTRAP_<PHASE>_<CLASS>`
 
-Parser/wrapper grešku ispravi pre SSH-a. Popravljiv task-private bootstrap problem reši u dozvoljenom drugom bootstrap-u iste konekcije. Nemoj završiti samo sa `UNVERIFIED_RUNTIME_BOOTSTRAP` bez užeg sanitizovanog reason code-a.
+Nije dozvoljen generički `UNKNOWN_STDERR`, `UNVERIFIED_RUNTIME_BOOTSTRAP` ili prekid posle lokalne pripreme ako preflight nije otkrio propisani blocker.
 
-## Git i publikacija
+## Git, izveštaj i stop uslov
 
-Ako repo-owned source nije potrebno menjati, feature HEAD mora ostati:
-`2b7aa5208a06270538c1ff237b92b2738bd8fa5b`.
-
-Ako je trajna korekcija nužna:
-
-- menjaj samo `docs/data/` ili `tools/data-readiness/`;
-- pokreni relevantne lokalne/fresh-checkout testove;
-- commituj i pushuj samo istu feature granu;
-- potvrdi novi remote HEAD i čist working tree.
-
-Ne integriši granu, ne menjaj staging/main i ne pokreći 2.71.6.
+Ako repo-owned korekcija nije potrebna, feature HEAD ostaje `2b7aa5208a06270538c1ff237b92b2738bd8fa5b`. Ako je korekcija inventara potrebna, menjaj samo `docs/data/` ili `tools/data-readiness/`, izvrši relevantne offline/fresh-checkout testove, commituj i pushuj samo istu feature granu i potvrdi udaljeni HEAD/čist tree.
 
 Objavi tačno jedan konačni izveštaj:
 
-`Zadatak 2.71.5.2 — Zatvori staging runtime schema attestation`
+`Zadatak 2.71.5.3 — Dijagnostikuj i zatvori staging runtime attestation`
 
-Izveštaj mora navesti:
+Izveštaj mora sadržati rezultat/reason code, feature HEAD pre/posle, SSH count 1, D/A/B count i rezultate, lock redosled, četiri source-identity ishoda, svih 17 statusa, dozvoljene runtime identifikatore i brojače, samo hash/fazu/klasu dijagnostike, marker/Git/persistent-state/task-private pre/post, `Deploy: NO`, `Production access: 0`, `Production touched: NO`.
 
-- rezultat i reason code;
-- feature HEAD pre/posle;
-- SSH i bootstrap count;
-- lock acquisition/release redosled;
-- bootstrap A/B rezultat ili razlog preskakanja B;
-- svih 17 statusa bez poslovnih vrednosti;
-- WP/DB, protection, schema/registration i HPOS/WPForms identifikatore;
-- SQL/HTTP/mail/scheduler/payment brojače;
-- raw stdout/stderr hash-eve i sanitizovanu kategoriju, bez raw sadržaja;
-- marker/Git/task-private cleanup pre/post;
-- Deploy: NO;
-- Production access: 0;
-- Production touched: NO.
-
-Posle potvrđene objave izveštaja — STOP. Samo PASS zatvara 2.71.5 i dozvoljava sledeći zadatak 2.71.6.
+Posle potvrđene objave izveštaja — STOP. Ne pokreći 2.71.6 i ne integriši feature granu. Samo `PASS: PRODUCTION_DATA_READINESS_RUNTIME_ATTESTED` zatvara 2.71.5.
