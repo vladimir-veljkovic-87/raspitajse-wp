@@ -1,11 +1,11 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.71.5.3 — Dijagnostikuj i zatvori staging runtime attestation
-- Task ID: 2.71.5.3
-- Result: FAIL
-- Recorded at (UTC): 2026-12-04T08:06:14Z
+- Task: Zadatak 2.71.5.4 — Zatvori data-readiness bez mutirajućeg WordPress bootstrap-a
+- Task ID: 2.71.5.4
+- Result: PARTIAL
+- Recorded at (UTC): 2026-12-04T08:48:47Z
 - Source branch: feature/task-2.71.5-production-data-readiness
-- Source HEAD: 2b7aa5208a06270538c1ff237b92b2738bd8fa5b
+- Source HEAD: 7d036ed1f27e5f28dc2cf412940e564814e075e8
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
@@ -14,147 +14,148 @@
 
 ## Outcome
 
-FAIL: RUNTIME_ATTESTATION_MUTATION_ATTEMPT
+PARTIAL — BLOCKED: SERVER_PREFLIGHT_MISMATCH.
 
-The D probe reached the MU_HOOKS phase and the query guard observed one mutating SQL attempt, throwing before execution. The task explicitly requires immediate FAIL and no further bootstrap for any mutation attempt. A and B were therefore not run. This reports an attempted, blocked write, not an observed completed database write.
+Local implementation and offline/fresh-checkout validation PASS. The single authorized SSH transaction stopped during preflight, before creating a task-private directory or invoking the schema attestor. Attestor count is 0. No new staging physical-schema evidence exists; all 17 current data-readiness statuses remain UNVERIFIED_DATA_READINESS. This does not close 2.71.5 and does not authorize starting 2.71.6.
 
-The diagnostic gap is narrower than the preceding UNKNOWN_STDERR: executable discovery and native WP-CLI --info succeeded, PHP startup succeeded with mysqli available, the private guard loaded, staging environment was confirmed, and the failure was captured at MU_HOOKS as RuntimeException with structured counters and a scrubbed-message hash. The earlier attempt's precise cause cannot be reconstructed from its discarded raw stderr; it is not retrospectively attributed to this failure.
+The controller emitted the prescribed SERVER_PREFLIGHT_MISMATCH reason but did not emit the individual failing predicate. The exact lower-level mismatch (server HEAD/clean-state, concurrent process, MU/drop-in inventory or file identity) cannot be distinguished from the retained evidence. No second SSH connection was opened to investigate. No unsupported claim of a specific changed component is made.
 
-Separate source checks proved DEPLOYED_SOURCE_DIFFERENT for all four previously failing source groups. These are regular files with different LF-normalized content hashes, not absent files or evidence of inactive components. No vendor version, activation state or license value was inferred from those differences. No repository inventory correction was justified by this evidence.
+## Git and scope
 
-## Revision and scope
+- Task contract: origin/codex-tasks 01570c86c873ded1bf16c080198fac33340a536d, tasks/current.md = 2.71.5.4.
+- Feature branch: feature/task-2.71.5-production-data-readiness.
+- Feature HEAD before: 2b7aa5208a06270538c1ff237b92b2738bd8fa5b.
+- Feature HEAD after / verified remote HEAD: 7d036ed1f27e5f28dc2cf412940e564814e075e8.
+- Commit: data: attest physical schema without component bootstrap.
+- Working tree clean: YES before report publication; exact HEAD checked before push.
+- origin/staging before/after: f6093c11d71ddc175ebf83fc69453c20aaca5239.
+- Expected deployed marker/server HEAD: 8bba193a0c81813dc9d4c022f0fbe2b05f9640da.
+- Only docs/data/ and tools/data-readiness/ changed. No vendor/core/protection files changed. No merge, staging/main/baseline/recovery push or deploy.
 
-Feature before/after, local and verified remote: 2b7aa5208a06270538c1ff237b92b2738bd8fa5b.
-Branch: feature/task-2.71.5-production-data-readiness. Source working tree clean: YES.
-Repository source changes: NONE. Feature push: NONE required.
-Deployed staging marker/server repository HEAD before/after: 8bba193a0c81813dc9d4c022f0fbe2b05f9640da.
+Exact changed files:
+- docs/data/deployed-source-8bba.json
+- docs/data/minimal-bootstrap-source.json
+- docs/data/production-data-inventory.json
+- docs/data/production-data-inventory.md
+- docs/data/schema-attestation.md
+- tools/data-readiness/inventory.py
+- tools/data-readiness/run-schema-offline.sh
+- tools/data-readiness/schema-attestor.php
+- tools/data-readiness/schema-cli.php
+- tools/data-readiness/schema-contract.php
+- tools/data-readiness/schema-package.py
+- tools/data-readiness/schema-test.php
+- tools/data-readiness/schema-transaction.py
 
-Accepted previous local fixture/fresh-checkout PASS results from report dd62191935fdfa3a11644832360110d60267ccb4 without repeating them. Read prior runtime reports f37fbda2170cac2081ba5adee596fc473a204d00 and 6abc8138afc9075989390c5450c199927e18bddc. This continuation only publishes the retained sanitized evidence; no additional SSH or runtime attempt was made.
+## Implementation and local validation
 
-Feature: https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/feature/task-2.71.5-production-data-readiness
-Exact source: https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/2b7aa5208a06270538c1ff237b92b2738bd8fa5b
+The generated manifest independently records candidate_source_hash, deployed_source_hash, runtime_schema_observation, parity_status and data_readiness_status. Historical deployed source identities are bound to report 2.71.5.3 and must be revalidated before use. Byte mismatch proves neither activation nor incompatibility.
 
-## Local preparation
+The new schema CLI uses SHORTINIT with a deferred wpdb object; the parent constructor and its implicit SET queries are never invoked. Persistent/advanced cache is disabled, content directory is pinned, multisite/drop-ins/maintenance are rejected, and no MU/plugin/theme is loaded. Only after environment validation does mysqli connect without init SQL. Exact generated read-only statement membership is checked before execution. No config contents, connection values, SQL, table prefix, business values or exact business counts are output. These properties were exercised in the local disposable DB; the CLI was not invoked on staging.
 
-Task-private files only. PASS: LF-only stdin framing, bash -n, PHP lint for early handler/launcher/guard/D/A scripts, controller syntax, JSON parser and sanitizer tests. Simulations covered all eight diagnostic phases (ENTRYPOINT, PHP_STARTUP, GUARD_LOAD, CORE_PRE_MU, MU_HOOKS, SCHEMA, REGISTRATIONS, SERIALIZATION), success/nonzero/missing/duplicate/invalid evidence, and orchestration failures at both locks, preflight, preparation, source, entrypoint, startup, D/A/B, final checks and cleanup. Cleanup precedes reverse unlock in the simulations. An early-handler synthetic exception test confirmed only phase/class/code/line-bucket/scrubbed-message hash output.
+- PASS: ordinary git diff --check, staged diff check, and fresh-checkout git diff --check HEAD^ HEAD.
+- PASS: PHP lint of all new PHP files; existing suite also linted all data-readiness PHP.
+- PASS: bash syntax for the new suite and generated foreground wrapper.
+- PASS: source-anchored deterministic generator/inventory check.
+- PASS: all 17 complete-schema contracts; missing required table, column and primary index for each model; unique constraint rejection; compound primary key checking; duplicate model rejection.
+- PASS: mismatched and absent source handoff independently preserve data readiness where schema is complete.
+- PASS: exact SQL allowlist and write/multistatement/comment/unknown-read rejection before execution.
+- PASS: PII/secret sanitizer, deterministic JSON, missing/malformed/duplicate/tampered evidence rejection.
+- PASS: all injected controller success/failure cleanup branches; nonblocking busy-lock rejection using real local flock handles; reverse unlock even when runtime-unlock simulation fails.
+- PASS: real isolated MariaDB schema, minimal SHORTINIT connection, all 17 model results, zero mutating/unknown SQL, bucket stability and synthetic-value non-disclosure.
+- PASS: task-private local DB/process/file cleanup.
+- PASS: full existing fixture suite rerun, including two import/idempotency/cleanup rounds, interrupted import rollback, wrong namespace/owner, non-task cleanup rejection, sentinel preservation, corrupt relation/non-task drift and generated-export privacy rejection.
+- PASS: offline product regressions for candidate desired positions, employer job posting, candidate application tracking and private-message notifications.
+- PASS: clean fresh local Linux checkout of exact commit 7d036ed1f27e5f28dc2cf412940e564814e075e8 repeated the new suite with the same disabled PHP transport functions; checkout remained clean.
+- PASS: remote structured-evidence SHA-256 verified offline after SSH.
 
-The private launcher explicitly loads the error/exception/shutdown handlers before requiring the existing PHP WP-CLI entrypoint. It preserves CLI arguments and uses an existing compatible PHP executable; no server binary or configuration was modified. Guard counters throw before mutating/unknown SQL and transport operations. Persistent object cache loading is disabled for the process, and update/cron/dispatch controls remain enabled. No raw SQL, argument, configuration or diagnostic excerpt is published.
+All DB/fixture/schema/product tests executed in Docker with --network none. The suites also require only the loopback network interface. Existing image: raspitajse-data-readiness-2715, image ID sha256:c07fba030730d8cd085683d74a2b69afe551bb12ad8b652a5b7ab40a90b1d532; PHP 8.3.37 / MariaDB 10.11.19. An isolated MariaDB startup emitted its benign MAC-address lookup warning; no test failed. No packages were downloaded for these runs.
 
-## Single remote transaction
+The foreground wrapper was generated from the exact tested commit, checked LF-only and bash -n checked. It was supplied as bytes to one foreground SSH invocation; no follow-up SSH or browser request occurred.
 
-SSH count: 1, foreground authorized alias, bash --noprofile --norc -s.
-WordPress attempts: D=1, A=0, B=0. Native WP-CLI --info and PHP startup probes do not bootstrap WordPress.
-Cron-runner lock then runtime lock: acquired once each, nonblocking. Task-private directory 0700 and files 0600. Raw outputs remained private and were removed before unlock. Runtime then cron-runner lock released; neither lock file was deleted. No retry connection, background holder, kill, checkout, deploy, snapshot, restore or queue runner.
+## Single remote transaction and cleanup
 
-Preflight passed exact staging realpath, regular marker, exact marker/clean server HEAD, sampled absence of concurrent Git/rsync/WP/PHP commands, six allowlisted MU hashes, object-cache hash and absence of unclassified db/sunrise/advanced-cache drop-ins. This is not a claim of a complete server-wide traffic freeze.
+- SSH count: 1, ssh raspitajse-hostinger 'bash --noprofile --norc -s'.
+- Nonblocking lock order: CRON, RUNTIME. Both acquired once; no waiting or lock deletion.
+- Release order: RUNTIME, CRON. locks_released: true.
+- Attestor count: 0; no PHP/WordPress bootstrap, DB connection or schema query was started by this task on staging.
+- Marker pre/post bytes unchanged: true. Control flow reached the Git check only after exact expected marker validation.
+- Git HEAD/state unchanged: true; the postcheck requires clean status. Exact expected server-HEAD binding was not emitted/fully attested because preflight failed.
+- Protection/source/core pre/post fingerprint: NOT ESTABLISHED; preflight did not complete fingerprint collection. Do not treat historical protection hashes as newly validated.
+- Reuse of 2.71.4.1 environment/WP 7.1.5/DB 61833/active-protection evidence: NOT ACCEPTED for this execution because the required full marker/HEAD/hash binding did not complete.
+- Task-private directory: not created; task_private_removed: true. No cleanup omission and no remote temporary artifacts.
+- SQL counters: schema attestor not reached; task-issued read/mutating/unknown SQL = 0/0/0 by invocation count, not a new runtime SQL trace.
+- Task HTTP/mail/scheduler/payment calls = 0/0/0/0. No business or fixture mutation, queue runner, snapshot, restore or update.
+- DB read-only fingerprint: NOT REACHED. No database state-equivalence claim.
+- Outer SSH stderr matched only the previously documented nexport startup-warning shape; no raw stderr or configuration was displayed. SHA-256 0297fb3ca5d5bc9209e71b4b2ecea96624a9fa0921b8d1fd5a39e15ab5efe221.
 
-## Phase evidence and counters
+## All 17 data/source/parity statuses
 
-- ENTRYPOINT: executable PHP script/PHAR found; native --info exit 0, empty stderr. Entrypoint SHA-256 ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c.
-- PHP_STARTUP: selected existing DEFAULT PHP, PHP_VERSION_ID 80236, mysqli true, exit 0, empty stderr.
-- GUARD_LOAD: guard_ready true. Captured PHP_ERROR code 2, line bucket 1, scrubbed-message SHA-256 d5422b886f97bcde7ceca16d7088c63187f2085813f3977a7e63448e523e0246. No message or causal interpretation is published.
-- CORE_PRE_MU: environment confirmed staging through the guarded bootstrap.
-- MU_HOOKS: RuntimeException code 0, line bucket 0; scrubbed-message SHA-256 e206965885dbb53b00b1a5a366f4bf07ac74b9252257b698ef88bc4f4d9c76e2. D exited 91 with exactly one structured evidence record and empty stderr.
-- SCHEMA, REGISTRATIONS and successful final attestation: not reached. A/B skipped because the mutation-attempt gate failed.
+Candidate source hashes: locally verified for every model. Deployed column below is historical 2.71.5.3 evidence only, not current remote revalidation. Lifecycle, retention, anonymization and cleanup status for every row: ACCEPTED_LOCAL_2_71_5_1; relevant full fixture regression also rerun locally. Physical table/column/index/relation observations: NOT REACHED for every row. No row receives NOT_APPLICABLE merely because the observation failed.
 
-D counters: read SQL attempts 2; mutating SQL attempts 1, blocked before execution; unknown SQL attempts 0. WP HTTP API 0; guard-intercepted HTTP 0; mail 0; scheduler 0; payment 0. Actual and unexpected external transport recorded as 0 under the active guard/core+MU-only scope; this is guard/source evidence, not packet capture. No mutating SQL was permitted by the guard. An independent database pre/post aggregate fingerprint was not reached and is not fabricated.
+| Model | Candidate source | Historical deployed parity | Current physical schema | Current data readiness | Parity disposition |
+| --- | --- | --- | --- | --- | --- |
+| action_scheduler | VERIFIED_LOCAL | DIFFERENT_HANDOFF_2_71_6 | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6; current binding pending |
+| applications | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| attachments | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| candidate_profiles | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| desired_positions | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| employer_profiles | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| jobs | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| messages | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| notifications_scheduler | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| options | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| packages_entitlements | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| posts_meta | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| terms | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| users_meta | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
+| woocommerce_operational | VERIFIED_LOCAL | DIFFERENT_HANDOFF_2_71_6 | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6; current binding pending |
+| woocommerce_orders | VERIFIED_LOCAL | DIFFERENT_HANDOFF_2_71_6 | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6; current binding pending |
+| wpforms_contact_spam | VERIFIED_LOCAL | MATCH | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH; current binding pending |
 
-WordPress 7.1.5 / DB 61833, complete active protection callback checks, external-cache runtime flag, physical schema, indexes/FKs, CPT/taxonomy registrations, HPOS authority, WPForms edition and namespace buckets: NOT ATTESTED in this execution. Their required values or prior reports are not substituted for current evidence.
+Required physical tables/relationships remain specified in schema-contract.php and the inventory. No live counts, indices, foreign-key relations or namespace buckets were obtained in this execution. HPOS authoritative storage and WPForms edition remain PARITY_HANDOFF_2_71_6; neither is inferred from source or table existence.
 
-The controller output is a safety failure result, despite surrounding SSH exit 0 (successful reporting/cleanup). Outer startup diagnostic was separately classified DOCUMENTED_NEXPORT_SHAPE; it was not confused with the guarded WordPress exception.
+## Required source and blocked-write handoff
 
-## Diagnostic file hashes
+Four known source groups remain DIFFERENT_HANDOFF_2_71_6: Action Scheduler, WooCommerce operational storage, WooCommerce orders and WooCommerce registrations. Historical per-file identities follow; all must be revalidated before any claim of current binding. They are not vendor/configuration parity PASS.
 
-No raw or redacted diagnostic details are included.
-
-- Native WP-CLI info stdout: 32b4306d0480c4fbb17067a7ba024fadca7726fe4731bec1e01a53f96044a8e4
-- Native WP-CLI info stderr: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-- PHP startup stdout: c0f1795ccdcc013c8e419c4471e75dfa2620fe944311cde9ac43ef3046b3c950
-- D stdout: 369391ad51f8d0e84bee6e2c41b65ee39b504697f51aaaf5c71fa7abebae8e99
-- D stderr: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-- Outer SSH startup stderr: 0297fb3ca5d5bc9209e71b4b2ecea96624a9fa0921b8d1fd5a39e15ab5efe221
-- LF wrapper: c808d1280c2d45fe9bb576a971ca3141c031e08c8256007023ed41cec0b2af2d
-
-## Four source-identity outcomes
-
-All listed mismatches are regular files. Hashes below use LF-normalized source bytes, matching the inventory algorithm; no deployed source was modified. Relative component IDs only. SOURCE_CHECK_INCORRECT was not established.
-### action_scheduler: DEPLOYED_SOURCE_DIFFERENT
-
-- Component: wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_StoreSchema.php
-- Regular file: True
-- Inventory SHA-256: d67e12e8b022019592fc1c0edcb8e4a273937b233837d3afb18e8dfec9784075
-- Deployed SHA-256: c917c87ed0680f2a7881c56e7a60f8bd087dcd04497a597f388150735faf0c05
-
-- Component: wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_LoggerSchema.php
-- Regular file: True
-- Inventory SHA-256: 668df53d24176f92709bbea1699d1594c51b487b26c889a0e718c7011f7020a9
-- Deployed SHA-256: 12311d4a842b3ecb7602fcae7ea957d03b83a1f9f1f8a1746bc7dab453f26890
-
-### registration_sources: DEPLOYED_SOURCE_DIFFERENT
-
-- Component: wp-content/plugins/woocommerce/includes/class-wc-post-types.php
-- Regular file: True
-- Inventory SHA-256: 90d312122cdc9667b0442b8302250fd3c89ab449f492d062c62b55b556e5b4f3
-- Deployed SHA-256: 0af7f4588433edf92436d9c9186fa23186a2b56edea85ac52d3c5629e464e81d
-
-### woocommerce_operational: DEPLOYED_SOURCE_DIFFERENT
-
-- Component: wp-content/plugins/woocommerce/includes/class-wc-install.php
-- Regular file: True
-- Inventory SHA-256: 03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61
-- Deployed SHA-256: 241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d
-
-### woocommerce_orders: DEPLOYED_SOURCE_DIFFERENT
-
-- Component: wp-content/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php
-- Regular file: True
-- Inventory SHA-256: ec65d8c07e17752efcc16298a3dba0b7fe343bfeffe4ac461ea46d48a6a4ac13
-- Deployed SHA-256: 197bf9ac40b0bca4332c4b85918d0bb9535e9a8b5012add1cd429ff0d3e5ab30
-
-- Component: wp-content/plugins/woocommerce/includes/class-wc-install.php
-- Regular file: True
-- Inventory SHA-256: 03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61
-- Deployed SHA-256: 241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d
-
-## All 17 runtime model statuses
-
-| Model | Status | Reason |
+| Relative component ID | Candidate LF-normalized SHA-256 | Historical deployed LF-normalized SHA-256 |
 | --- | --- | --- |
-| action_scheduler | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| applications | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| attachments | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| candidate_profiles | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| desired_positions | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| employer_profiles | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| jobs | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| messages | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| notifications_scheduler | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| options | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| packages_entitlements | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| posts_meta | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| terms | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| users_meta | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| woocommerce_operational | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| woocommerce_orders | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
-| wpforms_contact_spam | UNVERIFIED_RUNTIME | D_MUTATION_ATTEMPT_STOP |
+| wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_StoreSchema.php | d67e12e8b022019592fc1c0edcb8e4a273937b233837d3afb18e8dfec9784075 | c917c87ed0680f2a7881c56e7a60f8bd087dcd04497a597f388150735faf0c05 |
+| wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_LoggerSchema.php | 668df53d24176f92709bbea1699d1594c51b487b26c889a0e718c7011f7020a9 | 12311d4a842b3ecb7602fcae7ea957d03b83a1f9f1f8a1746bc7dab453f26890 |
+| wp-content/plugins/woocommerce/includes/class-wc-install.php | 03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61 | 241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d |
+| wp-content/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php | ec65d8c07e17752efcc16298a3dba0b7fe343bfeffe4ac461ea46d48a6a4ac13 | 197bf9ac40b0bca4332c4b85918d0bb9535e9a8b5012add1cd429ff0d3e5ab30 |
+| wp-content/plugins/woocommerce/includes/class-wc-post-types.php | 90d312122cdc9667b0442b8302250fd3c89ab449f492d062c62b55b556e5b4f3 | 0af7f4588433edf92436d9c9186fa23186a2b56edea85ac52d3c5629e464e81d |
 
-No operational group is declared NOT_APPLICABLE merely because attestation stopped or its source differs. No business values were read for the report.
+Blocked prior MU write classification: UNRESOLVED_WRITE_ATTEMPT. Report 2.71.5.3 records MU_HOOKS, one mutation rejected before execution and no retained statement/caller identity. Static source contains potential metadata/cron paths but cannot identify which caused that recorded attempt. It was not re-executed, emulated or allowed. This remains mandatory handoff, not evidence of a completed vendor migration or business write.
 
-## Private artifact hashes
-- attestor_php: c5a61c6d13342fc78f38c3a4c97f19fc0bd8d338262df77f6600e1e557cf79a5
-- diagnostic_php: 45883193cabbd42b4c00967613b1c707333ae3b074100916a8e1c5dc9f0c8267
-- early_php: b86c290e6f9c7ff62ccce5dba6afd1c9ab5a43a53f1d677becdbd76648121056
-- guard_php: 6f396b06d1339e6cf17577665c727d1a51b4d050ff90a3e1b840bdb262cb6657
-- launcher_php: 24f916ce80cc88ea37fcb27172edced25eec93899ff2ce82ea68c02e064b42a5
-## Final invariants and stop
+Accepted reports: 2.71.5.1 dd62191935fdfa3a11644832360110d60267ccb4; 2.71.5.2 f37fbda2170cac2081ba5adee596fc473a204d00; 2.71.5.3 350efb87a0b6dc2e2d6782aebb8c180bfcf7d2d3. Conditional runtime reference only: 2.71.4.1 6abc8138afc9075989390c5450c199927e18bddc.
 
-Marker bytes unchanged: YES. Server Git HEAD/clean state unchanged: YES.
-Protection-file fingerprint before and after: 8419f046a18749a6438ce3559539661eeb1594fd130c348c0d56df259ba72039.
-Task-private directory, handlers, guard, probes and raw output files removed and absence checked: YES, before lock release.
-Both locks released in reverse order: YES.
-Database persistent-state fingerprint: NOT AVAILABLE; the probe stopped before the schema attestor. Do not conflate the unchanged marker/Git/protection-file fingerprints with a complete database fingerprint.
-No intentional business mutation was executed; the observed write attempt was blocked. The task nevertheless mandates FAIL for that attempt. No rollback or corrective mutation was attempted.
+## Evidence and publication
 
-Deploy: NO. Snapshot/restore: NO. Production access: 0. Production touched: NO.
+Sanitized controller record (one record, hash verified):
 
-No repository source changes or feature push. Exactly one report-only commit is published with tools/codex-report.sh through its task-private local path/dotted-ID adaptation, without changing the tracked helper or opening another SSH connection. No merge or Task 2.71.6. The runtime attestation remains open and is required before a future staging deploy. STOP after report publication and remote confirmation.
+```json
+{"attestor_count":0,"blocked_mu_write_classification":"UNRESOLVED_WRITE_ATTEMPT","deploy":0,"evidence_sha256":"44f922ea2eafb2dada44bffaf496be093689c53968234a157eea9d77b8175aa6","git_unchanged":true,"lock_order":["CRON","RUNTIME"],"locks_released":true,"marker_unchanged":true,"production_access":0,"reason":"SERVER_PREFLIGHT_MISMATCH","release_order":["RUNTIME","CRON"],"ssh_count":1,"task_private_removed":true}
+```
+
+Local artifact SHA-256:
+- local-schema.log: 624df9f5c28d751146d327a33d1b4bc9f0753d53029ef8e496c1cdd73deca85b
+- local-regression.log: c737f4b38e603846cfefaa762bea778ba4f73f311bc56bd85b17b20ff5afe0b9
+- precommit-fresh.log: 0249dfbb3986e0221a0073c2a6d3b0775836d800a51dac5e0b16f88dcfec39e1
+- exact-commit-fresh.log: e4d36818ecd1317c902843746244254f82573ecee42325bf51dd33b094495e36
+- wrapper.sh: 82ea0468071822a9fb6b15d117a8a1f52686ce61dbb05a1d5ebbd0b084e266fd
+- safe-evidence.log: d438f8eb11114be9574e841df5aebc805d428880ae8acd7c1da2165edd74aeac
+
+Published using a temporary local copy of tools/codex-report.sh: only repository-root adaptation for Windows Git Bash and dotted task-ID filename parsing were changed. The tracked helper is unchanged; source worktree is not checked out to codex-reports. Local helper runtime fields are unavailable because it runs locally; the bounded SSH evidence above is authoritative. One report-only commit is published, then its exact remote commit/public raw URL and source cleanliness are checked. No second SSH is used for publication.
+
+## Safety and stop
+
+Deploy: NO.
+Runtime business mutation: 0.
+Production access: 0.
+Production touched: NO.
+
+No staging application/config/DB mutation, deployment, snapshot/restore, mail/payment/queue operation or production access occurred. Only the prescribed lock handles were acquired/released. No rollback was needed because attestation never started and no deployment/mutation occurred. Recovery refs and release branches were not deleted or rewritten. Staging active-protection runtime confirmation is not newly established and remains a prerequisite for future staging deployment.
+
+STOP after report publication and remote verification. 2.71.5 remains open; do not execute 2.71.6 from this result.
