@@ -11,6 +11,11 @@ import stat
 import subprocess
 import sys
 import tempfile
+if 'classify' not in globals():
+    import runpy
+    from pathlib import Path
+    _mu_module = runpy.run_path(str(Path(__file__).with_name('mu-classifier.py')))
+    classify, MUBlocked = _mu_module['classify'], _mu_module['MUBlocked']
 
 ROOT = '/home/u601262303/domains/raspitajse.com/public_html/public_html_stage'
 REPO = '/home/u601262303/repo/raspitajse-wp'
@@ -67,6 +72,8 @@ def digest(value):
     return hashlib.sha256(value).hexdigest()
 
 def attestation_reason(evidence, code, model_ids):
+    if evidence.get('reason') == 'ATTESTOR_ISOLATION_BREACH':
+        return 'ATTESTOR_ISOLATION_BREACH'
     if evidence.get('sql', {}).get('mutating', 0) or evidence.get('sql', {}).get('unknown', 0):
         return 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT'
     if any(evidence.get(name, 0) for name in ['http', 'mail', 'scheduler', 'payment']):
@@ -87,7 +94,9 @@ def attestation_reason(evidence, code, model_ids):
         return 'EVIDENCE_SANITIZATION_FAILED'
     if evidence.get('db_buckets_unchanged') is not True or evidence.get('db_bucket_fingerprint_before') != evidence.get('db_bucket_fingerprint_after'):
         return 'DATA_SCHEMA_GAP_REMAINS'
-    return evidence['reason']
+    if evidence.get('attestor_isolation_match') is not True or evidence.get('shortinit_active') is not True or evidence.get('included_component_count') != 0:
+        return 'ATTESTOR_ISOLATION_BREACH'
+    return 'PRODUCTION_DATA_READINESS_ATTESTED_MU_PARITY_HANDOFF_RECORDED'
 
 def parse(out, err):
     try:
@@ -120,12 +129,14 @@ def execute(ops):
         reason = ops['attest']()
     except Stop as error:
         reason = str(error)
+    except MUBlocked as error:
+        reason = str(error)
     except Exception:
         reason = 'PREFLIGHT_' + phase
     finally:
         try:
             ops['postcheck']()
-        except Stop as error:
+        except (Stop, MUBlocked) as error:
             reason = str(error)
         except Exception:
             reason = 'PREFLIGHT_POSTCHECK'
@@ -145,6 +156,8 @@ def run(payload):
     state = {'fds': {}, 'private': None, 'marker': None, 'git': None, 'before': None}
     report = {'ssh_count': 1, 'attestor_count': 0, 'deploy': 0, 'production_access': 0,
               'attestor_started': False, 'locks_acquired': False,
+              'mu_known_inventory_match': 'NOT_EVALUATED', 'mu_extra_count': 0,
+              'mu_extra_classification': [], 'attestor_isolation_match': 'NOT_EVALUATED', 'mu_inventory_unchanged': 'NOT_EVALUATED',
               'blocked_mu_write_classification': 'UNRESOLVED_WRITE_ATTEMPT'}
     report.update({name: 'NOT_EVALUATED' for name in PREDICATES})
     def regular(path):
@@ -217,26 +230,49 @@ def run(payload):
         expected_mu = {os.path.basename(n) for n in PROTECTION if '/mu-plugins/' in n}
         observed_mu = set()
         def mu_inventory():
-            observed_mu.update(n for n in os.listdir(mu) if n.endswith('.php'))
+            observed_mu.update(os.listdir(mu))
             report['unknown_component_absent'] = not bool(observed_mu - expected_mu)
-            return observed_mu == expected_mu
-        predicate(report, 'mu_inventory_match', mu_inventory)
+            return expected_mu <= observed_mu
+        predicate(report, 'mu_known_inventory_match', mu_inventory)
+        report['mu_inventory_match'] = observed_mu == expected_mu
+        state['mu_names'] = sorted(observed_mu)
+        state['mu_extras'] = sorted(observed_mu - expected_mu)
+        report['mu_extra_count'] = len(state['mu_extras'])
         dropins = ['advanced-cache.php', 'db.php', 'db-error.php', 'install.php', 'maintenance.php', 'object-cache.php',
                    'php-error.php', 'fatal-error-handler.php', 'sunrise.php', 'blog-deleted.php', 'blog-inactive.php', 'blog-suspended.php']
         observed_dropins = {n for n in dropins if os.path.lexists(ROOT + '/wp-content/' + n)}
-        predicate(report, 'unknown_component_absent', lambda: not (observed_mu - expected_mu) and not (observed_dropins - {'object-cache.php'}))
+        predicate(report, 'unknown_dropin_absent', lambda: not (observed_dropins - {'object-cache.php'}))
         predicate(report, 'dropin_inventory_match', lambda: observed_dropins == {'object-cache.php'} and not os.path.lexists(ROOT + '/.maintenance'))
         state['before'] = fingerprint()
         report['file_sha256'] = state['before']
         report['file_fingerprint_before'] = digest(canonical(state['before']).encode())
+        state['extra_before'] = scan_extras()
+        report['mu_extra_classification'] = state['extra_before']
         report['accepted_runtime_evidence'] = '6abc8138afc9075989390c5450c199927e18bddc'
         report['environment_identity'] = 'staging'
         report['wp_identity'] = '7.1.5'
         report['db_identity'] = 61833
         report['marker_before'] = BASE
         report['server_head_before'] = state['git']
+    def scan_extras():
+        mu = ROOT + '/wp-content/mu-plugins'
+        if sorted(os.listdir(mu)) != state['mu_names']:
+            raise MUBlocked('UNKNOWN_MU_INVENTORY_CHANGED')
+        ref = os.stat(mu + '/raspitajse-staging-mail-safety.php', follow_symlinks=False)
+        reference = (ref.st_uid, ref.st_gid, stat.S_IMODE(ref.st_mode))
+        result = []
+        for name in state['mu_extras']:
+            relative = 'wp-content/mu-plugins/' + name
+            tracked = bool(git('ls-files', '--', relative))
+            ignored = subprocess.run(['git', '-C', REPO, 'check-ignore', '--quiet', '--', relative], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+            item = classify(mu + '/' + name, reference, payload['scanner'], shutil.which('php') or 'php',
+                            'TRACKED' if tracked else ('IGNORED' if ignored else 'UNTRACKED'))
+            if not safe(item):
+                raise MUBlocked('UNKNOWN_MU_SANITIZER')
+            result.append(item)
+        return result
     def prepare():
-        private = tempfile.mkdtemp(prefix='raspitajse-task-2.71.5.5-', dir='/tmp')
+        private = tempfile.mkdtemp(prefix='raspitajse-task-2.71.5.6-', dir='/tmp')
         state['private'] = private
         os.chmod(private, 0o700)
         for name, encoded in payload['files'].items():
@@ -264,7 +300,7 @@ def run(payload):
         # MySQL connection only; PHP HTTP/SMTP/process transports are disabled in this task process.
         disabled = 'mail,fsockopen,pfsockopen,stream_socket_client,curl_init,curl_exec,curl_multi_exec,socket_create,socket_connect,exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec'
         args = [php, '-d', 'display_errors=0', '-d', 'log_errors=0', '-d', 'allow_url_fopen=0', '-d', 'disable_functions=' + disabled,
-                private + '/schema-cli.php', 'staging', private + '/manifest.json', private + '/deployed.json']
+                private + '/schema-cli.php', 'staging', private + '/manifest.json', private + '/deployed.json', private + '/core.json']
         result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=REPO)
         report['attestor_exit'] = result.returncode
         report['attestor_stdout_sha256'] = digest(result.stdout)
@@ -272,6 +308,7 @@ def run(payload):
         report['schema_evidence'] = parse(result.stdout, result.stderr)
         report['valid_schema_evidence_count'] = 1
         e = report['schema_evidence']
+        report['attestor_isolation_match'] = e.get('attestor_isolation_match', False)
         manifest = json.loads(base64.b64decode(payload['files']['manifest.json']))
         return attestation_reason(e, result.returncode, [item['id'] for item in manifest['datasets']])
     def postcheck():
@@ -283,10 +320,14 @@ def run(payload):
             report['files_unchanged'] = after == state['before']
             for name in ['marker_unchanged', 'git_unchanged', 'files_unchanged']:
                 predicate(report, name, lambda n=name: report[n])
+        if 'extra_before' in state:
+            report['mu_inventory_unchanged'] = scan_extras() == state['extra_before']
+            if not report['mu_inventory_unchanged']:
+                raise Stop('UNKNOWN_MU_TOCTOU')
     def cleanup():
         private = state['private']
         if private:
-            if os.path.dirname(private) != '/tmp' or not os.path.basename(private).startswith('raspitajse-task-2.71.5.5-') or os.path.islink(private):
+            if os.path.dirname(private) != '/tmp' or not os.path.basename(private).startswith('raspitajse-task-2.71.5.6-') or os.path.islink(private):
                 raise Stop('PREFLIGHT_CLEANUP_BOUNDARY')
             shutil.rmtree(private)
         report['task_private_removed'] = private is None or not os.path.lexists(private)
@@ -297,15 +338,17 @@ def run(payload):
     if not safe(report):
         report = {'reason': 'EVIDENCE_SANITIZATION_FAILED', 'task_private_removed': report.get('task_private_removed', False), 'locks_released': not state['fds']}
     report['evidence_sha256'] = digest(canonical(report).encode())
-    print('RS55_FINAL=' + canonical(report))
+    print('RS56_FINAL=' + canonical(report))
 
 def self_test():
     model_ids = ['model_' + str(n) for n in range(17)]
     complete = dict(result='PASS', reason='PRODUCTION_DATA_READINESS_ATTESTED_PARITY_HANDOFF_RECORDED',
                     models={name: {'data_readiness_status': 'DATA_READINESS_CONFIRMED', 'parity_status': 'DIFFERENT_HANDOFF_2_71_6'} for name in model_ids},
                     sql={'read': 100, 'mutating': 0, 'unknown': 0}, http=0, mail=0, scheduler=0, payment=0,
+                    attestor_isolation_match=True, shortinit_active=True, included_component_count=0,
                     db_buckets_unchanged=True, db_bucket_fingerprint_before='a' * 64, db_bucket_fingerprint_after='a' * 64)
-    assert attestation_reason(complete, 0, model_ids) == complete['reason']
+    assert attestation_reason(complete, 0, model_ids) == 'PRODUCTION_DATA_READINESS_ATTESTED_MU_PARITY_HANDOFF_RECORDED'
+    assert attestation_reason(dict(complete, included_component_count=1), 0, model_ids) == 'ATTESTOR_ISOLATION_BREACH'
     assert attestation_reason(complete, 1, model_ids) == 'EVIDENCE_SANITIZATION_FAILED'
     for name in ['models', 'sql', 'http']:
         invalid = dict(complete)

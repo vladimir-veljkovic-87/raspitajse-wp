@@ -1,6 +1,7 @@
 <?php
 /** Minimal SHORTINIT: no wpdb constructor, no persistent cache, no MU/plugins/themes. */
 require_once __DIR__ . '/schema-attestor.php';
+require_once __DIR__ . '/schema-isolation.php';
 ini_set('display_errors', '0');
 ini_set('log_errors', '0');
 ob_start();
@@ -85,6 +86,12 @@ try {
         ksort($core);
         file_put_contents('/tmp/rs27154/core.json', json_encode($core, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     }
+    $coreManifest = json_decode(file_get_contents($argv[4]), true, 512, JSON_THROW_ON_ERROR);
+    $taskFiles = array_map(static fn($name) => __DIR__ . '/' . $name, ['schema-cli.php', 'schema-attestor.php', 'schema-contract.php', 'schema-isolation.php']);
+    $isolation = rs_schema_isolation(get_included_files(), $root, $coreManifest, $taskFiles,
+        $local ? '/tmp/rs27154/config.php' : $root . '/wp-config.php', SHORTINIT === true,
+        array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']));
+    if (!$isolation) { throw new RuntimeException('ATTESTOR_ISOLATION_BREACH'); }
     $stage = 'SCHEMA';
     $gate = new RS_Schema_SQL($GLOBALS['table_prefix']);
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -99,6 +106,9 @@ try {
     mysqli_close($db);
     $e['minimal_bootstrap'] = 'SHORTINIT_DEFERRED_DB_NO_COMPONENTS';
     $e['environment'] = $local ? 'local' : 'staging';
+    $e['attestor_isolation_match'] = $isolation;
+    $e['shortinit_active'] = SHORTINIT === true;
+    $e['included_component_count'] = 0;
     $e['evidence_sha256'] = hash('sha256', rs_schema_json($e));
     $encoded = rs_schema_json($e);
     while (ob_get_level()) { ob_end_clean(); }
@@ -106,7 +116,7 @@ try {
     echo 'RS_DATA_SCHEMA=' . $encoded . "\n";
 } catch (Throwable $error) {
     while (ob_get_level()) { ob_end_clean(); }
-    $reason = in_array($error->getMessage(), ['READ_ONLY_ATTESTOR_MUTATION_ATTEMPT', 'EVIDENCE_SANITIZATION_FAILED'], true) ? $error->getMessage() : 'DATA_SCHEMA_GAP_REMAINS';
+    $reason = in_array($error->getMessage(), ['ATTESTOR_ISOLATION_BREACH', 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT', 'EVIDENCE_SANITIZATION_FAILED'], true) ? $error->getMessage() : 'DATA_SCHEMA_GAP_REMAINS';
     $e = ['result' => $reason === 'DATA_SCHEMA_GAP_REMAINS' ? 'PARTIAL' : 'FAIL', 'reason' => $reason, 'phase' => $stage,
         'error_class' => get_class($error), 'sql' => $gate ? $gate->counts : ['read' => 0, 'mutating' => 0, 'unknown' => 0]];
     $e['evidence_sha256'] = hash('sha256', rs_schema_json($e));

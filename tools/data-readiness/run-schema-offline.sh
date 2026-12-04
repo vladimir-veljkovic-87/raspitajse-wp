@@ -36,7 +36,7 @@ PHP
 php tools/data-readiness/schema-test.php prepare-db
 php -d display_errors=0 -d log_errors=0 -d allow_url_fopen=0 \
     -d disable_functions=mail,fsockopen,pfsockopen,stream_socket_client,curl_init,curl_exec,curl_multi_exec,socket_create,socket_connect,exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec \
-    tools/data-readiness/schema-cli.php local-test docs/data/production-data-inventory.json /tmp/rs27154/deployed.json > /tmp/rs27154/evidence
+    tools/data-readiness/schema-cli.php local-test docs/data/production-data-inventory.json /tmp/rs27154/deployed.json docs/data/minimal-bootstrap-source.json > /tmp/rs27154/evidence
 php tools/data-readiness/schema-test.php verify-db
 if [[ -d /artifacts ]]; then cp /tmp/rs27154/core.json /artifacts/bootstrap-core.json; fi
 echo 'PASS: OFFLINE_SCHEMA_SUITE'
