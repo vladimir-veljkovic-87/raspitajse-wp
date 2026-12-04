@@ -32,6 +32,23 @@ PROTECTION = {
 class Stop(Exception):
     pass
 
+PREDICATES = ['staging_realpath_match', 'marker_regular', 'marker_match', 'server_head_match',
+              'server_tree_clean', 'concurrent_process_absent', 'mu_inventory_match',
+              'dropin_inventory_match', 'protection_fingerprint_match',
+              'known_deployed_source_revalidated', 'unknown_component_absent', 'core_fingerprint_match']
+
+def predicate(report, name, operation):
+    try:
+        passed = bool(operation())
+    except Exception:
+        report[name] = False
+        report['failing_predicate'] = name.upper()
+        raise Stop('PREFLIGHT_' + name.upper())
+    report[name] = passed
+    if not passed:
+        report['failing_predicate'] = name.upper()
+        raise Stop('PREFLIGHT_' + name.upper())
+
 def safe(value):
     if isinstance(value, (bool, int)):
         return True
@@ -49,11 +66,34 @@ def canonical(value):
 def digest(value):
     return hashlib.sha256(value).hexdigest()
 
+def attestation_reason(evidence, code, model_ids):
+    if evidence.get('sql', {}).get('mutating', 0) or evidence.get('sql', {}).get('unknown', 0):
+        return 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT'
+    if any(evidence.get(name, 0) for name in ['http', 'mail', 'scheduler', 'payment']):
+        return 'READ_ONLY_ATTESTOR_TRANSPORT_ATTEMPT'
+    if evidence.get('result') != 'PASS':
+        if evidence.get('reason') in ['DATA_SCHEMA_GAP_REMAINS', 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT', 'READ_ONLY_ATTESTOR_TRANSPORT_ATTEMPT', 'EVIDENCE_SANITIZATION_FAILED']:
+            return evidence['reason']
+        return 'EVIDENCE_SANITIZATION_FAILED'
+    if code or evidence.get('reason') != 'PRODUCTION_DATA_READINESS_ATTESTED_PARITY_HANDOFF_RECORDED':
+        return 'EVIDENCE_SANITIZATION_FAILED'
+    if set(evidence.get('models', {})) != set(model_ids) or len(model_ids) != 17:
+        return 'EVIDENCE_SANITIZATION_FAILED'
+    if any(m.get('data_readiness_status') != 'DATA_READINESS_CONFIRMED' for m in evidence['models'].values()):
+        return 'DATA_SCHEMA_GAP_REMAINS'
+    if any(evidence.get(name) != 0 for name in ['http', 'mail', 'scheduler', 'payment']):
+        return 'EVIDENCE_SANITIZATION_FAILED'
+    if evidence.get('sql', {}).get('mutating') != 0 or evidence.get('sql', {}).get('unknown') != 0:
+        return 'EVIDENCE_SANITIZATION_FAILED'
+    if evidence.get('db_buckets_unchanged') is not True or evidence.get('db_bucket_fingerprint_before') != evidence.get('db_bucket_fingerprint_after'):
+        return 'DATA_SCHEMA_GAP_REMAINS'
+    return evidence['reason']
+
 def parse(out, err):
-    lines = out.decode('utf-8').strip().splitlines()
-    if err.strip() or len(lines) != 1 or not lines[0].startswith('RS_DATA_SCHEMA='):
-        raise Stop('EVIDENCE_SANITIZATION_FAILED')
     try:
+        lines = out.decode('utf-8').strip().splitlines()
+        if err.strip() or len(lines) != 1 or not lines[0].startswith('RS_DATA_SCHEMA='):
+            raise ValueError()
         result = json.loads(lines[0][15:])
         expected = result.pop('evidence_sha256')
         # PHP encodes empty associative arrays as []; preserve parsed representation.
@@ -61,44 +101,52 @@ def parse(out, err):
             raise ValueError()
         result['evidence_sha256'] = expected
         return result
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         raise Stop('EVIDENCE_SANITIZATION_FAILED')
 
 def execute(ops):
     held = []
-    reason = 'SERVER_PREFLIGHT_MISMATCH'
+    reason = 'PREFLIGHT_CONTROLLER_START'
+    phase = 'LOCKS_ACQUIRED'
     try:
         for name in ['CRON', 'RUNTIME']:
             ops['lock'](name)
             held.append(name)
+        phase = 'CONTROLLER_PREFLIGHT'
         ops['preflight']()
+        phase = 'TASK_PRIVATE_PREPARATION'
         ops['prepare']()
+        phase = 'ATTESTOR_EXECUTION'
         reason = ops['attest']()
     except Stop as error:
         reason = str(error)
     except Exception:
-        reason = 'SERVER_PREFLIGHT_MISMATCH'
+        reason = 'PREFLIGHT_' + phase
     finally:
         try:
             ops['postcheck']()
+        except Stop as error:
+            reason = str(error)
         except Exception:
-            reason = 'SERVER_PREFLIGHT_MISMATCH'
+            reason = 'PREFLIGHT_POSTCHECK'
         try:
             ops['cleanup']()
         except Exception:
-            reason = 'SERVER_PREFLIGHT_MISMATCH'
+            reason = 'PREFLIGHT_TASK_PRIVATE_REMOVED'
         finally:
             for name in reversed(held):
                 try:
                     ops['unlock'](name)
                 except Exception:
-                    reason = 'SERVER_PREFLIGHT_MISMATCH'
+                    reason = 'PREFLIGHT_LOCKS_RELEASED'
     return reason
 
 def run(payload):
     state = {'fds': {}, 'private': None, 'marker': None, 'git': None, 'before': None}
     report = {'ssh_count': 1, 'attestor_count': 0, 'deploy': 0, 'production_access': 0,
+              'attestor_started': False, 'locks_acquired': False,
               'blocked_mu_write_classification': 'UNRESOLVED_WRITE_ATTEMPT'}
+    report.update({name: 'NOT_EVALUATED' for name in PREDICATES})
     def regular(path):
         return os.path.isfile(path) and not os.path.islink(path) and stat.S_ISREG(os.lstat(path).st_mode)
     def git(*args):
@@ -106,11 +154,11 @@ def run(payload):
     def lock(name):
         path = '/tmp/raspitajse-staging-' + ('owned-cron-runner' if name == 'CRON' else 'runtime') + '.lock'
         if not regular(path):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            raise Stop('PREFLIGHT_LOCK_REGULAR')
         fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
         if not stat.S_ISREG(os.fstat(fd).st_mode) or os.fstat(fd).st_ino != os.stat(path, follow_symlinks=False).st_ino:
             os.close(fd)
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            raise Stop('PREFLIGHT_LOCK_REGULAR')
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -118,44 +166,66 @@ def run(payload):
             raise Stop('STAGING_LOCK_BUSY')
         state['fds'][name] = fd
         report.setdefault('lock_order', []).append(name)
+        report['locks_acquired'] = len(state['fds']) == 2
     def unlock(name):
         fd = state['fds'].pop(name)
         fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
         report.setdefault('release_order', []).append(name)
-    def fingerprint():
+    def fingerprint(check=True):
         actual = {}
-        for path in sorted(set(PROTECTION) | set(payload['deployed']) | set(payload['core'])):
-            target = ROOT + '/' + path
-            if not regular(target) or os.path.realpath(target) != target:
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
-            data = open(target, 'rb').read()
-            if path in PROTECTION and digest(data) != PROTECTION[path]:
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
-            normalized = digest(data.replace(b'\r\n', b'\n'))
-            if path in payload['deployed'] and normalized != payload['deployed'][path]:
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
-            if path in payload['core'] and normalized != payload['core'][path]:
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
-            actual[path.replace('/', '__').replace('.', '_').replace('-', '_')] = digest(data)
+        for name, files, normalize in [('protection_fingerprint_match', PROTECTION, False),
+                                       ('known_deployed_source_revalidated', payload['deployed'], True),
+                                       ('core_fingerprint_match', payload['core'], True)]:
+            def group():
+                for path, expected in sorted(files.items()):
+                    target = ROOT + '/' + path
+                    ident = path.replace('/', '__').replace('.', '_').replace('-', '_')
+                    if not regular(target) or os.path.realpath(target) != target:
+                        report['failing_component_id'] = ident
+                        report['component_regular'] = False
+                        return False
+                    data = open(target, 'rb').read()
+                    observed = digest(data.replace(b'\r\n', b'\n') if normalize else data)
+                    actual[ident] = digest(data)
+                    if observed != expected:
+                        report.update(failing_component_id=ident, component_regular=True,
+                                      expected_sha256=expected, observed_sha256=observed)
+                        return False
+                return True
+            predicate(report, name if check else 'post_' + name, group)
         return actual
     def preflight():
-        if os.path.realpath(ROOT) != ROOT or not regular(MARKER):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
-        state['marker'] = open(MARKER, 'rb').read()
-        if state['marker'].decode().strip() != BASE:
-            raise Stop('STAGING_MARKER_CHANGED')
-        state['git'] = git('rev-parse', 'HEAD')
-        if state['git'] != BASE or git('status', '--porcelain'):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
-        names = subprocess.check_output(['ps', '-u', str(os.getuid()), '-o', 'comm='], text=True).splitlines()
-        if any(n.strip() in ['git', 'rsync', 'wp', 'php', 'php8.2', 'php8.3', 'deploy-staging', 'wp-cron'] for n in names):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+        predicate(report, 'staging_realpath_match', lambda: os.path.realpath(ROOT) == ROOT and not os.path.islink(ROOT))
+        predicate(report, 'marker_regular', lambda: regular(MARKER))
+        def marker_match():
+            state['marker'] = open(MARKER, 'rb').read()
+            return state['marker'].decode().strip() == BASE
+        predicate(report, 'marker_match', marker_match)
+        report['marker_before'] = BASE
+        def head_match():
+            state['git'] = git('rev-parse', 'HEAD')
+            return state['git'] == BASE
+        predicate(report, 'server_head_match', head_match)
+        report['server_head_before'] = BASE
+        predicate(report, 'server_tree_clean', lambda: not git('status', '--porcelain'))
+        def process_absent():
+            names = subprocess.check_output(['ps', '-u', str(os.getuid()), '-o', 'comm='], stderr=subprocess.DEVNULL, text=True).splitlines()
+            return not any(re.fullmatch(r'git|rsync|wp|php[0-9.]*|deploy-staging|wp-cron', n.strip()) for n in names)
+        predicate(report, 'concurrent_process_absent', process_absent)
         mu = ROOT + '/wp-content/mu-plugins'
-        if sorted(n for n in os.listdir(mu) if n.endswith('.php')) != sorted(os.path.basename(n) for n in PROTECTION if '/mu-plugins/' in n):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
-        if any(os.path.lexists(ROOT + '/' + n) for n in ['.maintenance', 'wp-content/db.php', 'wp-content/sunrise.php', 'wp-content/advanced-cache.php']):
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+        expected_mu = {os.path.basename(n) for n in PROTECTION if '/mu-plugins/' in n}
+        observed_mu = set()
+        def mu_inventory():
+            observed_mu.update(n for n in os.listdir(mu) if n.endswith('.php'))
+            report['unknown_component_absent'] = not bool(observed_mu - expected_mu)
+            return observed_mu == expected_mu
+        predicate(report, 'mu_inventory_match', mu_inventory)
+        dropins = ['advanced-cache.php', 'db.php', 'db-error.php', 'install.php', 'maintenance.php', 'object-cache.php',
+                   'php-error.php', 'fatal-error-handler.php', 'sunrise.php', 'blog-deleted.php', 'blog-inactive.php', 'blog-suspended.php']
+        observed_dropins = {n for n in dropins if os.path.lexists(ROOT + '/wp-content/' + n)}
+        predicate(report, 'unknown_component_absent', lambda: not (observed_mu - expected_mu) and not (observed_dropins - {'object-cache.php'}))
+        predicate(report, 'dropin_inventory_match', lambda: observed_dropins == {'object-cache.php'} and not os.path.lexists(ROOT + '/.maintenance'))
         state['before'] = fingerprint()
         report['file_sha256'] = state['before']
         report['file_fingerprint_before'] = digest(canonical(state['before']).encode())
@@ -166,29 +236,31 @@ def run(payload):
         report['marker_before'] = BASE
         report['server_head_before'] = state['git']
     def prepare():
-        private = tempfile.mkdtemp(prefix='raspitajse-task-2.71.5.4-', dir='/tmp')
+        private = tempfile.mkdtemp(prefix='raspitajse-task-2.71.5.5-', dir='/tmp')
         state['private'] = private
         os.chmod(private, 0o700)
         for name, encoded in payload['files'].items():
             if not re.fullmatch(r'[a-z-]+\.(php|json)', name):
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
+                raise Stop('PREFLIGHT_PAYLOAD_NAME')
             fd = os.open(private + '/' + name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             with os.fdopen(fd, 'wb') as stream:
                 stream.write(base64.b64decode(encoded))
-        with open(private + '/deployed.json', 'x') as stream:
+        fd = os.open(private + '/deployed.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'w') as stream:
             json.dump(payload['deployed'], stream)
     def attest():
         private = state['private']
         php = shutil.which('php')
         if not php:
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            raise Stop('PREFLIGHT_PHP_AVAILABLE')
         for name in payload['files']:
             if name.endswith('.php'):
                 p = subprocess.run([php, '-l', private + '/' + name], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 if p.returncode:
-                    raise Stop('SERVER_PREFLIGHT_MISMATCH')
+                    raise Stop('PREFLIGHT_PHP_LINT')
         state['php'] = php
         report['attestor_count'] += 1
+        report['attestor_started'] = True
         # MySQL connection only; PHP HTTP/SMTP/process transports are disabled in this task process.
         disabled = 'mail,fsockopen,pfsockopen,stream_socket_client,curl_init,curl_exec,curl_multi_exec,socket_create,socket_connect,exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec'
         args = [php, '-d', 'display_errors=0', '-d', 'log_errors=0', '-d', 'allow_url_fopen=0', '-d', 'disable_functions=' + disabled,
@@ -198,38 +270,67 @@ def run(payload):
         report['attestor_stdout_sha256'] = digest(result.stdout)
         report['attestor_stderr_sha256'] = digest(result.stderr)
         report['schema_evidence'] = parse(result.stdout, result.stderr)
+        report['valid_schema_evidence_count'] = 1
         e = report['schema_evidence']
-        if e.get('sql', {}).get('mutating', 0) or e.get('sql', {}).get('unknown', 0):
-            return 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT'
-        if result.returncode and e['result'] == 'PASS':
-            return 'EVIDENCE_SANITIZATION_FAILED'
-        return e['reason']
+        manifest = json.loads(base64.b64decode(payload['files']['manifest.json']))
+        return attestation_reason(e, result.returncode, [item['id'] for item in manifest['datasets']])
     def postcheck():
         report['marker_unchanged'] = state['marker'] is not None and regular(MARKER) and open(MARKER, 'rb').read() == state['marker']
         report['git_unchanged'] = state['git'] is not None and git('rev-parse', 'HEAD') == state['git'] and not git('status', '--porcelain')
         if state['before'] is not None:
-            after = fingerprint()
+            after = fingerprint(False)
             report['file_fingerprint_after'] = digest(canonical(after).encode())
             report['files_unchanged'] = after == state['before']
-            if not all(report[n] for n in ['marker_unchanged', 'git_unchanged', 'files_unchanged']):
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            for name in ['marker_unchanged', 'git_unchanged', 'files_unchanged']:
+                predicate(report, name, lambda n=name: report[n])
     def cleanup():
         private = state['private']
         if private:
-            if os.path.dirname(private) != '/tmp' or not os.path.basename(private).startswith('raspitajse-task-2.71.5.4-') or os.path.islink(private):
-                raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            if os.path.dirname(private) != '/tmp' or not os.path.basename(private).startswith('raspitajse-task-2.71.5.5-') or os.path.islink(private):
+                raise Stop('PREFLIGHT_CLEANUP_BOUNDARY')
             shutil.rmtree(private)
         report['task_private_removed'] = private is None or not os.path.lexists(private)
         if not report['task_private_removed']:
-            raise Stop('SERVER_PREFLIGHT_MISMATCH')
+            raise Stop('PREFLIGHT_TASK_PRIVATE_REMOVED')
     report['reason'] = execute(dict(lock=lock, unlock=unlock, preflight=preflight, prepare=prepare, attest=attest, postcheck=postcheck, cleanup=cleanup))
     report['locks_released'] = not state['fds']
     if not safe(report):
         report = {'reason': 'EVIDENCE_SANITIZATION_FAILED', 'task_private_removed': report.get('task_private_removed', False), 'locks_released': not state['fds']}
     report['evidence_sha256'] = digest(canonical(report).encode())
-    print('RS54_FINAL=' + canonical(report))
+    print('RS55_FINAL=' + canonical(report))
 
 def self_test():
+    model_ids = ['model_' + str(n) for n in range(17)]
+    complete = dict(result='PASS', reason='PRODUCTION_DATA_READINESS_ATTESTED_PARITY_HANDOFF_RECORDED',
+                    models={name: {'data_readiness_status': 'DATA_READINESS_CONFIRMED', 'parity_status': 'DIFFERENT_HANDOFF_2_71_6'} for name in model_ids},
+                    sql={'read': 100, 'mutating': 0, 'unknown': 0}, http=0, mail=0, scheduler=0, payment=0,
+                    db_buckets_unchanged=True, db_bucket_fingerprint_before='a' * 64, db_bucket_fingerprint_after='a' * 64)
+    assert attestation_reason(complete, 0, model_ids) == complete['reason']
+    assert attestation_reason(complete, 1, model_ids) == 'EVIDENCE_SANITIZATION_FAILED'
+    for name in ['models', 'sql', 'http']:
+        invalid = dict(complete)
+        del invalid[name]
+        assert attestation_reason(invalid, 0, model_ids) == 'EVIDENCE_SANITIZATION_FAILED'
+    invalid = dict(complete, sql={'mutating': 1, 'unknown': 0})
+    assert attestation_reason(invalid, 0, model_ids) == 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT'
+    for name in ['http', 'mail', 'scheduler', 'payment']:
+        assert attestation_reason(dict(complete, **{name: 1}), 0, model_ids) == 'READ_ONLY_ATTESTOR_TRANSPORT_ATTEMPT'
+    assert attestation_reason(dict(complete, db_buckets_unchanged=False), 0, model_ids) == 'DATA_SCHEMA_GAP_REMAINS'
+    for name in PREDICATES:
+        for mode in ['pass', 'false', 'exception']:
+            report = {}
+            def operation():
+                if mode == 'exception':
+                    raise ValueError('not emitted')
+                return mode == 'pass'
+            try:
+                predicate(report, name, operation)
+                assert mode == 'pass' and report[name] is True
+            except Stop as error:
+                assert mode != 'pass' and report[name] is False
+                assert str(error) == 'PREFLIGHT_' + name.upper()
+                assert report['failing_predicate'] == name.upper()
+            assert safe(report)
     with tempfile.TemporaryDirectory(prefix='rs27154-lock-test-') as private:
         path = private + '/lock'
         with open(path, 'x') as first, open(path, 'r') as second:
@@ -243,7 +344,7 @@ def self_test():
             fcntl.flock(second, fcntl.LOCK_EX | fcntl.LOCK_NB)
             fcntl.flock(second, fcntl.LOCK_UN)
     assert not os.path.exists(private)
-    for broken in [None, 'LOCK_CRON', 'LOCK_RUNTIME', 'preflight', 'prepare', 'attest', 'postcheck', 'cleanup', 'UNLOCK_RUNTIME']:
+    for broken in [None, 'LOCK_CRON', 'LOCK_RUNTIME', 'preflight', 'prepare', 'attest', 'postcheck', 'cleanup', 'UNLOCK_RUNTIME'] + PREDICATES:
         trace = []
         def event(name):
             trace.append(name)
@@ -251,6 +352,11 @@ def self_test():
                 raise Stop('INJECTED')
             return 'PASS'
         ops = {name: (lambda n=name: event(n)) for name in ['preflight', 'prepare', 'attest', 'postcheck', 'cleanup']}
+        if broken in PREDICATES:
+            def preflight():
+                for name in PREDICATES:
+                    predicate({}, name, lambda n=name: n != broken)
+            ops['preflight'] = preflight
         ops['lock'] = lambda name: event('LOCK_' + name)
         ops['unlock'] = lambda name: event('UNLOCK_' + name)
         reason = execute(ops)
@@ -261,11 +367,14 @@ def self_test():
         if released:
             assert trace.index('cleanup') < trace.index(released[0])
         assert (reason == 'PASS') == (broken is None)
+        if broken in PREDICATES:
+            assert reason == 'PREFLIGHT_' + broken.upper()
+            assert 'attest' not in trace
     e = {'result': 'PASS'}
     e['evidence_sha256'] = digest(canonical(e).encode())
     line = ('RS_DATA_SCHEMA=' + canonical(e) + '\n').encode()
     assert parse(line, b'')['result'] == 'PASS'
-    for out, err in [(b'', b''), (line + line, b''), (line, b'error'), (line.replace(b'PASS', b'FAIL'), b'')]:
+    for out, err in [(b'', b''), (b'\xff', b''), (b'RS_DATA_SCHEMA=[]', b''), (line + line, b''), (line, b'error'), (line.replace(b'PASS', b'FAIL'), b'')]:
         try:
             parse(out, err)
             raise AssertionError('invalid evidence accepted')
