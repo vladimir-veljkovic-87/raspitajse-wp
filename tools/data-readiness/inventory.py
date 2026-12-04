@@ -31,6 +31,7 @@ ROWS = [
 
 def manifest():
     datasets = []
+    deployed = json.loads((ROOT / 'docs/data/deployed-source-8bba.json').read_text(encoding='utf-8'))['files']
     for row in ROWS:
         ident, storage, owner, relations, lifecycle, classification, retention, necessity, synthetic, cleanup, orphan, sources = row
         evidence = []
@@ -38,11 +39,17 @@ def manifest():
             data = (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
             assert anchor.encode() in data, (path, anchor)
             evidence.append({'path': path, 'anchor': anchor, 'sha256_lf_normalized': hashlib.sha256(data).hexdigest()})
+        candidate = {item['path']: item['sha256_lf_normalized'] for item in evidence}
+        actual = {path: deployed.get(path, 'ABSENT') for path in candidate}
+        parity = 'ABSENT_HANDOFF_2_71_6' if 'ABSENT' in actual.values() else ('MATCH' if candidate == actual else 'DIFFERENT_HANDOFF_2_71_6')
         datasets.append(dict(id=ident, storage=storage, owner=owner, relations=relations, lifecycle=lifecycle,
             classification=classification, retention=retention, necessity=necessity, synthetic=synthetic,
-            cleanup_order=cleanup, orphan_risk=orphan, evidence=evidence, runtime='UNVERIFIED_RUNTIME'))
-    return {'schema_version': 1, 'base_commit': '8bba193a0c81813dc9d4c022f0fbe2b05f9640da',
-            'runtime_scope': 'Source evidence only. Table-only staging attestation is recorded separately in the final task report; no meta/option/business values are inspected.',
+            cleanup_order=cleanup, orphan_risk=orphan, evidence=evidence,
+            candidate_source_hash=candidate, deployed_source_hash=actual, parity_status=parity,
+            runtime_schema_observation='See immutable 2.71.5.4 report, bound to marker and source fingerprints.',
+            data_readiness_status='INDEPENDENT_RUNTIME_GATE', lifecycle_evidence='ACCEPTED_LOCAL_2_71_5_1'))
+    return {'schema_version': 2, 'base_commit': '8bba193a0c81813dc9d4c022f0fbe2b05f9640da',
+            'runtime_scope': 'Physical schema and bucket evidence is separate from source parity. Historical deployed hashes require current marker/hash binding. Byte mismatch proves neither activation nor incompatibility. Runtime evidence is in the immutable final task report.',
             'datasets': sorted(datasets, key=lambda item: item['id'])}
 
 target = ROOT / 'docs/data/production-data-inventory.json'

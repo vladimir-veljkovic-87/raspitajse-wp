@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "base_commit": "8bba193a0c81813dc9d4c022f0fbe2b05f9640da",
-  "runtime_scope": "Source evidence only. Table-only staging attestation is recorded separately in the final task report; no meta/option/business values are inspected.",
+  "runtime_scope": "Physical schema and bucket evidence is separate from source parity. Historical deployed hashes require current marker/hash binding. Byte mismatch proves neither activation nor incompatibility. Runtime evidence is in the immutable final task report.",
   "datasets": [
     {
       "id": "action_scheduler",
@@ -35,7 +35,18 @@
           "sha256_lf_normalized": "668df53d24176f92709bbea1699d1594c51b487b26c889a0e718c7011f7020a9"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_StoreSchema.php": "d67e12e8b022019592fc1c0edcb8e4a273937b233837d3afb18e8dfec9784075",
+        "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_LoggerSchema.php": "668df53d24176f92709bbea1699d1594c51b487b26c889a0e718c7011f7020a9"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_StoreSchema.php": "c917c87ed0680f2a7881c56e7a60f8bd087dcd04497a597f388150735faf0c05",
+        "wp-content/plugins/woocommerce/packages/action-scheduler/classes/schema/ActionScheduler_LoggerSchema.php": "12311d4a842b3ecb7602fcae7ea957d03b83a1f9f1f8a1746bc7dab453f26890"
+      },
+      "parity_status": "DIFFERENT_HANDOFF_2_71_6",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "applications",
@@ -70,7 +81,18 @@
           "sha256_lf_normalized": "582e4ceeede2b9df2b0928968f10c11578db661ed35a76def10f2862d0ff1d0b"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-candidate.php": "b1ac0fbf03729beadcb868a13e3199f0169ecbdc3de9e1fad5d7d9fb0592dec7",
+        "wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php": "582e4ceeede2b9df2b0928968f10c11578db661ed35a76def10f2862d0ff1d0b"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-candidate.php": "b1ac0fbf03729beadcb868a13e3199f0169ecbdc3de9e1fad5d7d9fb0592dec7",
+        "wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php": "582e4ceeede2b9df2b0928968f10c11578db661ed35a76def10f2862d0ff1d0b"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "attachments",
@@ -100,7 +122,16 @@
           "sha256_lf_normalized": "34678856a4326b7e76ef120ba80a9e46c6903193e058b988555ec5c1f5cb8f26"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-includes/post.php": "34678856a4326b7e76ef120ba80a9e46c6903193e058b988555ec5c1f5cb8f26"
+      },
+      "deployed_source_hash": {
+        "wp-includes/post.php": "34678856a4326b7e76ef120ba80a9e46c6903193e058b988555ec5c1f5cb8f26"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "candidate_profiles",
@@ -133,7 +164,18 @@
           "sha256_lf_normalized": "ab5f19b9f3818b97a805f4c786fcdc3a95596820214b15de05d8c091068478ee"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-user.php": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-candidate.php": "ab5f19b9f3818b97a805f4c786fcdc3a95596820214b15de05d8c091068478ee"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-user.php": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-candidate.php": "ab5f19b9f3818b97a805f4c786fcdc3a95596820214b15de05d8c091068478ee"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "desired_positions",
@@ -160,7 +202,16 @@
           "sha256_lf_normalized": "65a225ce0fee2b5e72f1e35fb339fba847f9b022059445591db939b8c5f8b493"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/mu-plugins/raspitajse-candidate-desired-positions.php": "65a225ce0fee2b5e72f1e35fb339fba847f9b022059445591db939b8c5f8b493"
+      },
+      "deployed_source_hash": {
+        "wp-content/mu-plugins/raspitajse-candidate-desired-positions.php": "65a225ce0fee2b5e72f1e35fb339fba847f9b022059445591db939b8c5f8b493"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "employer_profiles",
@@ -193,7 +244,18 @@
           "sha256_lf_normalized": "d80d3bc93992f52b56e8e41533f8d50713f07a318f383a54f1dbe360f7917efb"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-user.php": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-employer.php": "d80d3bc93992f52b56e8e41533f8d50713f07a318f383a54f1dbe360f7917efb"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/class-user.php": "263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-employer.php": "d80d3bc93992f52b56e8e41533f8d50713f07a318f383a54f1dbe360f7917efb"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "jobs",
@@ -226,7 +288,18 @@
           "sha256_lf_normalized": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284",
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284",
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "messages",
@@ -255,7 +328,16 @@
           "sha256_lf_normalized": "6de727fa1fd48ab527d675fa1cb86d11fb6799ed15786ca9cb0250368b5ba821"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-private-message/includes/class-private-message.php": "6de727fa1fd48ab527d675fa1cb86d11fb6799ed15786ca9cb0250368b5ba821"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-private-message/includes/class-private-message.php": "6de727fa1fd48ab527d675fa1cb86d11fb6799ed15786ca9cb0250368b5ba821"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "notifications_scheduler",
@@ -291,7 +373,18 @@
           "sha256_lf_normalized": "2dd4eb7f2eaf0279a8c81a115db63991f57e412b0483db1b2af57afbb831017a"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/raspitajse-communications/includes/class-candidate-job-alert-delivery.php": "959b1db181aee85f0cc9d82a40aa5784e30fe6d8c0cd026bf71b0c108f82b6e1",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job-alert.php": "2dd4eb7f2eaf0279a8c81a115db63991f57e412b0483db1b2af57afbb831017a"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/raspitajse-communications/includes/class-candidate-job-alert-delivery.php": "959b1db181aee85f0cc9d82a40aa5784e30fe6d8c0cd026bf71b0c108f82b6e1",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job-alert.php": "2dd4eb7f2eaf0279a8c81a115db63991f57e412b0483db1b2af57afbb831017a"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "options",
@@ -318,7 +411,16 @@
           "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "deployed_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "packages_entitlements",
@@ -354,7 +456,18 @@
           "sha256_lf_normalized": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/post-types/class-post-type-job_package.php": "ef4ca0b43e31096c84802e3479354e0101412aaef9ba7d2d63e880562affdfb0",
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/post-types/class-post-type-job_package.php": "ef4ca0b43e31096c84802e3479354e0101412aaef9ba7d2d63e880562affdfb0",
+        "wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-submit-form.php": "a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "posts_meta",
@@ -382,7 +495,16 @@
           "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "deployed_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "terms",
@@ -416,7 +538,18 @@
           "sha256_lf_normalized": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284"
+      },
+      "deployed_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0",
+        "wp-content/plugins/wp-job-board-pro/includes/post-types/class-post-type-job_listing.php": "227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "users_meta",
@@ -443,7 +576,16 @@
           "sha256_lf_normalized": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "deployed_source_hash": {
+        "wp-admin/includes/schema.php": "a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "woocommerce_operational",
@@ -477,7 +619,16 @@
           "sha256_lf_normalized": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/woocommerce/includes/class-wc-install.php": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/woocommerce/includes/class-wc-install.php": "241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d"
+      },
+      "parity_status": "DIFFERENT_HANDOFF_2_71_6",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "woocommerce_orders",
@@ -515,7 +666,18 @@
           "sha256_lf_normalized": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php": "ec65d8c07e17752efcc16298a3dba0b7fe343bfeffe4ac461ea46d48a6a4ac13",
+        "wp-content/plugins/woocommerce/includes/class-wc-install.php": "03bfa0fb1205b39d6a7cff4393e1502b03ff32bd284409be8eaaf23c244b3c61"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/woocommerce/src/Internal/DataStores/Orders/OrdersTableDataStore.php": "197bf9ac40b0bca4332c4b85918d0bb9535e9a8b5012add1cd429ff0d3e5ab30",
+        "wp-content/plugins/woocommerce/includes/class-wc-install.php": "241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d"
+      },
+      "parity_status": "DIFFERENT_HANDOFF_2_71_6",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     },
     {
       "id": "wpforms_contact_spam",
@@ -562,7 +724,22 @@
           "sha256_lf_normalized": "ff24604631b18be529e7e155af97a0c68c256e2dab2141dfaf48c8fbc1b67ddf"
         }
       ],
-      "runtime": "UNVERIFIED_RUNTIME"
+      "candidate_source_hash": {
+        "wp-content/plugins/wpforms-lite/includes/class-form.php": "4f80b50a034fd060e25639b9565ebb7bf0bd8863148818f1a90f36b97a23771e",
+        "wp-content/plugins/wpforms-lite/src/Db/Payments/Payment.php": "33af6a45aed8edb3e92c8c4dbbd6aea8efc2c702c97c995f8c891806a2c864df",
+        "wp-content/plugins/wpforms-lite/src/Db/Analytics/DB.php": "856a62ca47cd454b9d5aeacc8bd71aecc0577aca2f9e54bd65eda31cfac86115",
+        "wp-content/plugins/wpforms-lite/src/Tasks/Actions/PurgeSpamTask.php": "ff24604631b18be529e7e155af97a0c68c256e2dab2141dfaf48c8fbc1b67ddf"
+      },
+      "deployed_source_hash": {
+        "wp-content/plugins/wpforms-lite/includes/class-form.php": "4f80b50a034fd060e25639b9565ebb7bf0bd8863148818f1a90f36b97a23771e",
+        "wp-content/plugins/wpforms-lite/src/Db/Payments/Payment.php": "33af6a45aed8edb3e92c8c4dbbd6aea8efc2c702c97c995f8c891806a2c864df",
+        "wp-content/plugins/wpforms-lite/src/Db/Analytics/DB.php": "856a62ca47cd454b9d5aeacc8bd71aecc0577aca2f9e54bd65eda31cfac86115",
+        "wp-content/plugins/wpforms-lite/src/Tasks/Actions/PurgeSpamTask.php": "ff24604631b18be529e7e155af97a0c68c256e2dab2141dfaf48c8fbc1b67ddf"
+      },
+      "parity_status": "MATCH",
+      "runtime_schema_observation": "See immutable 2.71.5.4 report, bound to marker and source fingerprints.",
+      "data_readiness_status": "INDEPENDENT_RUNTIME_GATE",
+      "lifecycle_evidence": "ACCEPTED_LOCAL_2_71_5_1"
     }
   ]
 }

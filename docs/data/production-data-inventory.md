@@ -1,6 +1,8 @@
 # Production-data readiness inventory
 
 Task 2.71.5.1; source baseline `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`.
+Task 2.71.5.4 adds separate candidate/deployed source identities, physical schema
+attestation and independent data/parity gates; see [schema-attestation.md](schema-attestation.md).
 This is a code-derived data model, not a production database export or a migration authorization.
 Production was not accessed. No staging fixtures, deployment or business reads are needed.
 
