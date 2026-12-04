@@ -1,6 +1,7 @@
 # Zadatak 2.71.5.6 — Klasifikuj dodatni MU plugin i završi izolovani schema attestation
 
-Status: READY
+Status: READY — REVISION 1
+Specification correction: `wp-settings.php` is allowed only as the verified core SHORTINIT entry path; the isolation boundary forbids MU, regular plugins, themes and drop-ins, not `wp-settings.php` itself.
 Supersedes partial outcome: 2.71.5.5 — `BLOCKED: PREFLIGHT_MU_INVENTORY_MATCH`
 Parent specifications: `tasks/2.71.5.md` do `tasks/2.71.5.5.md`
 Required outcome: END_TO_END_THIS_EXECUTION
@@ -45,7 +46,7 @@ Nepoznat MU fajl jeste obavezni parity nalaz, ali nije automatski blocker za fiz
 - veličina je u razumnom unapred definisanom limitu;
 - static token/header skener ne nalazi inline secrets, credentials, privatne ključeve, visoko-entropijske vrednosti ili direktno čitanje production lokacija;
 - klasifikator može izneti samo relativni component ID, SHA-256, size bucket, permission class, tracked/ignored status, deklarisani plugin header ID i registrovane hook/function identifikatore;
-- schema attestor dokazano ne uključuje nijedan MU/plugin/theme/drop-in fajl niti `wp-settings.php`;
+- schema attestor sme da uključi tačno allowlisted core fajlove iz prihvaćenog SHORTINIT manifesta, uključujući `wp-settings.php`, ali mora dokazati da je `SHORTINIT` aktivan i da se izvršavanje zaustavilo pre učitavanja MU pluginova, regularnih pluginova, teme i drop-inova;
 - attestor koristi minimalni SHORTINIT/config+wpdb put i strogu SQL allowlist iz 2.71.5.4.
 
 Ako bilo koji uslov ne prolazi, STOP sa preciznim `BLOCKED: UNKNOWN_MU_<PREDICATE>`. Ako svi prolaze, zabeleži `UNKNOWN_MU_HANDOFF_2_71_6` i nastavi schema attestation bez učitavanja fajla.
@@ -60,10 +61,16 @@ Minimalno koriguj `tools/data-readiness/schema-transaction.py` i/ili task-privat
 - bezbedno klasifikuje svaki dodatni top-level MU component;
 - hard-failuje na symlink, direktorijum, ne-PHP, loše dozvole, prevelik fajl, sanitizer/token failure ili promenu između pre/post provere;
 - zahteva da su svi ranije allowlisted protection MU fajlovi i dalje prisutni sa tačnim hash-evima;
-- zahteva nula uključenih MU/plugin/theme/drop-in fajlova u attestor procesu;
+- zahteva nula uključenih MU pluginova, regularnih pluginova, tema i drop-inova u attestor procesu; `wp-settings.php` je dozvoljen samo kada njegov hash odgovara trenutnom core-u, nalazi se u allowlisted SHORTINIT core manifestu i nema učitanih fajlova posle SHORTINIT granice;
 - emituje zasebno `mu_known_inventory_match`, `mu_extra_count`, `mu_extra_classification`, `attestor_isolation_match` i `mu_inventory_unchanged`.
 
 Ako je korekcija repo-owned, menjaj samo `tools/data-readiness/` i po potrebi `docs/data/`. Testiraj: nijedan extra MU; jedan bezbedno izolovan extra MU; više bezbednih extras; symlink; writable; oversized; secret/token nalaz; invalid header; TOCTOU promena; attestor slučajno uključuje MU; cleanup/unlock failure. Pokreni lint, `git diff --check`, relevantnu offline suite bez mreže i fresh-checkout ponavljanje.
+
+## Obavezno tumačenje SHORTINIT izolacije
+
+`wp-settings.php` nije isolation breach sam po sebi. Prihvaćeni attestor ulazi kroz `wp-load.php`/`wp-config.php`, a `wp-config.php` učitava `wp-settings.php`; definisan `SHORTINIT` zatim prekida `wp-settings.php` na njegovoj ranoj granici. PASS izolacije zahteva tačan core hash/manifest, aktivan `SHORTINIT`, odsustvo MU/plugin/theme/drop-in fajlova u `get_included_files()` i odsustvo hook/bootstrap faza koje nastaju posle SHORTINIT granice. Nemoj menjati prihvaćeni bootstrap samo da bi uklonio `wp-settings.php`.
+
+Konflikt iz prethodne revizije je ispravka task specifikacije. Ne objavljuj `BLOCKED: PREFLIGHT_ATTESTOR_ISOLATION_CONTRACT` samo zbog prisustva allowlisted `wp-settings.php`; nastavi isti zadatak posle lokalne provere revidiranog pravila.
 
 ## Jedna SSH transakcija
 
