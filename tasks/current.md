@@ -1,148 +1,158 @@
-# Zadatak 2.71.5.4 — Zatvori data-readiness bez mutirajućeg WordPress bootstrap-a
+# Zadatak 2.71.5.5 — Razreši preflight i izvrši završni read-only schema attestation
 
 Status: READY
-Supersedes failed outcome: 2.71.5.3 — `RUNTIME_ATTESTATION_MUTATION_ATTEMPT`
-Parent specifications: `tasks/2.71.5.md`, `tasks/2.71.5.1.md`, `tasks/2.71.5.2.md`, `tasks/2.71.5.3.md`
+Supersedes partial outcome: 2.71.5.4 — `BLOCKED: SERVER_PREFLIGHT_MISMATCH`
+Parent specifications: `tasks/2.71.5.md` do `tasks/2.71.5.4.md`
 Required outcome: END_TO_END_THIS_EXECUTION
 Feature branch: `feature/task-2.71.5-production-data-readiness`
-Feature HEAD: `2b7aa5208a06270538c1ff237b92b2738bd8fa5b`
-Deployed staging marker: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
+Feature HEAD: `7d036ed1f27e5f28dc2cf412940e564814e075e8`
+Expected deployed staging marker: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
 Authorized SSH alias: `raspitajse-hostinger`
 Production access: FORBIDDEN
 
-## Cilj i korekcija granice
+## Cilj
 
-Zatvori oblast 2.71.5 dokazom da su proizvodni skupovi podataka, veze, lifecycle, sanitizovani fixture-i i fizička staging šema spremni za narednu parity oblast — bez punog WordPress/MU/vendor bootstrap-a koji pokušava upis.
+Zatvori poslednji operativni gap oblasti 2.71.5. Ne razvijaj ponovo inventar, fixture sistem ni schema attestor. Lokalna implementacija na feature HEAD-u `7d036ed1…` i njeni offline/fresh-checkout testovi su prihvaćeni kao PASS.
 
-Zadatak 2.71.5.3 je dokazao dve važne činjenice:
+Prethodni pokušaj je stao pre attestor-a jer je controller spojio više bezbednosnih uslova u jedan `SERVER_PREFLIGHT_MISMATCH`. Ovaj zadatak mora:
 
-1. core + MU bootstrap pokušava jedan mutirajući SQL upit u fazi `MU_HOOKS`; guard ga je blokirao pre izvršenja;
-2. staging marker koristi drugačije WooCommerce/Action Scheduler source bajtove od release-candidate feature grane.
+1. bez otkrivanja tajni izneti rezultat svakog preflight predikata;
+2. razlikovati stvarni safety blocker od već poznatog vendor parity handoff-a;
+3. kada nema safety blocker-a, u istoj SSH transakciji pokrenuti postojeći read-only schema attestor;
+4. objaviti konačni rezultat.
 
-Ovo nije dozvola za upis niti za vendor usklađivanje. Vendor verzije, licence, aktivacija i konačni configuration parity pripadaju objedinjeno oblasti 2.71.6. U 2.71.5 treba dokazati podatkovni model i bezbedno preneti poznate vendor razlike kao obavezni ulaz 2.71.6.
-
-Traženi uspešan ishod je:
+Traženi PASS ostaje:
 
 `PASS: PRODUCTION_DATA_READINESS_ATTESTED_PARITY_HANDOFF_RECORDED`
 
-Taj PASS zatvara 2.71.5 i dozvoljava 2.71.6. Ne sme tvrditi da je vendor/configuration parity već prošao.
+Samo taj PASS zatvara 2.71.5 i dozvoljava objedinjeni 2.71.6.
 
-## Obavezni izvori i prihvaćeni dokazi
+## Prihvaćeni dokaz
 
-Pročitaj roditeljske taskove i izveštaje:
+Pročitaj izveštaje:
 
-- 2.71.5.1: `dd62191935fdfa3a11644832360110d60267ccb4`;
-- 2.71.5.2: `f37fbda2170cac2081ba5adee596fc473a204d00`;
-- 2.71.5.3: `350efb87a0b6dc2e2d6782aebb8c180bfcf7d2d3`;
-- 2.71.4.1 PASS: `6abc8138afc9075989390c5450c199927e18bddc`.
+- 2.71.5.1 `dd62191935fdfa3a11644832360110d60267ccb4`;
+- 2.71.5.3 `350efb87a0b6dc2e2d6782aebb8c180bfcf7d2d3`;
+- 2.71.5.4 `e3178ccfd4d36ad20c3e8bef8430220b8f3c20ae`;
+- 2.71.4.1 `6abc8138afc9075989390c5450c199927e18bddc`.
 
-Prihvati bez ponavljanja lokalni fixture/inventory/fresh-checkout dokaz 2.71.5.1. Prihvati runtime environment/WP/DB/protection dokaz 2.71.4.1 samo ako u novoj transakciji staging marker, server HEAD, clean state i svi relevantni protection/MU/drop-in hash-evi tačno odgovaraju dokazanim vrednostima. U suprotnom fail-closed.
+Prihvati lokalne rezultate 2.71.5.4: schema attestor, svih 17 ugovora, SQL allowlist/rejection, sanitizer, realni izolovani MariaDB test, fixture regresije i fresh-checkout suite su PASS. Ne ponavljaj punu suite; pokreni samo lint/syntax/parser/controller simulacije potrebne za izmenjeni wrapper.
 
-Prihvati iz 2.71.5.3 da je pokušaj upisa blokiran i da nije izvršen. Ne pokreći isti full core+MU bootstrap ponovo.
+Feature HEAD `7d036ed1…` je udaljeno potvrđen i čist. Repo-owned source menjaj samo ako controller/parser ima stvarni nedostatak. U suprotnom feature HEAD mora ostati isti.
 
-## Lokalna implementacija
+## Obavezna korekcija preflight dokaza
 
-Pre SSH-a koriguj repo-owned data-readiness model tako da jasno razdvoji:
+Lokalno pripremi novu verziju jednog foreground controller-a. Pre bilo kakvog SSH-a mora proći `bash -n`, LF provera, JSON/parser test i simulacije svakog predikata i cleanup puta.
 
-- `candidate_source_hash` — source na feature grani;
-- `deployed_source_hash` — source na potvrđenom staging markeru;
-- `runtime_schema_observation` — fizička read-only šema;
-- `parity_status` — `MATCH`, `DIFFERENT_HANDOFF_2_71_6`, `ABSENT_HANDOFF_2_71_6` ili `NOT_APPLICABLE`;
-- `data_readiness_status` — nezavisan od vendor byte parity-ja.
+Controller mora u jednoj sanitizovanoj JSON evidenciji imati sledeće zasebne statuse:
 
-Za četiri poznata različita source skupa zabeleži `DIFFERENT_HANDOFF_2_71_6`; ne kopiraj vendor fajlove i ne menjaj njihov kod. Inventar mora objasniti da byte mismatch ne dokazuje ni aktivaciju ni nekompatibilnost, ali zahteva zatvaranje u 2.71.6.
+- `staging_realpath_match`;
+- `marker_regular`;
+- `marker_match`;
+- `server_head_match`;
+- `server_tree_clean`;
+- `concurrent_process_absent`;
+- `mu_inventory_match`;
+- `dropin_inventory_match`;
+- `protection_fingerprint_match`;
+- `known_deployed_source_revalidated`;
+- `unknown_component_absent`;
+- `locks_acquired`;
+- `attestor_started`;
+- `attestor_count`;
+- `task_private_removed`;
+- `locks_released`.
 
-Dodaj trajni, repo-owned read-only schema attestor koji:
+Dozvoljeni su samo boolean, reason code, count i SHA-256. Ne prikazuj apsolutne putanje, procese/argumente, konfiguraciju, korisnička imena, URL/IP, SQL, DB prefix, poslovne vrednosti ili tajne.
 
-- ne učitava teme, regularne pluginove ni MU pluginove;
-- koristi minimalni WordPress/config DB bootstrap ili ekvivalentan postojeći read-only interfejs;
-- izvršava samo eksplicitno generisane `SELECT`, `SHOW`, `DESCRIBE` i `INFORMATION_SCHEMA` upite;
-- odbija svaki mutating, multi-statement, comment-obfuscated ili unknown SQL pre izvršenja;
-- nikad ne prikazuje konekcione vrednosti, prefix, SQL tekst, poslovne vrednosti ili exact business-row counts;
-- vraća samo model ID, prisustvo šeme, kolone/indekse/relacije, režimske identifikatore gde su fizički dokazivi, bucket-e i hash strukturisanog dokaza;
-- može da radi sa candidate i deployed source manifestom bez zahteva da su hash-evi jednaki.
+Zbirni `SERVER_PREFLIGHT_MISMATCH` bez pojedinačnog failing predicate-a više nije dozvoljen.
 
-Dodaj offline testove za svih 17 skupova, uključujući: potpuna šema, odsutna tabela/kolona/index, candidate/deployed mismatch handoff, SQL allowlist/rejection, PII/secret sanitizer, determinističan JSON, neuspešan/dupli evidence zapis i čist cleanup.
+## Razlikovanje safety blockera i parity handoff-a
 
-Pokreni postojeće 2.71.5 fixture/regresione testove samo u meri potrebnoj da potvrdiš korekciju modela i attestor. Obavezni su lint/syntax, generator/inventory testovi, realni izolovani DB schema test i fresh-checkout ponavljanje nove suite. Nema mreže tokom testova.
+Odmah STOP/BLOCKED zahtevaju:
 
-## Jedna read-only staging transakcija
+- pogrešan realpath;
+- marker nije regularan ili nije očekivani marker;
+- server HEAD ne odgovara markeru ili tree nije čist;
+- lock busy;
+- konkurentni Git/rsync/WP/PHP proces;
+- nepoznat MU/drop-in/protection fajl;
+- promenjen hash staging zaštite u odnosu na prihvaćeni dokaz;
+- nevalidan ili nesanitizovan evidence zapis.
 
-Tek posle lokalnog PASS-a pokreni tačno jednu foreground invokaciju:
+Sledeće nije safety blocker za 2.71.5 i mora biti `PARITY_HANDOFF_2_71_6`, pod uslovom da su relativni component ID i hash bezbedno potvrđeni:
+
+- već poznate candidate/deployed razlike za Action Scheduler;
+- WooCommerce operational/orders/registration source razlike;
+- HPOS authority ili WPForms edition koji nisu dokazivi bez vendor bootstrap-a;
+- prethodni `UNRESOLVED_WRITE_ATTEMPT` iz MU bootstrap-a.
+
+Nemoj zahtevati byte jednakost candidate i deployed vendor fajlova kao preduslov za read-only fizičku schema proveru. Nemoj menjati, instalirati ili aktivirati vendor kod.
+
+Ako je 2.71.5.4 preflight pogrešno tretirao poznati parity mismatch kao safety mismatch, ispravi samo task-private controller. Ako repo-owned controller/parser sadrži isto pogrešno pravilo, ispravi minimalno u `tools/data-readiness/`, pokreni relevantne testove, commituj i pushuj istu feature granu.
+
+## Jedna SSH transakcija
+
+Posle lokalnih provera pokreni tačno jednu foreground invokaciju:
 
 `ssh raspitajse-hostinger 'bash --noprofile --norc -s'`
 
-Jedan controller, jedna veza, bez background procesa i bez druge SSH veze. U istom procesu:
+U istom procesu:
 
-1. jednom nonblocking preuzmi cron-runner lock, pa runtime lock;
-2. potvrdi staging realpath, regularan marker, tačan marker, clean server HEAD i odsustvo konkurentnog procesa;
-3. potvrdi protection/MU/drop-in hash-eve potrebne da bi se ponovo koristio 2.71.4.1 dokaz;
-4. potvrdi četiri poznata deployed source hash skupa relativnim component ID-jevima;
-5. pokreni samo novi minimalni read-only schema attestor — bez punog WordPress/MU/vendor bootstrap-a;
-6. proizvedi tačno jedan sanitizovani evidence zapis;
-7. potvrdi pre/post marker, Git, protection/source fingerprint i DB read-only fingerprint gde je bezbedno moguće;
-8. ukloni sve task-private fajlove;
-9. otpusti runtime, pa cron-runner lock.
+1. jednom nonblocking preuzmi cron-runner lock, zatim runtime lock;
+2. izračunaj i emituj pojedinačne preflight statuse;
+3. ako postoji safety blocker, ne pokreći attestor i vrati tačan reason code/predicate;
+4. ako postoje samo poznate parity razlike, zabeleži handoff i nastavi;
+5. kreiraj task-private direktorijum 0700/fajlove 0600;
+6. pokreni tačno jednom postojeći minimalni read-only schema attestor sa feature HEAD-a;
+7. zahtevaj tačno jedan sanitizovani evidence zapis;
+8. potvrdi marker, Git, protection/source fingerprint i DB read-only invarijante pre/posle;
+9. ukloni sve task-private fajlove;
+10. otpusti runtime, zatim cron-runner lock.
 
-Zabranjeni su deploy, snapshot/restore, checkout, update, cron/queue runner, mail/HTTP/payment, fixture import/cleanup na stagingu, business mutation, brisanje lock fajlova i produkcijski pristup.
+Nema druge SSH veze, background procesa, retry konekcije, full WordPress/MU/vendor bootstrap-a, deploya, snapshot/restore-a, checkouta, cron/queue runner-a, fixture importa/cleanup-a na stagingu, mail/HTTP/payment poziva ili produkcijskog pristupa.
 
-## Posebna dijagnostika blokiranog MU upisa
+## Završni schema dokaz
 
-Bez pokretanja novog full bootstrap-a, lokalno analiziraj candidate/deployed source i prethodni strukturisani dokaz da odrediš najviše što se može dokazati o blokiranom pokušaju. Ako je za klasifikaciju potreban staging source, dozvoljeno je u istoj SSH transakciji read-only pretražiti samo relativne allowlisted MU/core fajlove i izneti component/function ID i source hash — bez sadržaja, putanja van relativnog repo ID-a ili poslovnih podataka.
-
-Klasifikuj kao jedno od:
-
-- `BOOTSTRAP_METADATA_WRITE_ATTEMPT`;
-- `CACHE_OR_CRON_WRITE_ATTEMPT`;
-- `VENDOR_SCHEMA_MIGRATION_ATTEMPT`;
-- `BUSINESS_DATA_WRITE_ATTEMPT`;
-- `UNRESOLVED_WRITE_ATTEMPT`.
-
-Ova klasifikacija je obavezni handoff u 2.71.6. Nije uslov da se upit izvrši, emulira ili ponovi. Zabranjeno je dozvoliti ili sintetički vratiti rezultat mutirajućeg upita u ovom zadatku.
-
-## Obavezni podatkovni dokaz
-
-Za svih 17 skupova iz inventara izveštaj mora imati:
+Postojeći attestor mora potvrditi svih 17 modela. Za svaki navedi:
 
 - candidate source status;
-- deployed source status;
-- fizičku table/column/index/relation observaciju ili dokazani `NOT_APPLICABLE`;
-- lifecycle/retention/anonymization/cleanup status iz prihvaćenog lokalnog dokaza;
+- tekući deployed source status;
+- table/column/index/relation observaciju ili dokazani `NOT_APPLICABLE`;
 - data-readiness status;
-- parity handoff status.
+- parity disposition.
 
-Launch-relevantni skup ne sme ostati `UNVERIFIED_DATA_READINESS` za PASS. `DIFFERENT_HANDOFF_2_71_6` je dozvoljen samo u parity koloni kada je fizička šema dovoljno dokazana za data-readiness; ne predstavlja vendor PASS.
+PASS zahteva:
 
-Potvrdi bez poslovnih vrednosti:
+- nijedan launch-relevantan model nije `UNVERIFIED_DATA_READINESS`;
+- mutating SQL 0 i unknown SQL 0;
+- task HTTP/mail/scheduler/payment 0;
+- tačno jedan validan evidence zapis;
+- pre/post marker, server Git, protection/source fingerprint i dostupne DB read-only invarijante nepromenjene;
+- task-private cleanup i oba locka oslobođena obrnutim redosledom.
 
-- staging environment i WP/DB identitet preko nepromenjenog 2.71.4.1 dokaza plus tekuće marker/hash vezivanje;
-- fizičke tabele, kolone, primarne/unique indekse i postojeće fizičke relacije;
-- HPOS/WPForms storage režim samo ako je fizički dokaziv bez plugin bootstrap-a; inače precizan `PARITY_HANDOFF_2_71_6`, ne izmišljeni runtime status;
-- namespace bucket-e `0`, `1–9`, `10–99`, `100+`, bez vrednosti;
-- SQL read/mutating/unknown brojače; mutating i unknown moraju biti 0;
-- HTTP/mail/scheduler/payment pozive 0 na nivou task procesa.
+Poznati vendor mismatch sme ostati samo kao `DIFFERENT_HANDOFF_2_71_6`; to nije vendor parity PASS. HPOS/WPForms i blokirani MU write klasifikuj kao 2.71.6 handoff kada nisu fizički dokazivi read-only attestorom.
 
 ## Dozvoljeni ishodi
 
 - `PASS: PRODUCTION_DATA_READINESS_ATTESTED_PARITY_HANDOFF_RECORDED`
 - `PARTIAL: DATA_SCHEMA_GAP_REMAINS`
-- `BLOCKED: STAGING_MARKER_CHANGED`
 - `BLOCKED: STAGING_LOCK_BUSY`
-- `BLOCKED: SERVER_PREFLIGHT_MISMATCH`
+- `BLOCKED: PREFLIGHT_<PREDICATE>`
 - `FAIL: READ_ONLY_ATTESTOR_MUTATION_ATTEMPT`
 - `FAIL: READ_ONLY_ATTESTOR_TRANSPORT_ATTEMPT`
 - `FAIL: EVIDENCE_SANITIZATION_FAILED`
 
-Nemoj vratiti generički bootstrap blocker: full WordPress/MU bootstrap je izričito van ovog korektivnog zadatka. Vendor/source razlika sama po sebi nije FAIL 2.71.5; mora biti zabeležen handoff 2.71.6.
+Ne vraćaj generički `SERVER_PREFLIGHT_MISMATCH`. Ne završavaj posle lokalne pripreme ako nijedan eksplicitni blocker nije potvrđen.
 
-## Git, publikacija i stop
+## Git i publikacija
 
-Menjaj samo `docs/data/` i `tools/data-readiness/`. Commituj i pushuj istu feature granu tek kada lokalni i fresh-checkout testovi prođu. Potvrdi udaljeni HEAD i čist tree. Ne integriši granu i ne menjaj staging/main.
+Ako nema repo-owned korekcije, ne pravi source commit i ostavi HEAD `7d036ed1…`. Ako je minimalna korekcija potrebna, menjaj samo `docs/data/` ili `tools/data-readiness/`, izvrši relevantne offline i fresh-checkout testove, commituj/pushuj istu feature granu i potvrdi remote HEAD/čist tree.
 
 Objavi tačno jedan konačni izveštaj:
 
-`Zadatak 2.71.5.4 — Zatvori data-readiness bez mutirajućeg WordPress bootstrap-a`
+`Zadatak 2.71.5.5 — Razreši preflight i izvrši završni read-only schema attestation`
 
-Izveštaj mora navesti rezultat/reason code, feature HEAD pre/posle, tačne promenjene fajlove, lokalne/fresh-checkout testove, SSH count 1, lock redosled, marker/hash vezivanje prihvaćenog 2.71.4.1 dokaza, klasifikaciju blokiranog MU upisa, svih 17 data/parity statusa, SQL/transport brojače, source handoff listu, pre/post invarijante, `Deploy: NO`, `Production access: 0`, `Production touched: NO`.
+Izveštaj mora sadržati rezultat/reason code, feature HEAD pre/posle, pojedinačne preflight statuse, SSH/attestor count, lock redosled, svih 17 data/parity statusa, SQL/transport brojače, parity handoff listu, pre/post invarijante, `Deploy: NO`, `Production access: 0`, `Production touched: NO`.
 
-Posle potvrđene objave izveštaja — STOP. Samo navedeni PASS zatvara 2.71.5 i dozvoljava objedinjeni Zadatak 2.71.6.
+Posle potvrđene objave izveštaja — STOP. Ne pokreći 2.71.6. Samo navedeni PASS zatvara 2.71.5.
