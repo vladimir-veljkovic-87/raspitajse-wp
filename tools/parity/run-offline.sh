@@ -9,6 +9,7 @@ python3 tools/parity/test-final.py
 python3 tools/parity/test-resolver.py
 python3 tools/parity/test-verify-components.py
 python3 tools/parity/test-evidence.py
+python3 tools/parity/test-runtime-evidence.py
 php tools/parity/test-diagnostic.php
 for file in tools/parity/*.php; do php -l "$file"; done
 private=$(mktemp -d /tmp/raspitajse-parity-offline.XXXXXXXX)
