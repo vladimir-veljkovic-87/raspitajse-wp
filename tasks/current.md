@@ -1,136 +1,127 @@
-# Zadatak 2.71.6 — Vendor pluginovi i configuration parity
+# Zadatak 2.71.6.1 — Završi runtime parity evidence i klasifikuj remediation
 
 Status: READY
-Scope: COMPLETE_REMAINING_AREA_2_71_VENDOR_AND_CONFIGURATION_PARITY
+Supersedes partial outcome: 2.71.6 — `BLOCKED: UNKNOWN_COMPONENT_REMAINS`
+Parent task: `tasks/2.71.6.md`
 Required outcome: END_TO_END_THIS_EXECUTION
-Base feature branch: `feature/task-2.71.5-production-data-readiness`
-Accepted base HEAD: `9945a782e73c412cd9424d232b02edcda52abfea`
-New feature branch: `feature/task-2.71.6-vendor-configuration-parity`
-Expected deployed staging marker/server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
+Feature branch: `feature/task-2.71.6-vendor-configuration-parity`
+Feature HEAD: `b46be81c240dba7afa4987965df567dd8084149d`
+Expected staging marker/server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
 Authorized SSH alias: `raspitajse-hostinger`
 Staging deploy: FORBIDDEN
 Production access: FORBIDDEN
 
-## Izvršna odluka i zatvaranje 2.71.5
+## Cilj
 
-Pre početka 2.71.6 evidentiraj sledeći administrativni closeout roditeljske oblasti:
+Ne ponavljaj kompletan 2.71.6 inventar. Iskoristi već objavljene component/parity manifeste i završi samo preostale runtime dokaze:
 
-`ACCEPTED: PRODUCTION_DATA_READINESS_IMPLEMENTED_PARITY_ITEMS_TRANSFERRED`
+1. bezbedno razreši canonical WP-CLI entrypoint umesto pogrešnog zahteva da sama `command -v` putanja bude regularan non-symlink fajl;
+2. potpuno odvoji optional diagnostic/write-classification proces od nezavisnog SHORTINIT schema/config collector-a;
+3. prikupi aktivaciju, konfiguraciju i fizičku šemu koji su ostali `NOT_OBSERVED`;
+4. klasifikuj raniji blokirani write bez izvršenja;
+5. ponovo pokreni drift detector i objavi PASS ili potpuno klasifikovan remediation rezultat.
 
-Ovim se 2.71.5 zatvara na osnovu dokaza koji već postoje:
-
-- determinističan inventar svih 17 skupova;
-- lifecycle, retention, anonymization i cleanup ugovori;
-- sanitizovani production-like fixture-i;
-- realni izolovani WordPress/MariaDB import, verify, idempotencija, failure rollback/resume i cleanup;
-- pre/post fingerprint jednakost i non-task/sentinel zaštite;
-- PII/secret sanitizer;
-- fizički schema contract i minimalni read-only attestor;
-- kompletni offline, regresioni i fresh-checkout testovi na HEAD-u `9945a782…`.
-
-Closeout ne tvrdi da je fizička šema aktuelnog staginga potvrđena. Sledeće stavke se eksplicitno prenose u 2.71.6 i moraju ovde biti razrešene:
-
-- dva dodatna top-level MU fajla, od kojih je statički skener zaustavljen na encoded-literal predikatu;
-- candidate/deployed razlike u Action Scheduler i WooCommerce source-u;
-- HPOS authority i WPForms storage edition;
-- raniji blokirani MU bootstrap write `UNRESOLVED_WRITE_ATTEMPT`;
-- završno vezivanje read-only staging schema dokaza za potvrđeni marker.
-
-Ne objavljuj poseban 2.71.5 closeout izveštaj. U konačnom 2.71.6 izveštaju navedi ovu odluku i njene granice. Ne ponavljaj više 2.71.5.x zadatke.
-
-## Cilj 2.71.6
-
-Završi celu oblast vendor pluginova i konfiguracionog parity-ja u jednom objedininjenom zadatku:
-
-1. potpuni inventar WordPress core-a, tema, regularnih pluginova, MU pluginova, drop-inova i relevantnih server komponenti;
-2. poreklo, verzija, licenca, vlasništvo, support/update kanal i rollback put za svaku komponentu;
-3. kompatibilnost release candidate-a sa WordPress 7.1.5, PHP 8.2.36 i aktuelnim staging okruženjem;
-4. klasifikacija dva dodatna MU fajla i ranijeg blokiranog MU upisa;
-5. parity za WordPress/PHP/web/DB/cache/cron/mail/HTTP/storage/logging konfiguraciju;
-6. machine-readable drift detector i jasna allowlista opravdanih environment razlika;
-7. završni read-only schema attestation za svih 17 data modela;
-8. čist parity izveštaj ili zatvorena lista eksplicitno prihvaćenih razlika sa ownerom, rizikom i pre-launch radnjom.
-
-Traženi uspešan ishod:
+Dozvoljeni uspešan ishod:
 
 `PASS: VENDOR_CONFIGURATION_PARITY_READY`
 
-PASS ne zahteva byte-identičnost staginga i candidate-a. Zahteva da nema neklasifikovane komponente, nepoznate aktivacije, neobjašnjene konfiguracione razlike ili launch-relevantnog schema gapa.
+Ako su tehnički dokazi kompletni, ali su potrebne odobrene promene (preview MU, deployed tests payload, license/update entitlement ili vendor version odluka), dozvoljen je:
 
-## Obavezni izvori
+`PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED`
 
-Pročitaj:
+Takav PARTIAL mora sadržati konačnu, numerisanu remediation listu; ne sme ostati `UNKNOWN`, `NOT_OBSERVED`, generički preflight blocker ili neodređen sledeći korak.
 
-- `tasks/2.71.5.md` i arhivirane `tasks/2.71.5.1.md` do `tasks/2.71.5.6.md`;
-- izveštaje 2.71.5.1 `dd621919…`, 2.71.5.3 `350efb87…`, 2.71.5.4 `e3178ccf…`, 2.71.5.5 `e5af546f…`, 2.71.5.6 `95ae3bd5…`;
-- PASS izveštaj 2.71.4.1 `6abc8138…`;
-- postojeću deployment, rollback, lock, mail, cron i Action Scheduler dokumentaciju;
-- postojeće plugin/theme manifests, `.gitignore`, deployment allowlist i environment konfiguracione dokumente.
+## Prihvaćeni dokazi
 
-Prihvati završene 2.71.5 lokalne testove; ne ponavljaj punu fixture suite osim ako promena data-readiness source-a to zahteva.
+Pročitaj parent task i izveštaj 2.71.6 na `codex-reports` commitu `52138b6eaf6b9b0f8f6221972e8b89878b72333c`.
 
-## Git i grana
+Prihvati bez ponavljanja:
 
-Potvrdi da je `feature/task-2.71.5-production-data-readiness` udaljeno na `9945a782e73c412cd9424d232b02edcda52abfea` i da je clean. Kreiraj novu granu:
+- 2.71.5 administrative closeout;
+- component inventory od 40 zapisa;
+- candidate/deployed tree hash-eve i pinned safety hash-eve;
+- klasifikaciju `hostinger-preview-domain.php` kao `REMEDIATE_BEFORE_LAUNCH`;
+- `hostinger-auto-updates.php` kao host-managed komponentu čija aktivacija tek treba runtime dokaz;
+- `mu/tests` kao deployed payload za posebnu review/remove odluku;
+- PHP 8.2.36 capabilities;
+- sve lokalne/offline/fresh-checkout testove i drift detector implementaciju;
+- feature HEAD `b46be81…` kao clean/pushovan.
 
-`feature/task-2.71.6-vendor-configuration-parity`
+Ne prenosi privatni source iz prethodnog pokušaja i ne prikazuj decoded literale. Nema potrebe za novim preuzimanjem MU source-a osim ako se hash promenio; u tom slučaju STOP sa `BLOCKED: COMPONENT_DRIFT`.
 
-tačno iz tog HEAD-a. Ne menjaj prethodnu feature granu. Sve trajne izmene, testovi i dokumentacija idu samo na novu granu.
+## Minimalna lokalna korekcija
 
-## A. Potpuni vendor/component inventar
+Ispravi samo relevantne parity controller/verification fajlove.
 
-Generiši determinističan machine-readable inventar i čitljiv izveštaj za:
+### Canonical WP-CLI resolver
 
-- WordPress core i DB version;
-- aktivnu i instalirane teme, child/parent veze;
-- sve regularne pluginove, aktivne/neaktivne/network status;
-- sve top-level i nested MU komponente;
-- drop-inove (`object-cache.php`, `advanced-cache.php`, `db.php`, `sunrise.php` i druge);
-- WP-CLI/PHP/web server/DB/cache/cron/mail/runtime komponente koje utiču na aplikaciju;
-- repo-owned Communications/data-readiness/deployment zaštite.
+`command -v wp` sme biti symlink. Resolver mora:
 
-Za svaku komponentu evidentiraj bez tajni:
+- lstat-ovati svaki link u lancu;
+- ograničiti broj linkova i odbiti petlju;
+- canonicalizovati finalni target;
+- zahtevati da je finalni target regularan, izvršan, nije group/world writable i ima očekivanu owner/permission klasu;
+- zahtevati da finalni target ostaje unutar unapred allowlisted sistemskog/hosting path prefiksa;
+- zabeležiti samo path-class ID, broj linkova i SHA-256 finalnog targeta — bez apsolutne putanje;
+- ponoviti lstat/fstat/hash proveru pre i posle upotrebe;
+- odbiti target drift, unsafe permissions, non-regular target ili neallowlisted path.
 
-- stabilni component ID;
-- candidate i deployed SHA-256/inventory fingerprint;
-- verziju i izvor (repo, WordPress.org, vendor package, host-managed, custom);
-- licencu i status dokaza licence bez prikaza ključa;
-- owner/maintainer i support/update kanal;
-- aktivacioni status ili `UNKNOWN` dok se ne dokaže;
-- kompatibilnost sa WP/PHP;
-- rollback/restore put;
-- status: `MATCH`, `APPROVED_DIFFERENCE`, `REMEDIATE_BEFORE_LAUNCH`, `REMOVE_BEFORE_LAUNCH` ili `BLOCKED_UNKNOWN`.
+Ne menjaj symlink niti WP-CLI instalaciju.
 
-Ne preuzimaj nove vendor pakete i ne menjaj licence. Ne prikazuj licence keys, update tokens, credentials ili provider payload-e.
+### Nezavisnost procesa
 
-## B. Dva dodatna MU fajla i encoded literal
+Schema/config collector ne sme zavisiti od uspeha WP-CLI diagnostic gate-a. Mora se pokrenuti direktnim allowlisted PHP executable-om i prihvaćenim SHORTINIT bootstrap-om.
 
-Ovo je sada parity analiza, ne data-attestor preflight.
+- diagnostic proces služi samo za klasifikaciju ranijeg blokiranog write-a;
+- schema/config proces je nezavisan read-only proces;
+- failure jednog ne sme automatski preskočiti drugi, osim stvarnog shared safety blockera (marker, lock, component drift, sanitizer ili mutation/transport attempt);
+- oba procesa imaju zasebne evidence recorde, counters i cleanup.
 
-U read-only transakciji identifikuj oba dodatna top-level MU component ID-a, hash, veličinu, dozvole, tracked/ignored status i provenance. Dozvoljeno je lokalno analizirati kompletan source samo ako je:
+Lokalno testiraj: direct regular WP-CLI, jedan i više symlinkova, petlju, relativni link, unsafe target, target izvan allowliste, TOCTOU drift; diagnostic fail + schema success; schema fail + diagnostic evidence; oba success; parser/sanitizer/cleanup/unlock grane. Pokreni relevantnu offline suite i fresh-checkout test bez mreže.
 
-- pre prenosa prošao server-side secret/PII/private-key/high-entropy scanner;
-- prenet kroz task-private kanal i nikada objavljen u logu/izveštaju;
-- čuvan samo privremeno i obrisan posle analize;
-- pregledan kao tekst/tokeni, nikada require/include/eval/executed.
+## Jedna finalna SSH transakcija
 
-Dekodiraj hex/octal/Unicode escape sekvence isključivo u izolovanom offline parseru. Ponovo pokreni secret/production-location/entropy sken nad dekodiranim literalima. U izveštaj smeju samo component ID, hash, klasifikacija literala, hook/function identifikatori, rizik i odluka — bez literalnih vrednosti ili source sadržaja.
+Dozvoljena je tačno jedna nova foreground SSH transakcija. Nema inventory transakcije, retry konekcije ili dodatnog SSH-a.
 
-Za svaki dodatni MU fajl donesi jednu odluku:
+U istom procesu:
 
-- `HOST_MANAGED_APPROVED`;
-- `CUSTOM_EXPECTED_APPROVED`;
-- `REMEDIATE_BEFORE_LAUNCH`;
-- `REMOVE_BEFORE_LAUNCH`;
-- `BLOCKED_UNKNOWN`.
+1. nonblocking preuzmi cron-runner pa runtime lock;
+2. potvrdi realpath, marker, server HEAD, clean tree, odsustvo konkurentnog procesa i nepromenjen kompletan component/protection fingerprint iz 2.71.6;
+3. bezbedno razreši canonical WP-CLI entrypoint prema pravilima iznad;
+4. izvrši guarded diagnostic samo ako je potreban za write klasifikaciju; svaki mutating SQL blokiraj pre izvršenja;
+5. nezavisno pokreni tačno jedan direktni PHP SHORTINIT schema/config collector;
+6. potvrdi attestor isolation: allowlisted core do SHORTINIT granice, bez MU/plugin/theme/drop-in uključivanja;
+7. prikupi tačno jedan sanitizovani diagnostic zapis i tačno jedan schema/config zapis, ili precizan reason za odsustvo diagnostic zapisa uz uspešan schema/config dokaz;
+8. pokreni drift detector nad kompletiranim evidence paketom;
+9. ponovi component/protection/marker/Git fingerprint i DB read-only invarijante;
+10. ukloni sve task-private fajlove;
+11. otpusti runtime pa cron-runner lock.
 
-PASS nije dozvoljen sa `BLOCKED_UNKNOWN`.
+Zabranjeni su deploy, snapshot/restore, checkout, update, cron/queue runner, vendor instalacija, licence promene, nepoznati source execution, staging business mutation, mail/HTTP/payment transport i produkcijski pristup.
 
-## C. Blokirani MU bootstrap write
+## Obavezni runtime/configuration dokaz
 
-Bez dozvole da se upit izvrši, odredi njegovu klasu koristeći read-only source/call-path analizu i, samo ako je potrebno, jedan guarded diagnostic bootstrap koji blokira pre izvršenja i emituje isključivo operation class, target table class, relative component/callsite ID i hash normalizovane izjave bez vrednosti.
+Popuni prethodno `NOT_OBSERVED` stavke bez tajni:
 
-Klasifikuj kao:
+- environment, WP/DB runtime version;
+- active/network plugins i active parent/child theme kao component ID-jeve;
+- DB engine/version/charset/collation/sql-mode capability;
+- cache/drop-in/external-cache režim;
+- WP-Cron, owned runner i Action Scheduler wiring/status;
+- mail-safety callback/wiring status bez adresa/credentials;
+- outbound HTTP blocking/allowlist capability;
+- debug/logging/monitoring status;
+- uploads/filesystem capability;
+- secret presence/wiring booleane, nikada vrednosti;
+- HPOS authority i WPForms edition/storage režim;
+- svih 17 fizičkih schema modela, kolone/indeksi/relacije i data-readiness status;
+- SQL read/mutating/unknown i HTTP/mail/scheduler/payment counters.
+
+Normalna runtime konfiguracija mora biti odvojena od flagova koje probe privremeno forsiraju radi izolacije.
+
+## Write klasifikacija
+
+Raniji MU write mora završiti kao jedno od:
 
 - `BOOTSTRAP_METADATA_WRITE`;
 - `CACHE_OR_CRON_WRITE`;
@@ -138,111 +129,58 @@ Klasifikuj kao:
 - `BUSINESS_DATA_WRITE`;
 - `UNRESOLVED_WRITE`.
 
-Ako ostane `UNRESOLVED_WRITE` ili je business/vendor migration write neočekivan, rezultat nije PASS. Ne dozvoli, ne emuliraj i ne izvršavaj upis.
+Evidence sme sadržati samo operation class, target table class, relative component/callsite ID i normalized-statement hash bez vrednosti. Upit se nikada ne izvršava niti emulira.
 
-## D. Configuration parity
+`UNRESOLVED_WRITE` nije dozvoljen za PASS. Ako diagnostic ne može bezbedno da ga klasifikuje, rezultat može biti `PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED` samo ako je konkretna remediation stavka: zabraniti normalan runtime/deploy dok poseban approved diagnostic/change ne zatvori taj tačno definisani gate.
 
-Napravi machine-readable candidate/deployed parity manifest za:
+## Operator/license/vendor odluke
 
-- WordPress environment/type, URLs samo kao environment ID/hash, debug/logging flags;
-- PHP version, relevant extensions i safe ini capability/status bez vrednosti tajni;
-- web server routing/HTTPS/header capabilities;
-- DB engine/version/charset/collation/sql-mode/capabilities bez credentials;
-- cache/drop-in/object-cache režim;
-- WP-Cron, owned cron runner i Action Scheduler režim;
-- mail safety/deliverability routing status bez adresa/credentials;
-- outbound HTTP policy i allowlist identifikatore;
-- filesystem/storage/upload permissions i public/private granice;
-- log/monitoring/retention capabilities;
-- secret presence/wiring booleane — nikada vrednosti.
+Ne izmišljaj entitlement. Za svaku komponentu bez dokaza licence/update podrške postavi:
 
-Svaka razlika mora imati:
-
-- stable difference ID;
-- razlog;
-- `EXPECTED_ENVIRONMENT_DIFFERENCE`, `APPROVED_TEMPORARY_DIFFERENCE` ili `REMEDIATE_BEFORE_LAUNCH`;
 - owner;
-- rok/faza;
-- verifikacionu komandu;
-- rollback/restore napomenu.
+- `OPERATOR_CONFIRMATION_REQUIRED`;
+- tačno šta treba potvrditi;
+- pre-launch rok;
+- rollback/disable postupak.
 
-Ne sme ostati `UNKNOWN_DIFFERENCE` za PASS.
+Version drift nije automatski FAIL. Mora imati compatibility status i odluku: approved difference ili konkretna remediation. `UNKNOWN` nije dozvoljen završni status.
 
-## E. Drift detector
+Obavezno numeriši najmanje:
 
-Implementiraj repo-owned read-only alat koji poredi candidate manifest i sanitizovani staging evidence. Mora:
+- preview-domain MU review/disable;
+- deployed `mu/tests` review/remove;
+- premium/vendor entitlement potvrde;
+- veliki WooCommerce/Elementor/LiteSpeed i ostali version drift;
+- HPOS/WPForms odluku;
+- raniji MU write;
+- eventualni schema/config gap.
 
-- biti determinističan;
-- odbiti nepoznatu komponentu ili konfiguraciono polje;
-- razlikovati safety hash od vendor parity hash-a;
-- podržati eksplicitnu allowlistu environment razlika;
-- ne čitati/ispisivati vrednosti tajni;
-- generisati JSON i sažeti Markdown;
-- vratiti nonzero za `BLOCKED_UNKNOWN`, neodobrenu razliku, neočekivanu aktivaciju ili schema gap.
+## Završni kriterijumi
 
-Testiraj match, approved difference, changed vendor version, unknown MU/drop-in, missing protection, changed config capability, secret-value leakage, malformed/duplicate evidence i TOCTOU promenu.
+PASS zahteva:
 
-## F. Staging read-only verifikacija
-
-Dozvoljene su najviše dve foreground SSH transakcije, obe pod istim lock protokolom i bez staging mutacije:
-
-1. inventory/classification transakcija;
-2. final parity + schema verification transakcija, samo ako prva zahteva lokalnu implementaciju/analizu pre završne provere.
-
-Ako sve može bezbedno u jednoj transakciji, koristi jednu. Ne koristi background/nohup/tmux/screen, dodatne ad-hoc SSH veze ili retry konekcije.
-
-Svaka transakcija:
-
-- nonblocking cron-runner pa runtime lock;
-- potvrđen realpath, marker, server HEAD, clean tree i odsustvo konkurentnog procesa;
-- task-private direktorijum 0700/fajlovi 0600;
-- cleanup pre reverse unlock-a;
-- pre/post marker/Git/protection/component fingerprint;
-- bez deploya, snapshot/restore-a, checkouta, update-a, cron/queue runner-a ili business mutacije.
-
-Finalna transakcija mora pokrenuti izolovani SHORTINIT schema attestor iz 2.71.5. Dozvoljen je allowlisted, hash-verified core `wp-settings.php` do SHORTINIT granice; MU/plugin/theme/drop-in fajlovi ne smeju biti učitani u schema procesu.
-
-## G. Završni kriterijumi
-
-PASS zahteva sve:
-
-- 2.71.5 closeout odluka evidentirana bez lažne staging tvrdnje;
-- nema `BLOCKED_UNKNOWN` komponente;
-- oba dodatna MU fajla klasifikovana;
-- blokirani MU write klasifikovan i bezbedno razrešen kao parity odluka;
-- svi vendor/core/theme/MU/drop-in elementi imaju owner/source/license/update/rollback status;
-- nema neodobrene konfiguracione razlike;
-- svih 17 schema modela ima potvrđen staging data-readiness status;
-- HPOS/WPForms režim je potvrđen ili zatvoren eksplicitnom pre-launch odlukom;
-- drift detector prolazi nad konačnim evidence paketom;
-- mutating/unknown SQL i HTTP/mail/scheduler/payment pokušaji su 0 u finalnom read-only procesu;
-- svi lokalni, offline, fresh-checkout i parser/sanitizer testovi prolaze;
-- feature remote HEAD potvrđen i tree čist;
-- staging marker/Git/protection/component fingerprint nepromenjen;
-- task-private cleanup i lock release potvrđeni;
+- canonical WP-CLI resolver safety PASS;
+- schema/config collector PASS nezavisno od diagnostic gate-a;
+- nema `NOT_OBSERVED`, `BLOCKED_UNKNOWN` ili `UNKNOWN_DIFFERENCE`;
+- svih 17 schema modela potvrđeno;
+- runtime activation/config fields potvrđeni;
+- write klasifikovan i bezbedno zatvoren;
+- drift detector exit 0;
+- svaki vendor/license gap je odobrena i vremenski ograničena operator odluka, ne nepoznanica;
+- marker/Git/component/protection/DB read-only invarijante nepromenjene;
+- cleanup i reverse unlock završeni;
 - Deploy: NO; Production access: 0; Production touched: NO.
 
-## Dozvoljeni ishodi
+Ako su svi tehnički dokazi kompletni, ali konkretne izmene/odobrenja ostaju, objavi `PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED` sa numerisanom zatvorenom listom. Posle toga sledeći task sme biti samo izvršenje te liste, bez novog inventara.
 
-- `PASS: VENDOR_CONFIGURATION_PARITY_READY`
-- `PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED`
-- `BLOCKED: STAGING_LOCK_BUSY`
-- `BLOCKED: STAGING_MARKER_CHANGED`
-- `BLOCKED: UNKNOWN_COMPONENT_REMAINS`
-- `FAIL: READ_ONLY_BOUNDARY_BREACH`
-- `FAIL: MUTATION_OR_TRANSPORT_ATTEMPT`
-- `FAIL: EVIDENCE_SANITIZATION_FAILED`
+## Git i publikacija
 
-`PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED` je dozvoljen samo kada su svi nalazi poznati, imaju owner i tačnu korektivnu radnju, ali zahtevaju poseban deploy/change approval. Generički preflight ili encoded-literal blocker bez klasifikacije nije prihvatljiv završetak.
-
-## Git i izveštaj
-
-Menjaj samo dokumentaciju, manifest/drift alate i njihove testove koji pripadaju ovoj oblasti. Ne menjaj vendor/core fajlove, staging konfiguraciju ili tajne. Commituj/pushuj samo novu feature granu nakon svih lokalnih provera. Potvrdi remote HEAD i clean tree.
+Menjaj samo `docs/parity/` i `tools/parity/`. Commituj i pushuj istu feature granu posle relevantnih offline/fresh-checkout testova. Potvrdi remote HEAD i clean tree.
 
 Objavi tačno jedan konačni izveštaj:
 
-`Zadatak 2.71.6 — Vendor pluginovi i configuration parity`
+`Zadatak 2.71.6.1 — Završi runtime parity evidence i klasifikuj remediation`
 
-Izveštaj mora sadržati: 2.71.5 closeout odluku i granice; rezultat/reason; feature base/final HEAD; changed files/testove; component matrix; oba dodatna MU nalaza; write klasifikaciju; configuration differences; schema status svih 17 modela; drift detector rezultat; SSH/lock/cleanup/pre-post invarijante; `Deploy: NO`; `Production access: 0`; `Production touched: NO`.
+Izveštaj mora sadržati rezultat/reason; feature HEAD pre/posle; canonical WP-CLI dokaz; diagnostic i schema/config rezultate; svih 17 modela; popunjenu configuration matricu; write klasifikaciju; numerisanu remediation listu; drift rezultat; SSH/lock/cleanup/pre-post invarijante; `Deploy: NO`; `Production access: 0`; `Production touched: NO`.
 
-Posle objave — STOP. Ne pokreći 2.71.7 niti staging deploy. Samo PASS zatvara 2.71.6; PARTIAL zahteva jedan eksplicitni remediation task zasnovan na već klasifikovanim nalazima.
+Posle objave — STOP. Ne pokreći remediation, 2.71.7 ili deploy.
