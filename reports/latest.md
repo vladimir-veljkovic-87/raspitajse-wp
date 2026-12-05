@@ -1,181 +1,257 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.71.5.6 — Klasifikuj dodatni MU plugin i završi izolovani schema attestation
-- Task ID: 2.71.5.6
+- Task: Zadatak 2.71.6 — Vendor pluginovi i configuration parity
+- Task ID: 2.71.6
 - Result: PARTIAL
-- Recorded at (UTC): 2026-12-04T15:56:26Z
-- Source branch: feature/task-2.71.5-production-data-readiness
-- Source HEAD: 9945a782e73c412cd9424d232b02edcda52abfea
+- Recorded at (UTC): 2026-12-05T16:12:23Z
+- Source branch: feature/task-2.71.6-vendor-configuration-parity
+- Source HEAD: b46be81c240dba7afa4987965df567dd8084149d
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
 ## Task report
 
-## Final outcome — revised specification
+# Zadatak 2.71.6 — Vendor pluginovi i configuration parity
 
-PARTIAL — BLOCKED: UNKNOWN_MU_ENCODED_LITERAL.
+Outcome: **BLOCKED: UNKNOWN_COMPONENT_REMAINS**. This is not `PARTIAL: CLASSIFIED_REMEDIATION_REQUIRED`: activation, configuration, the previous write and live schema evidence remain unresolved. The task is not closed as PASS.
 
-Executed revision 1 of task 2.71.5.6, codex-tasks bfe346eb9ef9b13e2640140c723e60844533194f. The corrected rule explicitly permits allowlisted, hash-verified core wp-settings.php with SHORTINIT active. That local isolation contract passed. The old contradiction is not the blocker for this result.
+## Accepted parent closeout
 
-The sole authorized SSH transaction confirmed all known protection/drop-in/core/deployed-source hashes and found two additional top-level MU entries. Static classification then rejected an encoded literal before schema attestation. The token scanner treats hex/octal/Unicode-escaped literals as unclassified because it cannot attest their secret/production-location content without decoding/extended analysis. This is not proof of malicious code, a discovered credential, or unsafe normal runtime behavior. The exact static predicate failed and was not bypassed.
+`ACCEPTED: PRODUCTION_DATA_READINESS_IMPLEMENTED_PARITY_ITEMS_TRANSFERRED`
 
-Attestor count: 0. No full or SHORTINIT WordPress bootstrap was executed remotely. No second SSH connection or retry occurred. The task did not achieve its required PASS; 2.71.5 remains open and 2.71.6 was not executed.
+Task 2.71.5 local inventory, lifecycle/retention, synthetic fixtures, isolated WordPress/MariaDB verification, rollback/resume/cleanup, sanitizer and schema-contract tests at `9945a782e73c412cd9424d232b02edcda52abfea` remain accepted. This administrative closeout does not attest the current staging schema. No new 2.71.5.x task was created.
 
-## Superseded publication from the interrupted turn
+## Exact execution boundary
 
-Report-only commit 28d458088ed1aefe04d22556e89b43618e30061c was already pushed by the previously started helper while the earlier turn was being interrupted. Its pre-revision isolation-contract conclusion is superseded by this final revision-1 report. It was not republished after the correction, and reporting history was not rewritten or force-pushed. The corrected specification was fetched and read before further implementation or any SSH. This is the one final execution report for the corrected specification.
+Specification: `codex-tasks` commit `20cd373dd1b1ad064c409ec15a1f8f4ba17ca667`.
+Feature base: `9945a782e73c412cd9424d232b02edcda52abfea`.
+Feature: `feature/task-2.71.6-vendor-configuration-parity`.
+Expected and observed staging server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`.
+Expected origin/staging: `f6093c11d71ddc175ebf83fc69453c20aaca5239`.
 
-## Source state and exact changes
+Exactly two foreground SSH connections were used. The first stopped at the runtime-lock regular-file predicate after acquiring the cron lock. It did not distinguish absence from an unsafe file. The local controller was corrected to use `O_CREAT|O_NOFOLLOW`, fstat/inode checks and nonblocking flock; absent/unsafe/busy cases were tested locally. Existing lock files were never removed.
 
-- Feature: feature/task-2.71.5-production-data-readiness.
-- Feature HEAD before: 1cc54f8f4786923a132391c15ce60f433ca6f46e.
-- Feature HEAD after / verified remote HEAD: 9945a782e73c412cd9424d232b02edcda52abfea.
-- Commit: data: classify isolated MU extras and attest SHORTINIT boundary.
-- Source working tree clean: YES before push/report publication; exact commit tested in a fresh clean checkout.
-- origin/staging before/after: f6093c11d71ddc175ebf83fc69453c20aaca5239.
-- Expected and observed deployed marker/server HEAD: 8bba193a0c81813dc9d4c022f0fbe2b05f9640da.
-- No vendor/core/MU/protection inventory or deployed file was modified. The extra MU entries were not added to any permanent protection allowlist.
+The second acquired cron then runtime locks, confirmed realpath/marker/server HEAD/clean tree and pinned protection hashes, and collected 40 installed component records. It transferred one scanned private source for offline token/literal analysis. `hostinger-auto-updates.php` was already in the pinned protection allowlist; the additional preview PHP file and nested `tests` directory were separately identified. The complete component inventory was identical before and after local analysis.
 
-Changed files:
-- tools/data-readiness/mu-classifier.py
-- tools/data-readiness/mu-token-scan.php
-- tools/data-readiness/run-isolation-offline.sh
-- tools/data-readiness/run-schema-offline.sh
-- tools/data-readiness/schema-cli.php
-- tools/data-readiness/schema-isolation.php
-- tools/data-readiness/schema-package.py
-- tools/data-readiness/schema-transaction.py
-- tools/data-readiness/test-mu-isolation.py
-- tools/data-readiness/test-schema-isolation.php
+The second then stopped in `final-verification.py` at `not wp or not regular(wp)`. `wp_cli_present=true` and the absence of `wp_cli_sha256` bind the failed condition to the regular non-symlink entrypoint check. The exact underlying file type/target was not recorded; it must not be invented. There was no diagnostic or schema bootstrap (`diagnostic_count=0`, `attestor_count=0`). The controller incorrectly coupled this diagnostic gate to the independent schema process. This local implementation defect prevented remaining runtime evidence collection; it is not evidence of a WordPress failure.
 
-## Implementation
+No third connection or retry was opened. The committed controller separates the two processes and records the predicate, with local regression coverage. This correction was **not rerun on staging**. The executed wrapper hash and collected evidence are preserved independently; committed code must not be represented as the remotely executed version.
 
-The classifier requires a regular non-symlink top-level PHP file, rejects group/world write bits, requires owner/group/mode equivalence with the known mail-safety MU file, and bounds size to 1..131072 bytes. Safe size buckets are LE_4K, LE_32K, LE_128K. File descriptor metadata is compared before/after reading/token parsing, and successful extra classification is compared again at the end of the transaction. Non-PHP entries/directories/symlinks/permission drift/oversize/token/header/secret/entropy/production-location failures stop the attestor.
+## MU findings and unresolved write
 
-A fixed PHP token_get_all parser receives source bytes on stdin. The scanned source is never required, included or evaluated. Only literal sanitized header IDs/versions and function/hook identifiers can leave successful classification. Static inline-secret, protected-location, entropy and encoded-literal checks emit reason codes only. Raw bytes remain in private process memory/pipe and are discarded when those processes finish; no raw source copy is written to staging, the repository, reports or local logs.
+- `mu__hostinger-preview-domain_php`, version 1.4.0, raw SHA-256 `ccedfe9be0bce8e941274a519bfea4ca686a7cc0a1f0cedccdbb39384d8764f4`: regular, untracked, <=32 KiB, permissions equivalent to pinned mail protection, not group/world writable. Server pretransfer and offline decoded secret/production-location/entropy checks passed. One encoded token was classified as `DECODED_ESCAPE_LITERAL` / `CONTROL_CHARACTER_PATTERN`. Query/content/URL/meta filter identifiers are in `mu-analysis.json`; no literal or source is published. Decision: `REMEDIATE_BEFORE_LAUNCH`; hosting operator must review and disable unnecessary preview rewriting through a separately approved change. Static identification is not proof that callbacks are currently active.
+- `mu__hostinger-auto-updates_php`, version 1.0.10, raw SHA-256 `675bbe629bf844ca4d27e3793406a12cf95802c1f36e150fd87dff5cf83b9b8b`: pinned protection hash matched pre/post. Host-managed inventory provenance is recorded, but current callback activation/update blocking was not attested. Hosting operator must verify that lifecycle before launch; no update was run.
+- `mu__tests`: nested non-top-level payload, one file covered by its tree fingerprint. It is not an automatically loaded top-level MU entrypoint. Site operator must review/remove this deployed test payload in a separately approved deployment. No removal occurred here.
+- Earlier blocked MU write remains `UNRESOLVED_WRITE`. No operation/table/callsite is guessed from the preview plugin's identifiers. No diagnostic query was attempted or allowed to execute.
 
-Known MU protection membership and exact hashes remain mandatory. Additional MU entries may only become UNKNOWN_MU_HANDOFF_2_71_6 after every classifier/isolation gate passes. Candidate/deployed vendor byte differences remain independent of physical schema readiness.
+Private raw source was deleted locally after analysis, before the final decision was sent. The original raw source and decoded literals are not committed or included in reports.
 
-The accepted SHORTINIT/deferred-wpdb bootstrap is preserved. An additional pure inclusion gate verifies every loaded core file against the accepted exact manifest and hashes, allows only the explicit task files and exact configuration entry, requires SHORTINIT=true, and checks that muplugins_loaded/plugins_loaded/setup_theme/after_setup_theme/init/wp_loaded did not run. Included MU/plugins/themes/drop-ins or any unallowlisted core file fail ATTESTOR_ISOLATION_BREACH. The schema query allowlist and no-write connection logic were not weakened.
+## Parity and compatibility limits
 
-## Relevant offline and fresh-checkout validation
+`candidate.json`, `staging-evidence.json`, `decisions.json` and `component-matrix.md` enumerate candidate/deployed versions, deterministic normalized-source tree hashes, owner, header license evidence, source/support channel, compatibility requirements, action and rollback policy. Tree hashes normalize CRLF to LF; they are not raw package-byte verification. Safety-file SHA-256 values remain separate, raw pinned hashes.
 
-All tests ran in existing Docker image raspitajse-data-readiness-2715 with --network none and the loopback-only assertion. No full fixture/product regression suite was repeated. The relevant isolated MariaDB schema test was repeated specifically to verify the new included-file gate in a real SHORTINIT process.
+The deployed core source reports WordPress 7.1.5, DB code version 61833, 3,337 files. This is source evidence, not a database version query. PHP 8.2.36 and mysqli/OpenSSL/cURL/mbstring capabilities were observed without WordPress. Installed vendor differences include WooCommerce 9.5.4 → 11.1.0, Elementor 3.25.11 → 4.2.4 and LiteSpeed Cache 7.8.1 → 7.9.1. No vendor package was fetched or replaced. Action Scheduler source is covered by the WooCommerce tree; historical per-model deployed hashes were not newly attested.
 
-- PASS: PHP lint, controller/parser simulations, Bash syntax, generated wrapper LF byte check, ordinary git diff --check and commit diff check.
-- PASS: zero extras, one safe extra and multiple safe extras; literal header/version/function/hook output.
-- PASS: symlink, directory, non-PHP, writable mode, owner/permission mismatch, oversized source, secret/API-key/protected-location/high-entropy literal and comment, invalid header, invalid syntax and changed-file-during-scan rejection.
-- PASS: temporary test cleanup, nonblocking lock tests, injected orchestration/cleanup/unlock failure branches.
-- PASS: allowlisted wp-settings.php accepted with exact hash and SHORTINIT; disabled SHORTINIT, post-boundary hook phase, altered core and simulated MU/plugin/theme/drop-in/unallowlisted core inclusion rejected.
-- PASS: parser/sanitizer/hash/single-evidence and controller acceptance tests, including isolation-breach handling.
-- PASS: existing 17 schema contracts and read-only gate checks in the relevant schema suite; actual isolated MariaDB and zero component inclusion under the new gate.
-- PASS: relevant suite repeated from exact commit 9945a782e73c412cd9424d232b02edcda52abfea in a fresh clean Linux checkout; clean before/after.
-- PASS: remote single structured-evidence hash verified offline after SSH.
+Headers do not prove license entitlement, support subscriptions, PHP/WP runtime compatibility, or active status. Those remain explicit operator-owned launch gates. There is no automatic approval merely because a component is present or a version string matches.
 
-The MariaDB MAC-address warning is expected in the network-isolated local container and did not fail tests. Earlier accepted fixture/lifecycle evidence remains from 2.71.5.1 dd62191935fdfa3a11644832360110d60267ccb4 and 2.71.5.4 e3178ccfd4d36ad20c3e8bef8430220b8f3c20ae. Read/retained runtime references: 2.71.5.3 350efb87a0b6dc2e2d6782aebb8c180bfcf7d2d3, 2.71.5.5 e5af546f14bc45d9ed57329dad0d92e9daf7505d, 2.71.4.1 6abc8138afc9075989390c5450c199927e18bddc.
+The configuration manifest retains all required fields as unobserved instead of fabricating values. Static `.htaccess` routing/header booleans and filesystem capabilities are in the evidence; no HTTP request was made. DB engine/charset/collation/SQL-mode, active/network plugins, active theme, HPOS authority, WPForms configured edition, normal runtime cache/cron/mail/HTTP/logging/secret wiring were not collected. Future probe-forced flags must be distinguished from normal runtime configuration.
 
-## Individual remote results
+All 17 current staging schema models are `NOT_OBSERVED` in `schema-status.md`. Prior local fixture/schema success does not fill this gap. The closed-world drift detector returns nonzero for the actual package: unknown activation/configuration, unresolved write, schema gap and absent terminal whole-component postcheck. This expected rejection is an acceptance failure, not a test-suite failure.
 
-| Predicate/status | Result |
+## Safety and cleanup
+
+Both transactions confirmed lock release and task-private cleanup. Second release order: runtime then cron. Marker SHA-256 before/after: `9d9dc4b2dbb8673ab0b82e933bf8d3aaf21eb117fcd68540867cae67d53c09cd`. Server HEAD, clean-tree predicate and ten pinned protection hashes were unchanged at terminal cleanup. Whole-component equality was checked after local analysis; the executed controller did not reach its terminal component scan. No stronger terminal component claim is made.
+
+SQL/HTTP/mail/scheduler/payment runtime counters are **NOT_EXECUTED**, not measured zero attestation values. No WordPress process, diagnostic or schema query was started. Only software inventory, PHP capability/lint/scanner operations and task-private/lock housekeeping occurred. SSH exited 0; nonempty SSH stderr was detected but not retained or printed.
+
+Deploy: NO. Snapshot/restore: NO. Staging application/configuration/business mutation: NO. Production access: 0. **Production touched: NO**.
+
+## Required closure work
+
+Only a separately authorized bounded execution can close the remaining gates: verify the canonical WP-CLI entrypoint without weakening its guard; collect the independent isolated schema/configuration evidence; classify the prior write; bind actual activation and complete postchecks; review vendor/license/compatibility and environment differences; rerun drift detection. No such new execution or deployment is performed by this report. No 2.71.7 task is started.
+
+## Publication and tested HEAD
+
+Feature remote HEAD: `b46be81c240dba7afa4987965df567dd8084149d`. Remote verified; primary working tree clean. Previous feature remains `9945a782e73c412cd9424d232b02edcda52abfea`; origin/staging remains `f6093c11d71ddc175ebf83fc69453c20aaca5239`.
+
+The helper result is PARTIAL because its supported enum has no BLOCKED value. The task outcome is BLOCKED: UNKNOWN_COMPONENT_REMAINS, not CLASSIFIED_REMEDIATION_REQUIRED and not PASS. Host entrypoint predicate and controller coupling are described above. No additional SSH connection is authorized or attempted.
+
+Report helper used a task-private local copy with repository path and dotted task-ID parsing adapted for Git Bash; tracked helper unchanged. Its local staging header is unavailable by design; the collected pre/post evidence in this body is authoritative. No helper WordPress call ran.
+
+## Validation
+
+- PASS: ordinary git diff --check, staged diff --check, exact commit git show --check.
+- PASS: nine drift/parser/literal/sanitizer tests, including match/approved difference/version drift/unknown MU and drop-in/missing protection/configuration/activation/schema/TOCTOU/secret/duplicate/malformed cases.
+- PASS: absent, unsafe and busy lock branches; preflight, marker, clean-tree, process and inventory failures; reverse release and private cleanup.
+- PASS: actual foreground bash heredoc/FD3 handshake without SSH.
+- PASS: diagnostic write blocked before execution; normalized class evidence excludes values.
+- PASS: final diagnostic/schema independence, refused entrypoint, hash/output/isolation/SQL/transport failure gates.
+- PASS: archived evidence SHA-256 integrity; incomplete real evidence rejected.
+- PASS: PHP lint for all added PHP, bash syntax for runner and packaged combined wrapper.
+- PASS: isolated real MariaDB schema/configuration collector with SHORTINIT, 17-model schema tests, no loaded components, read-only gate and cleanup.
+- PASS: fresh clone of exact feature HEAD in Docker --network none; deterministic review regeneration leaves docs unchanged; full relevant offline suite repeats successfully.
+- ACCEPTED, NOT REPEATED: previous complete 2.71.5 fixture regression suite; application/data-readiness source is unchanged.
+- EXPECTED NONZERO: drift detector on real staging evidence (unresolved activation/configuration/write/schema and terminal component evidence). This prevents PASS.
+- Warning: disposable MariaDB emitted a MAC-address discovery warning under network isolation; tests and cleanup passed.
+
+Docker image: raspitajse-data-readiness-2715; ID sha256:c07fba030730d8cd085683d74a2b69afe551bb12ad8b652a5b7ab40a90b1d532. Network: none. No staging runtime used for local tests.
+
+# Component review — task 2.71.6
+
+Installed-source evidence only. Activation, runtime compatibility and commercial entitlement are not inferred from files or header declarations.
+
+| ID | Candidate version | Deployed version | Source parity | License evidence | Owner | Activation |
+| --- | --- | --- | --- | --- | --- | --- |
+| dropin__object-cache_php | ABSENT | NOT_DECLARED | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__elementor-safe-mode_php | 1.0.0 | 1.0.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__hostinger-auto-updates_php | ABSENT | 1.0.10 | DIFFERENCE_REQUIRES_REVIEW | GPL-2.0-or-later:HEADER_DECLARATION | HOSTING_OPERATOR | UNKNOWN |
+| mu__hostinger-preview-domain_php | ABSENT | 1.4.0 | DIFFERENCE_REQUIRES_REVIEW | GPL-2.0-or-later:HEADER_DECLARATION | HOSTING_OPERATOR | UNKNOWN |
+| mu__raspitajse-candidate-desired-positions_php | 1.0.0 | 1.0.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__raspitajse-staging-action-scheduler-drop-guard_php | 1.0.0 | 1.0.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__raspitajse-staging-cron-recovery-guard_php | 1.0.0 | 1.0.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__raspitajse-staging-mail-safety_php | 1.0.1 | 1.0.1 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| mu__tests | NOT_DECLARED | NOT_DECLARED | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__all-in-one-seo-pack | 4.8.6.1 | 5.0.1.1 | DIFFERENCE_REQUIRES_REVIEW | GPL-3.0+:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__apus-framework | 2.5 | 2.5 | MATCH | GPL3+:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__cmb2 | 2.11.0 | 2.12.0 | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__contact-form-7 | 6.0.2 | 6.1.7 | DIFFERENCE_REQUIRES_REVIEW | GPL_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__duplicate-post | 4.5 | 4.7 | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__easy-svg | 4.1 | 4.1 | MATCH | GPL3:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__elementor | 3.25.11 | 4.2.4 | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__fr-multi-bank-transfer-payment-gateways-for-woocommerce | 1.1.4 | 1.1.4 | MATCH | GPL-2.0+:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__hostinger | 3.0.66 | 3.0.77 | DIFFERENCE_REQUIRES_REVIEW | GPL_v3:HEADER_DECLARATION | HOSTING_OPERATOR | UNKNOWN |
+| plugin__litespeed-cache | 7.8.1 | 7.9.1 | DIFFERENCE_REQUIRES_REVIEW | GPLv3:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__mailchimp-for-wp | 4.9.20 | 4.14.1 | DIFFERENCE_REQUIRES_REVIEW | GPL-3.0-or-later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__one-click-demo-import | 3.4.1 | 3.4.1 | MATCH | GPL3:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__raspitajse-commerce | 0.4.0 | 0.4.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__raspitajse-communications | 0.10.0 | 0.10.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__revslider | 6.7.41 | 6.7.41 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__woocommerce | 9.5.4 | 11.1.0 | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__woocommerce-gateway-stripe | 9.8.1 | 11.0.0 | DIFFERENCE_REQUIRES_REVIEW | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__woocommerce-pdf-invoices-packing-slips | 5.6.0 | 5.16.1 | DIFFERENCE_REQUIRES_REVIEW | GPLv2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-bulk-delete | 1.3.9 | 1.4.4 | DIFFERENCE_REQUIRES_REVIEW | GPL-2.0+:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-crontrol | 1.19.2 | 1.21.2 | DIFFERENCE_REQUIRES_REVIEW | GPL_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-import-export-lite | 3.9.30 | 3.9.35 | DIFFERENCE_REQUIRES_REVIEW | GPL-2.0-or-later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-job-board-pro | 1.2.86 | 1.2.86 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-job-board-pro-wc-paid-listings | 1.0.19 | 1.0.19 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__wp-private-message | 1.0.7 | 1.0.7 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| plugin__wpforms-lite | 2.0.2 | 2.0.2 | MATCH | GPL_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| theme__superio | 1.3.37 | 1.3.37 | MATCH | GNU_General_Public_License_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| theme__superio-child | 1.0.0 | 1.0.0 | MATCH | NOT_DECLARED:VERIFY_ENTITLEMENT_BEFORE_LAUNCH | SITE_OPERATOR | UNKNOWN |
+| theme__twentytwentyfive | ABSENT | 1.5 | DIFFERENCE_REQUIRES_REVIEW | GNU_General_Public_License_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| theme__twentytwentythree | 1.6 | 1.6 | MATCH | GNU_General_Public_License_v2_or_later:HEADER_DECLARATION | SITE_OPERATOR | UNKNOWN |
+| wordpress_core | 7.1.5 | 7.1.5 | MATCH | GPL_2_or_later:CORE_LICENSE_FILE | SITE_OPERATOR | UNKNOWN |
+
+Full SHA-256 fingerprints, header requirements, support channel, owner/action and rollback fields: `decisions.json`.
+A version/header match is not a runtime compatibility test. GPL declarations do not establish premium update entitlement.
+Action Scheduler is bundled inside WooCommerce; the WooCommerce tree fingerprint covers it. Historical per-model hashes remain in `docs/data/deployed-source-8bba.json` and are not claimed as freshly re-attested.
+The installed PHP runtime is 8.2.36 with mysqli/OpenSSL/cURL/mbstring present. WP-CLI is on PATH, but its entrypoint failed the regular non-symlink requirement. Web routing evidence is static `.htaccess` hash/capability flags, not an HTTP test.
+
+# Current staging schema evidence
+
+No schema process started in this task. Prior offline tests remain accepted; they do not attest staging.
+
+| Model | Status |
 | --- | --- |
-| staging_realpath_match | True |
-| marker_regular | True |
-| marker_match | True |
-| server_head_match | True |
-| server_tree_clean | True |
-| concurrent_process_absent | True |
-| mu_known_inventory_match | True |
-| mu_inventory_match | False |
-| mu_extra_count | 2 |
-| unknown_component_absent | False |
-| dropin_inventory_match | True |
-| unknown_dropin_absent | True |
-| protection_fingerprint_match | True |
-| known_deployed_source_revalidated | True |
-| core_fingerprint_match | True |
-| attestor_isolation_match | NOT_EVALUATED |
-| mu_inventory_unchanged | NOT_EVALUATED |
-| attestor_started | False |
-| attestor_count | 0 |
-| locks_acquired | True |
-| task_private_removed | True |
-| locks_released | True |
+| action_scheduler | NOT_OBSERVED |
+| applications | NOT_OBSERVED |
+| attachments | NOT_OBSERVED |
+| candidate_profiles | NOT_OBSERVED |
+| desired_positions | NOT_OBSERVED |
+| employer_profiles | NOT_OBSERVED |
+| jobs | NOT_OBSERVED |
+| messages | NOT_OBSERVED |
+| notifications_scheduler | NOT_OBSERVED |
+| options | NOT_OBSERVED |
+| packages_entitlements | NOT_OBSERVED |
+| posts_meta | NOT_OBSERVED |
+| terms | NOT_OBSERVED |
+| users_meta | NOT_OBSERVED |
+| woocommerce_operational | NOT_OBSERVED |
+| woocommerce_orders | NOT_OBSERVED |
+| wpforms_contact_spam | NOT_OBSERVED |
 
-mu_inventory_match=false means there are extras; it did not stop this revised controller. mu_known_inventory_match=true and exact protection hashes passed. The actual blocker was UNKNOWN_MU_ENCODED_LITERAL in static classification. The earlier generic MU mismatch was therefore resolved as a diagnostic/decision boundary.
+## Configuration evidence obligations
 
-## Extra-MU evidence and limitations
+- active_plugins: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- cron_disabled: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_charset: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_collation: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_core_version: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_engine_version: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_runtime_version: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- db_sql_mode: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- debug: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- debug_log: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- display_errors: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- environment: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- external_cache_loaded: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- home_environment_hash: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- hpos_authority: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- http_blocked: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- log_errors: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- mail_wiring_verified: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- monitoring_verified: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- network_plugins: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- owned_runner_wiring_verified: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- php_version: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- secret_db_wiring: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- site_environment_hash: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- stylesheet: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- template: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- updates_disabled: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- uploads_writable: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- web_https_verified: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- wp_version: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
+- wpforms_edition: NOT_OBSERVED; owner SITE_OPERATOR; verify isolated read-only configuration collector before launch; no rollback needed because unchanged.
 
-Extra count: 2. Static classification: BLOCKED, encoded-literal predicate. No successfully completed classification record was returned. The failed classifier does not emit source/header/literal details; consequently this evidence does not identify the failing component basename/SHA/header or a completed classification for either extra. Do not infer names, versions, purpose, activation, secret presence or malware status. No UNKNOWN_MU_HANDOFF_2_71_6 acceptance is awarded yet.
+## Exact changed files
 
-The additional-file set was read but a full post-classification inventory fingerprint was not established, because classification stopped before recording its successful baseline. mu_inventory_unchanged remains NOT_EVALUATED. Known protection/core/deployed source pre/post fingerprints were separately checked and matched. This distinction is retained rather than claiming all MU invariants passed.
+- docs/parity/README.md
+- docs/parity/candidate.json
+- docs/parity/component-matrix.md
+- docs/parity/decisions.json
+- docs/parity/drift-result.json
+- docs/parity/drift-result.md
+- docs/parity/execution-identities.json
+- docs/parity/execution.md
+- docs/parity/first-transaction.json
+- docs/parity/mu-analysis.json
+- docs/parity/schema-status.md
+- docs/parity/staging-evidence.json
+- tools/parity/.gitignore
+- tools/parity/analyze-private.py
+- tools/parity/build-review.py
+- tools/parity/collect-configuration.php
+- tools/parity/diagnostic-guard.php
+- tools/parity/diagnostic-launcher.php
+- tools/parity/drift.py
+- tools/parity/final-verification.py
+- tools/parity/inventory.py
+- tools/parity/package.py
+- tools/parity/run-offline.sh
+- tools/parity/source-scan.php
+- tools/parity/test-collector.py
+- tools/parity/test-configuration.php
+- tools/parity/test-diagnostic.php
+- tools/parity/test-evidence.py
+- tools/parity/test-final.py
+- tools/parity/test-handshake.py
+- tools/parity/test-transaction.py
+- tools/parity/test.py
+- tools/parity/transaction.py
 
-## One transaction, counters and cleanup
+## Immutable evidence links
 
-- SSH count: 1, foreground authorized alias, bash --noprofile --norc -s; LF stdin bytes.
-- Cron-runner then runtime lock acquired once each nonblocking; no waiting, retries, kills or deletion.
-- Release order: runtime then cron-runner. locks_released=true.
-- Classifier uses PHP token parsing only, not WordPress or the unknown source as executable code.
-- WordPress/schema attestor started=false; count=0; schema evidence count=0.
-- One sanitized controller record, hash verified. Outer SSH exit 0 indicates reporting/cleanup completion, not task PASS.
-- Marker bytes unchanged=true; exact expected marker verified.
-- Server HEAD and clean tree unchanged=true; exact expected HEAD verified.
-- Known protection/core/deployed source files unchanged=true. Before/after combined fingerprint: 2e96a338ebab4d7a13861344242994a25c9438cae85e799e5cd605beb0793ca8.
-- No remote task-private directory was created: classification failed before prepare. task_private_removed=true; no raw scan files exist to clean up.
-- Task-issued staging SQL read/mutating/unknown: 0/0/0; no DB bootstrap/connection occurred. These are task operation counts, not a WordPress SQL trace.
-- Task HTTP/mail/scheduler/payment: 0/0/0/0; scanned PHP was never executed.
-- DB read-only fingerprint and namespace buckets: NOT_REACHED, no database state-equivalence claim.
-- No new active-MU runtime attestation is claimed; prior active protections remain historical, though their known files and exact deployed marker now matched.
-- Only the documented outer shell warning shape was observed; stderr SHA-256 0297fb3ca5d5bc9209e71b4b2ecea96624a9fa0921b8d1fd5a39e15ab5efe221. No raw stderr/configuration/PII was displayed.
+- [Execution evidence](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b46be81c240dba7afa4987965df567dd8084149d/docs/parity/staging-evidence.json)
+- [Component decisions and SHA-256 fingerprints](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b46be81c240dba7afa4987965df567dd8084149d/docs/parity/decisions.json)
+- [MU classifications](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b46be81c240dba7afa4987965df567dd8084149d/docs/parity/mu-analysis.json)
+- [Drift rejection details](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b46be81c240dba7afa4987965df567dd8084149d/docs/parity/drift-result.json)
+- [Executed wrapper hashes](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b46be81c240dba7afa4987965df567dd8084149d/docs/parity/execution-identities.json)
 
-## All 17 model results
+Deploy: NO
+Production access: 0
+Production touched: NO
 
-Candidate source evidence remains accepted/unchanged locally. Current deployed source hashes were successfully revalidated against the deployed manifest in this transaction, including the known vendor mismatches. Physical schema was not reached. Lifecycle/retention/anonymization/cleanup remains ACCEPTED_LOCAL_2_71_5_1. No model is marked NOT_APPLICABLE due to the blocker.
-
-| Model | Candidate source | Current deployed source | Physical table/column/index/relation observation | Data readiness | Parity disposition |
-| --- | --- | --- | --- | --- | --- |
-| action_scheduler | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6 |
-| applications | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| attachments | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| candidate_profiles | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| desired_positions | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| employer_profiles | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| jobs | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| messages | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| notifications_scheduler | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| options | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| packages_entitlements | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| posts_meta | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| terms | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| users_meta | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-| woocommerce_operational | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6 |
-| woocommerce_orders | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | DIFFERENT_HANDOFF_2_71_6 |
-| wpforms_contact_spam | ACCEPTED_LOCAL | HASH_REVALIDATED | NOT_REACHED | UNVERIFIED_DATA_READINESS | MATCH |
-
-Action Scheduler, WooCommerce operational/orders and WooCommerce registrations remain DIFFERENT_HANDOFF_2_71_6, not vendor parity PASS. HPOS authority/WPForms edition remain PARITY_HANDOFF_2_71_6. Prior blocked MU write remains UNRESOLVED_WRITE_ATTEMPT; it was not retried or emulated. Extra-MU static classification remains blocked, separate from these known handoffs. No unknown MU was added to the accepted protection allowlist.
-
-## Sanitized transaction evidence
-
-```json
-{"attestor_count":0,"attestor_isolation_match":"NOT_EVALUATED","attestor_started":false,"blocked_mu_write_classification":"UNRESOLVED_WRITE_ATTEMPT","concurrent_process_absent":true,"core_fingerprint_match":true,"deploy":0,"dropin_inventory_match":true,"evidence_sha256":"8d2545716ebef508aaf9d446e1ed49b0fa9b1f9877f8cc759175c8d9ecf6b630","file_fingerprint_after":"2e96a338ebab4d7a13861344242994a25c9438cae85e799e5cd605beb0793ca8","file_fingerprint_before":"2e96a338ebab4d7a13861344242994a25c9438cae85e799e5cd605beb0793ca8","file_sha256":{"wp_admin__includes__schema_php":"a446ddd76ce401fc8173bfee4e79a98f8c3567ed3ba7560c2f167ca85e6976b0","wp_content__mu_plugins__elementor_safe_mode_php":"cd9d7895d440e7105c476080d0c671ba52016f35bc5ec953dd8781f03029eaa9","wp_content__mu_plugins__hostinger_auto_updates_php":"675bbe629bf844ca4d27e3793406a12cf95802c1f36e150fd87dff5cf83b9b8b","wp_content__mu_plugins__raspitajse_candidate_desired_positions_php":"65a225ce0fee2b5e72f1e35fb339fba847f9b022059445591db939b8c5f8b493","wp_content__mu_plugins__raspitajse_staging_action_scheduler_drop_guard_php":"d2aa95755a299df70fc7d3c95af50bb252551be83c8ec440a7b70b49292e23a7","wp_content__mu_plugins__raspitajse_staging_cron_recovery_guard_php":"521b79ebb60ef4dc2b5f33a41e6b3c654fd80d5aa91c787536ffd51b8d7fa6ec","wp_content__mu_plugins__raspitajse_staging_mail_safety_php":"cf1acae6dbbeb69adb5d3bb3a06bb14d7f45631d543d8d1df49f36088290d5c0","wp_content__object_cache_php":"0888d468ece84dda092719550658a2e870f440def2e57fbbedd681cb06abe9f1","wp_content__plugins__litespeed_cache__src__object_cache_cls_php":"7a4afa6233aa84514b9354afe6a1057585f8a89e0b0c626834908917aa7c0376","wp_content__plugins__litespeed_cache__src__object_cache_wp_cls_php":"e30e1fceaee05f06ba085fe65a1c32c6324448c621a3bbe892434bfbfc7b25bd","wp_content__plugins__litespeed_cache__src__object_lib_php":"5073b49631e0c7e00b0bb614b3e20f4245ed7c9c805bfcd81ebf5f2fd755331f","wp_content__plugins__raspitajse_communications__includes__class_candidate_application_tracking_php":"582e4ceeede2b9df2b0928968f10c11578db661ed35a76def10f2862d0ff1d0b","wp_content__plugins__raspitajse_communications__includes__class_candidate_job_alert_delivery_php":"959b1db181aee85f0cc9d82a40aa5784e30fe6d8c0cd026bf71b0c108f82b6e1","wp_content__plugins__woocommerce__includes__class_wc_install_php":"241825bfa7440d1c0d051043e3ac4e7b4521746ddb2960c1a9b3829e3473517d","wp_content__plugins__woocommerce__includes__class_wc_post_types_php":"0af7f4588433edf92436d9c9186fa23186a2b56edea85ac52d3c5629e464e81d","wp_content__plugins__woocommerce__packages__action_scheduler__classes__schema__ActionScheduler_LoggerSchema_php":"12311d4a842b3ecb7602fcae7ea957d03b83a1f9f1f8a1746bc7dab453f26890","wp_content__plugins__woocommerce__packages__action_scheduler__classes__schema__ActionScheduler_StoreSchema_php":"c917c87ed0680f2a7881c56e7a60f8bd087dcd04497a597f388150735faf0c05","wp_content__plugins__woocommerce__src__Internal__DataStores__Orders__OrdersTableDataStore_php":"197bf9ac40b0bca4332c4b85918d0bb9535e9a8b5012add1cd429ff0d3e5ab30","wp_content__plugins__wp_job_board_pro__includes__class_candidate_php":"b1ac0fbf03729beadcb868a13e3199f0169ecbdc3de9e1fad5d7d9fb0592dec7","wp_content__plugins__wp_job_board_pro__includes__class_user_php":"263feea09eae1e3515673c44a721e04302994fd4d6fab3c061bf4f71d312e614","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_candidate_alert_php":"66923d8394c7cbbf484f354e0316639b5228758418036fbac1c7a0d4477952d3","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_candidate_php":"ab5f19b9f3818b97a805f4c786fcdc3a95596820214b15de05d8c091068478ee","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_employer_php":"d80d3bc93992f52b56e8e41533f8d50713f07a318f383a54f1dbe360f7917efb","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_job_alert_php":"2dd4eb7f2eaf0279a8c81a115db63991f57e412b0483db1b2af57afbb831017a","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_job_applicant_php":"54e4e96a91e131a617f93ab44002cd5e6a3bf4c84bc66aea53945286897391d9","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_job_listing_php":"227ccebb57fbee32c0086a8d5e6168ade68d8a25ec02f7121804713c70d3d284","wp_content__plugins__wp_job_board_pro__includes__post_types__class_post_type_meeting_php":"37a0730cc0d90bf2f1de1348b8788427767d38848a29128fbeb4774c1eda76b5","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_candidate_category_php":"1e994dd61b3defca2789a5f76d9890938dbe5d40c8ad9399613e4691bfea15ef","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_candidate_location_php":"cea449a9ae3469cf2abf5b09ebe6eaff386507c3b59628468291eb73d1ece056","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_candidate_tag_php":"8f40ecec5195a12f58a535f122cb7e9b197535e11d4719b92d5300ff07a31487","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_employer_category_php":"ea320da59a7d0e40aa39d540e3c5dfdc80e9ac01ee9c3ccfcfcac2ce747284dd","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_employer_location_php":"56eeb54b0a2bfed6ea3af8eb694640fbc4b818fa4210556cd58898506ada97ba","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_job_category_php":"68df1436da162e724612c699f316701915ec620b8c3549ec64271188336d924c","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_job_location_php":"1cfe6881ce1b39001c13c9653536fce03190206c823dd2a39edea7ecd8b6b02f","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_job_tag_php":"55a3b46b62cbba8cd0070fe36a5637dc1cab444cd7b568a1db9ef17bdc23c88d","wp_content__plugins__wp_job_board_pro__includes__taxonomies__class_taxonomy_job_type_php":"f210a99bff5e0b2024596890359b534d56afd1c424752d2f546e959bae9df5da","wp_content__plugins__wp_job_board_pro_wc_paid_listings__inc__class_submit_form_php":"a224aacb4c23f7d136adeb6f52fbd2c5b364c5e6f82acb2c43babafc5aca4af6","wp_content__plugins__wp_job_board_pro_wc_paid_listings__inc__post_types__class_post_type_job_package_php":"ef4ca0b43e31096c84802e3479354e0101412aaef9ba7d2d63e880562affdfb0","wp_content__plugins__wp_private_message__includes__class_private_message_php":"6de727fa1fd48ab527d675fa1cb86d11fb6799ed15786ca9cb0250368b5ba821","wp_content__plugins__wp_private_message__includes__post_types__class_post_type_private_message_php":"7dc6752723b8d2da903b58c914df35053633c93d672f304a0b981bc5f6e2110e","wp_content__plugins__wpforms_lite__includes__class_form_php":"4f80b50a034fd060e25639b9565ebb7bf0bd8863148818f1a90f36b97a23771e","wp_content__plugins__wpforms_lite__src__Db__Analytics__DB_php":"856a62ca47cd454b9d5aeacc8bd71aecc0577aca2f9e54bd65eda31cfac86115","wp_content__plugins__wpforms_lite__src__Db__Payments__Payment_php":"33af6a45aed8edb3e92c8c4dbbd6aea8efc2c702c97c995f8c891806a2c864df","wp_content__plugins__wpforms_lite__src__Tasks__Actions__PurgeSpamTask_php":"ff24604631b18be529e7e155af97a0c68c256e2dab2141dfaf48c8fbc1b67ddf","wp_includes__cache_compat_php":"eebd7161af3ae4feabbcff8cf0206ada14a539635448050f066b1e6d7a2c345d","wp_includes__cache_php":"a219c2b57cc9990b560c6b497c877db443b7e29239645a6a79b2d76839c46e19","wp_includes__class_wp_error_php":"a9e971548bf6a1d93c821f980f530efba985c25d5d0b13d9b63e63b378a81a94","wp_includes__class_wp_exception_php":"dc952b0d42f31798c84d0bd37b68beff7e8e66c3d88ee94d5d5d206a342fa6ef","wp_includes__class_wp_fatal_error_handler_php":"0c88f945e4a32b6cd504b6ca09993f895d09c400b899bec8a8919a85b36c3a54","wp_includes__class_wp_filter_sentinel_php":"68c9c675d3805a343835728d98a0efedf0df9833cb904bebf909c7e0fda5c61c","wp_includes__class_wp_hook_php":"b839c0e5672246bca8db1ab781ec8835f7732f253c375a237cbf6ec536e8d12e","wp_includes__class_wp_list_util_php":"90171523d0b89315e0cba603b03dc177998de8f3e9895a956cbeed42955a085b","wp_includes__class_wp_matchesmapregex_php":"05b09e4e58db2508c90231ca678351b833f535692c7d07e681e99b299c9e0762","wp_includes__class_wp_meta_query_php":"42ee372e82fab3d963ab5e11799f56ab0f7c52e8f648863d516edc3550667770","wp_includes__class_wp_metadata_lazyloader_php":"c1df481157f06db91ab7f81fe68981db206beaa38721e6cab49a064110219467","wp_includes__class_wp_object_cache_php":"1857b774bd9cfbafbd50a1b1424f7df637d202cf3f2253cda9798d4ad56f3cf0","wp_includes__class_wp_paused_extensions_storage_php":"b01790a325583ce28622201429af2d90072f0868db21b80414340ea1c783ca53","wp_includes__class_wp_php":"1c161a1be1cd87ef14eb91d978e0a4737da15750f2b47c260d4b9358bc37de6e","wp_includes__class_wp_recovery_mode_cookie_service_php":"0290d5e6b418968e1bc03b2618593a1822e148a6e19e4b7accd35aefd58f6b59","wp_includes__class_wp_recovery_mode_email_service_php":"8f24fb883b46dc71aaf99b9e19f290f6d8d15fec6761a52d924085051031055f","wp_includes__class_wp_recovery_mode_key_service_php":"61d85a8e341a64a2e064edb3493ceaf2acaf0ef72d03a566c163433b4eb4729c","wp_includes__class_wp_recovery_mode_link_service_php":"999f257e2e696474340758028f7dd8adf58e28fd36e7e0f8c84e7ea63eb2e740","wp_includes__class_wp_recovery_mode_php":"cbb58ae15fd0cd848408313f2aab7eb05c94b0d1a983dcf6fe9f9e4bc76d4dbc","wp_includes__class_wp_token_map_php":"6ad92f304fb637aea0e895b10ba5076713be5622c06282a3217890ef2a872aab","wp_includes__class_wpdb_php":"e15403e90032dd0508811301505e491d4212de5152581a98f51b744a1a3903bd","wp_includes__compat_php":"6687dd4bf958e127a9d9df3fcc70545d8a0bea2d94410dc2a38b6ed2ee7df58b","wp_includes__compat_utf8_php":"7a922c1d15f8d1464c18d005d6e094126c4c82a85f672b1b9d8616db67f700ea","wp_includes__default_constants_php":"95c3a9ac07e13ced91017b059c3d38c1a3d827ba0293ff162da83e3d9bee4e72","wp_includes__default_filters_php":"55bbf47fb835a0f64f28423d475b51f7fa72479f319fca417b4f23990d44f897","wp_includes__error_protection_php":"d7fdd84586d1d579c9b311e4007929d190a5b4b3a5e3deac1beddfb1a54a1477","wp_includes__formatting_php":"80482d0662e1f6dc6eb1cfed8033a2055096ebca36b49a89b4c490eba9309d7e","wp_includes__functions_php":"cac8a17e293df99f0683a88debd3ba5e5cce274183a4e9fd3c9f18375747f41c","wp_includes__l10n__class_wp_translation_controller_php":"e8a2d90c35c23780ef1a7de8e2995d625b7b6d20d9543438056be52fd4abfbec","wp_includes__l10n__class_wp_translation_file_mo_php":"cead3a67453c73ff5064761ee7cb5b65cb2ee76a1bf389bdfcd15861af7c4ae6","wp_includes__l10n__class_wp_translation_file_php":"0a61f309cb1bb4327e796ee50ec624e502cad79222e36f5753e75c1007fe38c8","wp_includes__l10n__class_wp_translation_file_php_php":"3cd74773ad308df0f34654204e3cfebcc7b768ea3692e6751441fb9c1b8d5cc9","wp_includes__l10n__class_wp_translations_php":"c3b72085e2134154489e8f12446f7ca313394d3d86abb4b50db6626beda6e764","wp_includes__load_php":"4ba2945b862d4f48113df428768da6256fd229f8c77ee504041a54ecbb3560e0","wp_includes__meta_php":"b1b49d1d3ddbf10d0f17286f53c30ce9582c636a4679f9a0ef92ee5ebb020a3e","wp_includes__option_php":"fe3f0b7e115b2a50c31162ed6428abe4088c080b0f71b9678d84806168fe90d0","wp_includes__plugin_php":"d70b9e18d34ab3fe46e15548a5e8e089ea5920832f06a4d89a9d64b2f7938b0d","wp_includes__pomo__entry_php":"3d503be0ce77eb150f9e7452d2f098b517e9ff9773c310024956719b16d8e5fc","wp_includes__pomo__mo_php":"fbdc17701234e5012fbf7433426ce99f1ef115a2fc247bd80f57d3d51455bf49","wp_includes__pomo__plural_forms_php":"8123b38a4baefd1156f7003e2649c26202b461c103306ea6847dff7a30a1ed59","wp_includes__pomo__streams_php":"d37570582a1e05a79d1a979936ea4e124b359d3a25f8cbe08a6c7d3ebc04f67a","wp_includes__pomo__translations_php":"9aa073438aafe5a4ea0d4f60fea9bd40a1f153653cea3e7567135e25e5099b34","wp_includes__post_php":"34678856a4326b7e76ef120ba80a9e46c6903193e058b988555ec5c1f5cb8f26","wp_includes__utf8_php":"6115a3ffac15321e08fcb3ebe39ba0bd83121e0fecc226911f4a801fd896ec77","wp_includes__version_php":"b1e7dd803e3a7c0877c231ea56d7a3ec14dda20eb39c9c5b64fe3573a6220038","wp_settings_php":"2e3185ee44bcdd9d9c4bef8ce4891827711dec2b5d5d4c08c951738ccef51f8d"},"files_unchanged":true,"git_unchanged":true,"known_deployed_source_revalidated":true,"lock_order":["CRON","RUNTIME"],"locks_acquired":true,"locks_released":true,"marker_before":"8bba193a0c81813dc9d4c022f0fbe2b05f9640da","marker_match":true,"marker_regular":true,"marker_unchanged":true,"mu_extra_classification":[],"mu_extra_count":2,"mu_inventory_match":false,"mu_inventory_unchanged":"NOT_EVALUATED","mu_known_inventory_match":true,"post_core_fingerprint_match":true,"post_known_deployed_source_revalidated":true,"post_protection_fingerprint_match":true,"production_access":0,"protection_fingerprint_match":true,"reason":"UNKNOWN_MU_ENCODED_LITERAL","release_order":["RUNTIME","CRON"],"server_head_before":"8bba193a0c81813dc9d4c022f0fbe2b05f9640da","server_head_match":true,"server_tree_clean":true,"ssh_count":1,"staging_realpath_match":true,"task_private_removed":true,"unknown_component_absent":false,"unknown_dropin_absent":true}
-```
-
-Local artifact SHA-256:
-- revision-local.log: 43ec220868f2709d1d9973a254f95c321ce9e89adca9726d76398b18e9bef23e
-- revision-precommit.log: ae7fcf9f7b1b6d02ca94b23db00db8fc2240cb4aeda7af50f4b4e77f84e74ebe
-- revision-fresh.log: fa4185ddf3cb7b46937bb56142fa4841ed1955ed1699f22e8b6d473eed9f9122
-- revision-wrapper.sh: cf7dfdeaf0e45c65063fba25a041498616701e1924260dbbbcad20b92b64a798
-- revision-safe-evidence.log: a9f438f8165750e1775c3cac40c6a22bddba10cb47af7300b0c357cb2ea150f4
-
-## Publication, safety and stop
-
-This final revised report is published through tools/codex-report.sh using the task-private local adaptation for Windows repository mapping and dotted task-ID parsing. The tracked helper is unchanged. No additional SSH or WordPress bootstrap is used for reporting. The exact remote report commit, public availability, feature HEAD and source cleanliness are checked after publication.
-
-Deploy: NO.
-Runtime business mutation: 0.
-Production access: 0.
-Production touched: NO.
-
-No staging file/config/DB mutation, unknown-MU modification/deletion/activation, snapshot/restore, queue runner, fixture mutation, mail/payment or production access. No merge, baseline/main/staging rewrite or recovery push. No rollback required. Runtime activation of staging protections is not newly confirmed and remains a prerequisite for future staging deployment.
-
-STOP after final report publication and remote confirmation. 2.71.5 remains open; 2.71.6 is not executed or permitted by this BLOCKED outcome.
+STOP. No subsequent task, merge or deploy started.
