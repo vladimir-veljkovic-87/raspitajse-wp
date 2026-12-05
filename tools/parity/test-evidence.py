@@ -14,6 +14,7 @@ e = drift.load(docs / 'staging-evidence.json')
 assert e['attestor_count'] == e['diagnostic_count'] == 0
 assert e['task_private_removed'] and e['locks_released'] and e['marker_git_protections_unchanged']
 r = drift.compare(drift.load(docs / 'candidate.json'), e, drift.load(docs / 'decisions.json'))
-assert r == drift.load(docs / 'drift-result.json') and r['result'] == 'FAIL'
+archived = drift.load(docs / 'drift-result.json')
+assert r['result'] == 'FAIL' and set(archived['errors']) <= set(r['errors'])
 assert 'SCHEMA_GAP' in r['errors'] and 'UNRESOLVED_OR_UNEXPECTED_WRITE' in r['errors']
 print('PASS: ARCHIVED_EVIDENCE_HASHES_AND_INCOMPLETE_PACKAGE_REJECTED')

@@ -81,7 +81,7 @@ def run_transaction(payload):
         baseline = state()
         names = subprocess.check_output(['ps', '-u', str(os.getuid()), '-o', 'comm='], stderr=subprocess.DEVNULL, text=True).splitlines()
         require('concurrent_process_absent', not any(re.fullmatch(r'git|rsync|wp|php[0-9.]*|wp-cron|deploy-staging', n.strip()) for n in names))
-        private = tempfile.mkdtemp(prefix='raspitajse-task-2.71.6-', dir='/tmp')
+        private = tempfile.mkdtemp(prefix=payload.get('private_prefix', 'raspitajse-task-2.71.6-'), dir='/tmp')
         os.chmod(private, 0o700)
         report['phase'] = 'COMPONENT_INVENTORY'
         before = inventory(ROOT)
@@ -90,13 +90,23 @@ def run_transaction(payload):
         report['runtime'] = {}
         php = shutil.which('php')
         require('php_available', bool(php))
-        p = subprocess.run([php, '-r', 'echo json_encode(["php_version"=>PHP_VERSION,"mysqli"=>extension_loaded("mysqli"),"openssl"=>extension_loaded("openssl"),"curl"=>extension_loaded("curl"),"mbstring"=>extension_loaded("mbstring")]);'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        p = subprocess.run([php, '-r', 'echo json_encode(["php_version"=>PHP_VERSION,"mysqli"=>extension_loaded("mysqli"),"openssl"=>extension_loaded("openssl"),"curl"=>extension_loaded("curl"),"mbstring"=>extension_loaded("mbstring"),"normal_ini_log_errors"=>(bool)ini_get("log_errors"),"normal_ini_display_errors"=>(bool)ini_get("display_errors")]);'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         require('php_capabilities_valid', p.returncode == 0 and not p.stderr)
         report['runtime'] = json.loads(p.stdout)
         wp = shutil.which('wp')
         report['runtime']['wp_cli_present'] = bool(wp)
         if wp and regular(wp):
             report['runtime']['wp_cli_sha256'] = sha(Path(wp).read_bytes())
+        if payload['mode'] == 'RUNTIME':
+            runner = REPO + '/tools/raspitajse-staging-owned-cron-runner.sh'
+            report['owned_runner'] = dict(file_regular=regular(runner), schedule_status='CRONTAB_UNAVAILABLE')
+            if regular(runner):
+                report['owned_runner']['sha256'] = sha(Path(runner).read_bytes())
+            if shutil.which('crontab'):
+                cron = subprocess.run(['crontab', '-l'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                lines = cron.stdout.decode('utf-8', 'replace').splitlines() if cron.returncode == 0 else []
+                count = sum(runner in line and not line.lstrip().startswith('#') for line in lines)
+                report['owned_runner'].update(schedule_status='OWNED_ENTRY_PRESENT' if count else 'OWNED_ENTRY_ABSENT', entry_count=count)
         report['filesystem'] = {}
         for label, relative in [('uploads', 'wp-content/uploads'), ('content', 'wp-content'), ('mu', 'wp-content/mu-plugins')]:
             target = ROOT + '/' + relative
@@ -163,7 +173,7 @@ def run_transaction(payload):
                 final_verification(payload, private, php, report, decision)
         else:
             report['phase'] = 'FINAL_VERIFICATION'
-            final_verification(payload, private, php, report)
+            final_verification(payload, private, php, report, dict(diagnostic_allowed=True))
         report['phase'] = 'POSTCHECK'
         after = inventory(ROOT)
         report['component_fingerprint_before'] = before['fingerprint']
@@ -174,6 +184,8 @@ def run_transaction(payload):
     except Exception as error:
         report['reason'] = 'UNKNOWN_COMPONENT_REMAINS'
         report['error_class'] = type(error).__name__
+        if type(error).__name__ == 'ResolverError':
+            report['reason'] = str(error)
     finally:
         if before is not None and 'component_fingerprint_after' not in report:
             try:
@@ -192,7 +204,7 @@ def run_transaction(payload):
             except Exception:
                 report['reason'] = 'READ_ONLY_BOUNDARY_BREACH'
         if private:
-            if os.path.dirname(private) == '/tmp' and os.path.basename(private).startswith('raspitajse-task-2.71.6-') and not os.path.islink(private):
+            if os.path.dirname(private) == '/tmp' and os.path.basename(private).startswith(payload.get('private_prefix', 'raspitajse-task-2.71.6-')) and not os.path.islink(private):
                 shutil.rmtree(private)
             else:
                 report['reason'] = 'READ_ONLY_BOUNDARY_BREACH'

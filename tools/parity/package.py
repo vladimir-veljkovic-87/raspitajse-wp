@@ -9,11 +9,15 @@ tree = ast.parse((root / 'tools/data-readiness/schema-transaction.py').read_text
 protection = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'PROTECTION' for t in n.targets))
 payload = dict(mode=sys.argv[1], protections=protection, scanner=(root / 'tools/parity/source-scan.php').read_text())
 source = (root / 'tools/parity/inventory.py').read_text().split("if __name__ == '__main__':")[0] + '\n' + (root / 'tools/parity/transaction.py').read_text()
-if payload['mode'] == 'COMBINED':
+if payload['mode'] in ['COMBINED', 'RUNTIME']:
     files = {}
     for name in ['schema-cli.php', 'schema-contract.php', 'schema-attestor.php', 'schema-isolation.php']:
         data = (root / 'tools/data-readiness' / name).read_text()
         if name == 'schema-cli.php':
+            if payload['mode'] == 'RUNTIME':
+                begin = data.index("    foreach (['SHORTINIT' => true")
+                end = data.index("    foreach (['enable_loading_object_cache_dropin'", begin)
+                data = data[:begin] + "    define('SHORTINIT', true); define('WP_DISABLE_FATAL_ERROR_HANDLER', true);\n" + data[end:]
             insertion = (root / 'tools/parity/collect-configuration.php').read_text()[5:]
             assert data.count('    mysqli_close($db);') == 1
             data = data.replace('    mysqli_close($db);', insertion + '\n    mysqli_close($db);')
@@ -26,6 +30,13 @@ if payload['mode'] == 'COMBINED':
     files['deployed.json'] = base64.b64encode(json.dumps(deployed).encode()).decode()
     payload['files'] = files
     source += '\n' + (root / 'tools/parity/final-verification.py').read_text()
+    if payload['mode'] == 'RUNTIME':
+        payload['private_prefix'] = 'raspitajse-task-2.71.6.1-'
+        payload['accepted_inventory'] = json.loads((root / 'docs/parity/staging-evidence.json').read_text())['inventory']
+        source += '\n' + (root / 'tools/parity/resolver.py').read_text()
+        source += '\n' + (root / 'tools/parity/verify-components.py').read_text()
+        source += '\ndef inventory(root):\n    return verify_accepted_components(root, payload_runtime["accepted_inventory"])\n'
+        source += '\npayload_runtime = json.loads(base64.b64decode("' + base64.b64encode(json.dumps(payload).encode()).decode() + '"))\n'
 elif payload['mode'] != 'INVENTORY':
     raise ValueError('MODE_REJECTED')
 encoded = base64.b64encode(json.dumps(payload).encode()).decode()

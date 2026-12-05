@@ -13,6 +13,7 @@ parity_add('enable_loading_object_cache_dropin', static fn() => false);
 parity_add('enable_loading_advanced_cache_dropin', static fn() => false);
 parity_add('pre_option_cron', static fn() => []);
 parity_add('pre_option_elementor_safe_mode', static fn() => '0');
+parity_add('muplugins_loaded', static function () { throw new RuntimeException('DIAGNOSTIC_MU_BOUNDARY'); });
 foreach (['pre_http_request' => 'http', 'pre_wp_mail' => 'mail', 'phpmailer_init' => 'mail', 'pre_schedule_event' => 'scheduler', 'pre_reschedule_event' => 'scheduler', 'pre_clear_scheduled_hook' => 'scheduler', 'pre_unschedule_event' => 'scheduler', 'action_scheduler_before_execute' => 'scheduler', 'action_scheduler_run_queue' => 'scheduler', 'woocommerce_payment_complete' => 'payment'] as $hook => $kind) {
     parity_add($hook, static function () use ($kind) { $GLOBALS['parity_diag'][$kind]++; throw new RuntimeException('TRANSPORT_BLOCKED'); });
 }

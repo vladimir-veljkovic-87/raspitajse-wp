@@ -5,6 +5,9 @@ assert Path('/.dockerenv').exists() and os.environ.get('PARITY_DISPOSABLE_CHECKO
 root = Path(__file__).resolve().parents[2]
 cli = root / 'tools/data-readiness/schema-cli.php'
 data = cli.read_text()
+begin = data.index("    foreach (['SHORTINIT' => true")
+end = data.index("    foreach (['enable_loading_object_cache_dropin'", begin)
+data = data[:begin] + "    define('SHORTINIT', true); define('WP_DISABLE_FATAL_ERROR_HANDLER', true);\n" + data[end:]
 assert data.count('    mysqli_close($db);') == 1
 data = data.replace('    mysqli_close($db);', (root / 'tools/parity/collect-configuration.php').read_text()[5:] + '\n    mysqli_close($db);')
 cli.write_text(data)

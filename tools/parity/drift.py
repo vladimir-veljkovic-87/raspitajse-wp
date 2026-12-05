@@ -9,7 +9,8 @@ CONFIG_FIELDS = {'environment', 'wp_version', 'db_core_version', 'db_runtime_ver
                  'hpos_authority', 'wpforms_edition', 'debug', 'debug_log', 'cron_disabled', 'updates_disabled', 'http_blocked',
                  'external_cache_loaded', 'secret_db_wiring', 'active_plugins', 'network_plugins', 'stylesheet', 'template',
                  'site_environment_hash', 'home_environment_hash', 'log_errors', 'display_errors', 'uploads_writable',
-                 'web_https_verified', 'owned_runner_wiring_verified', 'mail_wiring_verified', 'monitoring_verified'}
+                 'web_https_verified', 'owned_runner_wiring_verified', 'mail_wiring_verified', 'monitoring_verified',
+                 'normal_constant_configuration', 'probe_isolation', 'cache_configuration', 'wpforms_storage', 'web_https_configuration'}
 def canonical(v):
     return json.dumps(v, sort_keys=True, separators=(',', ':'))
 def no_duplicates(pairs):
