@@ -88,4 +88,4 @@ def final_verification(payload, private, php, report, decision):
         raise Boundary('MUTATION_OR_TRANSPORT_ATTEMPT')
     if schema.get('result') == 'PASS' and schema.get('attestor_isolation_match') is not True:
         raise Boundary('READ_ONLY_BOUNDARY_BREACH')
-    report['reason'] = 'FINAL_EVIDENCE_CAPTURED' if schema.get('result') == 'PASS' else 'UNKNOWN_COMPONENT_REMAINS'
+    report['reason'] = 'FINAL_EVIDENCE_CAPTURED' if schema.get('result') == 'PASS' else schema.get('reason', 'SCHEMA_ATTESTATION_REJECTED')
