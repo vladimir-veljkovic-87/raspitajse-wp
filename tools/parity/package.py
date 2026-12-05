@@ -31,7 +31,7 @@ if payload['mode'] in ['COMBINED', 'RUNTIME']:
     payload['files'] = files
     source += '\n' + (root / 'tools/parity/final-verification.py').read_text()
     if payload['mode'] == 'RUNTIME':
-        payload['private_prefix'] = 'raspitajse-task-2.71.6.1-'
+        payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r1-'
         payload['accepted_inventory'] = json.loads((root / 'docs/parity/staging-evidence.json').read_text())['inventory']
         source += '\n' + (root / 'tools/parity/resolver.py').read_text()
         source += '\n' + (root / 'tools/parity/verify-components.py').read_text()

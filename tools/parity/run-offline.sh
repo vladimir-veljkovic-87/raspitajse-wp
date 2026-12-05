@@ -7,6 +7,7 @@ python3 tools/parity/test-transaction.py
 python3 tools/parity/test-handshake.py
 python3 tools/parity/test-final.py
 python3 tools/parity/test-resolver.py
+python3 tools/parity/test-resolver-diagnostics.py
 python3 tools/parity/test-verify-components.py
 python3 tools/parity/test-evidence.py
 python3 tools/parity/test-runtime-evidence.py

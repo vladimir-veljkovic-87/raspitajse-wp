@@ -89,13 +89,23 @@ def run_transaction(payload):
         report['state_before'] = baseline
         report['runtime'] = {}
         php = shutil.which('php')
+        if payload.get('mode') == 'RUNTIME':
+            report['phase'] = 'PHP_METADATA_DISCOVERY'
+            php_proof = select_php([php, '/usr/bin/php', '/usr/local/bin/php', '/opt/alt/php82/usr/bin/php'], report)
+            if php_proof is None:
+                raise Boundary('PHP_EXECUTABLE_TRUST_UNRESOLVED')
+            recheck_executable(php_proof)
+            php = php_proof['target']
+            report['php_executable'] = php_proof['evidence']
         require('php_available', bool(php))
         p = subprocess.run([php, '-r', 'echo json_encode(["php_version"=>PHP_VERSION,"mysqli"=>extension_loaded("mysqli"),"openssl"=>extension_loaded("openssl"),"curl"=>extension_loaded("curl"),"mbstring"=>extension_loaded("mbstring"),"normal_ini_log_errors"=>(bool)ini_get("log_errors"),"normal_ini_display_errors"=>(bool)ini_get("display_errors")]);'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         require('php_capabilities_valid', p.returncode == 0 and not p.stderr)
+        if payload.get('mode') == 'RUNTIME':
+            recheck_executable(php_proof)
         report['runtime'] = json.loads(p.stdout)
         wp = shutil.which('wp')
         report['runtime']['wp_cli_present'] = bool(wp)
-        if wp and regular(wp):
+        if payload.get('mode') != 'RUNTIME' and wp and regular(wp):
             report['runtime']['wp_cli_sha256'] = sha(Path(wp).read_bytes())
         if payload['mode'] == 'RUNTIME':
             runner = REPO + '/tools/raspitajse-staging-owned-cron-runner.sh'
@@ -186,6 +196,7 @@ def run_transaction(payload):
         report['error_class'] = type(error).__name__
         if type(error).__name__ == 'ResolverError':
             report['reason'] = str(error)
+            report['resolver_rejection'] = error.evidence
     finally:
         if before is not None and 'component_fingerprint_after' not in report:
             try:

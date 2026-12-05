@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from resolver import resolve_executable, recheck_executable, ResolverError
 
-with tempfile.TemporaryDirectory(prefix='parity-resolver-') as directory:
+with tempfile.TemporaryDirectory(prefix='parity-resolver-', dir='/root') as directory:
     root = Path(directory)
     target = root / 'wp.phar'
     target.write_text('#!/usr/bin/php\n<?php echo "synthetic";')

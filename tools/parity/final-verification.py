@@ -4,6 +4,7 @@ def final_verification(payload, private, php, report, decision):
         try:
             php_identity = resolve_executable(php)
         except ResolverError as error:
+            report['php_resolver_rejection'] = error.evidence
             raise Boundary('PHP_' + str(error)) from None
         php = php_identity['target']
         report['php_executable'] = php_identity['evidence']
@@ -32,7 +33,7 @@ def final_verification(payload, private, php, report, decision):
         except ResolverError as error:
             diagnostic_ready = False
             resolver_reason = str(error)
-            report['wp_cli_resolver'] = dict(reason=resolver_reason)
+            report['wp_cli_resolver'] = error.evidence
     report['diagnostic_entrypoint_regular'] = diagnostic_ready
     if decision.get('diagnostic_allowed') is True and diagnostic_ready:
         if wp_identity:
