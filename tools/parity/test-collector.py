@@ -1,0 +1,13 @@
+"""Prepare only the disposable checkout's CLI for the relevant real DB test."""
+from pathlib import Path
+import os
+assert Path('/.dockerenv').exists() and os.environ.get('PARITY_DISPOSABLE_CHECKOUT') == '1', 'DISPOSABLE_DOCKER_CHECKOUT_REQUIRED'
+root = Path(__file__).resolve().parents[2]
+cli = root / 'tools/data-readiness/schema-cli.php'
+data = cli.read_text()
+assert data.count('    mysqli_close($db);') == 1
+data = data.replace('    mysqli_close($db);', (root / 'tools/parity/collect-configuration.php').read_text()[5:] + '\n    mysqli_close($db);')
+cli.write_text(data)
+runner = root / 'tools/data-readiness/run-schema-offline.sh'
+data = runner.read_text().replace('php tools/data-readiness/schema-test.php prepare-db', 'php tools/data-readiness/schema-test.php prepare-db\nphp tools/parity/test-configuration.php')
+runner.write_text(data)

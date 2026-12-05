@@ -1,0 +1,21 @@
+{
+  "attestor_count": 0,
+  "deploy": 0,
+  "diagnostic_count": 0,
+  "evidence_sha256": "2472e8416cf995096806239c684ac6842132ae044919703489d40e57da8f9c38",
+  "failing_predicate": "LOCK_REGULAR",
+  "lock_order": [
+    "CRON"
+  ],
+  "lock_regular": false,
+  "locks_released": true,
+  "mode": "INVENTORY",
+  "phase": "LOCKS",
+  "production_access": 0,
+  "reason": "UNKNOWN_COMPONENT_REMAINS",
+  "release_order": [
+    "CRON"
+  ],
+  "ssh_count": 1,
+  "task_private_removed": true
+}

@@ -1,0 +1,8 @@
+{
+  "executed_wrapper_sha256": "2235c675c06f0be8c942471a823c7fd80463568b35c8b980ca6095775a52ee23",
+  "local_corrections_not_executed_on_staging": true,
+  "raw_private_sources_remaining": 0,
+  "first_wrapper_sha256": "0927ce337226009371f393773fb084dda6f33db301f12d83b2f2f7be4475cc59",
+  "specification_commit": "20cd373dd1b1ad064c409ec15a1f8f4ba17ca667",
+  "ssh_transactions": 2
+}
