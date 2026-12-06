@@ -1,15 +1,110 @@
 # Zadatak 2.71.6.1 — Završi runtime parity evidence i klasifikuj remediation
 
-Status: READY — REVISION 1
+Status: READY — REVISION 2
 Supersedes partial outcome: 2.71.6 — `BLOCKED: UNKNOWN_COMPONENT_REMAINS`
 Parent task: `tasks/2.71.6.md`
 Required outcome: END_TO_END_THIS_EXECUTION
 Feature branch: `feature/task-2.71.6-vendor-configuration-parity`
-Feature HEAD: `e54227f697c55c76a6d3e4d66fe06df00de45fb6`
+Feature HEAD: `da426a1330538352b469607c368a549efec84427`
 Expected staging marker/server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
 Authorized SSH alias: `raspitajse-hostinger`
 Staging deploy: FORBIDDEN
 Production access: FORBIDDEN
+
+## Revision 2 — Samo precizna schema isolation dijagnostika i collector
+
+Ovaj odeljak ima prvenstvo nad prethodnim revizijama i njihovim SSH/diagnostic
+budžetima. Prethodna revizija je PARTIAL, izveštaj:
+`ac2d03df97416ed7422b763707137910e48251ba`.
+Prihvati bez ponavljanja uspešan PHP/WP-CLI trust resolver i observed MU hook
+dokaz na feature HEAD-u `da426a1330538352b469607c368a549efec84427`.
+Prethodnu evidenciju ne menjaj. PHP kandidat 3 je prošao; koristi isti
+dokazani kandidat/path-class i SHA-256
+`e2515b44d580fcd159b33e009cafbeaec744b25d89add2be3130f48e2928728a`
+uz ponovnu proveru resolver identiteta pre/posle. Ne ponavljaj tri-kandidat
+discovery osim metadata provere ako se identitet promeni; drift je blocker.
+
+### Tačan problem
+
+Schema proces je pokrenut jednom, ali je pre DB konekcije odbio izolaciju.
+Nije poznato da li je pao SHORTINIT, lifecycle, included path, hash ili exact-set
+uslov. Funkcija `rs_schema_isolation` u prihvaćenom source-u vraća samo bool.
+Ne nagađaj da je problem optional core fajl ili da se plugin učitao.
+
+### Lokalna korekcija pre remote rada
+
+Dodaj strukturisani rezultat proveravača, uz kompatibilan bool wrapper gde je
+potreban. Iznesi zasebne reason code-ove najmanje za:
+- SHORTINIT_FALSE;
+- POST_SHORTINIT_PHASE_OBSERVED (samo allowlisted phase ID);
+- UNEXPECTED_INCLUDED_PATH;
+- INCLUDED_COMPONENT_FORBIDDEN;
+- CORE_FILE_NOT_REGULAR;
+- CORE_FILE_SYMLINK;
+- CORE_HASH_MISMATCH;
+- CORE_SET_MISSING;
+- CORE_SET_EXTRA;
+- TASK_OR_CONFIG_IDENTITY_MISMATCH.
+
+Za proverene repo-relative core ID-jeve smeju expected/actual hash i set
+missing/extra liste. Za config, apsolutne ili nepoznate putanje samo category,
+count i opaque component ID: nikada naziv putanje, source/config vrednosti.
+Sačuvaj tačan failed predicate u schema zapisu i outer controller-u.
+Ne gubi detalj kroz RuntimeException ili generički envelope.
+
+Pre SSH-a lokalno pregledaj accepted core manifest: razlikuje li sva dozvoljena
+source fajla od fajlova obavezno uključenih na svakom SHORTINIT putu?
+Reprodukuj proveru u postojećem izolovanom Docker okruženju i testiraj
+svaki predicate zasebno, missing/extra set, promenjen hash, plugin/drop-in
+inclusion i normalne determinističke core putanje. Ne menjaj exact-set politiku
+samo zbog moguće razlike. Ako source analiza dokaže da je manifest generator
+pogrešan, dokumentuj dokaz i napravi minimalnu korekciju lokalno pre SSH-a.
+Novi allowed core ID mora imati dokazano source poreklo i hash; nepoznati
+remote fajl se ne prihvata automatski. Ne popuštaj MU/plugin/theme/drop-in granicu.
+Relevantna offline i fresh-checkout suite mora proći pre remote pokušaja.
+
+### Remote budžet: jedna nova veza, jedan schema pokušaj
+
+Autorizovana je tačno jedna nova foreground SSH transakcija i tačno jedan
+nezavisni direktni-PHP schema/config collector pokušaj za REVISION 2.
+Nema novog WP-CLI/MU diagnostic bootstrap-a, inventara ili private source transfera.
+Ostaje lock/preflight/fingerprint/trust/cleanup protokol iz zadatka.
+
+Schema proces mora prvo emitovati strukturisanu isolation proveru:
+- ako prolazi, nastavlja istim procesom do read-only schema/config kolekcije;
+- ako ne prolazi, ne otvara DB konekciju i ne pokreće SQL, nego vrati
+  precizan predicate i dozvoljene detalje.
+
+Nema on-server promene manifesta, automatskog allowlist proširenja ili novog
+bootstrap pokušaja posle isolation failure-a. Zabranjeni su deploy, produkcija,
+staging konfiguracione/business mutacije i transport.
+
+### Iskren završni status
+
+Ako collector prođe, dopuni fizičku šemu svih 17 modela i normalne konfiguracione
+vrednosti koje stvarno može bezbedno posmatrati. SHORTINIT nije dokaz normalnog
+izvršavanja plugin callbackova ili provider/cron funkcionalnosti.
+Historical write ostaje UNRESOLVED_WRITE do odvojenog dokaza; ne ponavljaj
+njegovu dijagnostiku u ovoj reviziji.
+
+Dozvoljen završetak revizije:
+- COLLECTOR_PASS_PARITY_OPEN — collector je uspešan, parent parity ostaje
+  PARTIAL dok ostali postojeći gate-ovi nisu zatvoreni;
+- BLOCKED: ISOLATION_<EXACT_PREDICATE> — strukturisani konkretan isolation nalaz;
+- postojeći stvarni lock/marker/component/trust safety blocker;
+- FAIL za stvarni mutation/transport ili sanitizer breach.
+
+Ovo ne dodaje nove kriterijume za parent PASS niti pretvara nepotpune dokaze u
+uspeh. Konačni izveštaj 2.71.6.1 REVISION 2 ostaje PARTIAL ako parent acceptance
+nije zadovoljen. Jasno razdvoji završen collector od otvorenih license/vendor,
+historical-write i operational gate-ova. Ne obećavaj da revizija zatvara celu 2.71.
+
+Menjaj samo relevantne parity/data-readiness proveravače, njihove testove i
+dokumentaciju. Prihvaćeni opseg izmena proširen je na
+`tools/data-readiness/schema-isolation.php` i direktno povezane testove jer
+se tamo nalazi bool-only izolaciona provera. Ne menjaj vendor/core fajlove.
+Pushuj istu feature granu posle relevantnih offline/fresh-checkout provera.
+Objavi jedan novi revizijski izveštaj i STOP.
 
 ## Revision 1 — PHP parent gate: precizan dokaz pre izvršenja
 
