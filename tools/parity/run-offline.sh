@@ -12,6 +12,7 @@ python3 tools/parity/test-verify-components.py
 python3 tools/parity/test-evidence.py
 python3 tools/parity/test-runtime-evidence.py
 python3 tools/parity/test-revision-evidence.py
+python3 tools/parity/test-revision2-evidence.py
 php tools/parity/test-diagnostic.php
 php tools/data-readiness/test-schema-isolation.php
 python3 tools/parity/test-isolation-revision2.py
