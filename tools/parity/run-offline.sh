@@ -13,6 +13,8 @@ python3 tools/parity/test-evidence.py
 python3 tools/parity/test-runtime-evidence.py
 python3 tools/parity/test-revision-evidence.py
 php tools/parity/test-diagnostic.php
+php tools/data-readiness/test-schema-isolation.php
+python3 tools/parity/test-isolation-revision2.py
 for file in tools/parity/*.php; do php -l "$file"; done
 private=$(mktemp -d /tmp/raspitajse-parity-offline.XXXXXXXX)
 trap 'rm -f -- "$private/combined.sh"; rmdir -- "$private"' EXIT

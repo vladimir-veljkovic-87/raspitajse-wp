@@ -1,4 +1,5 @@
 def final_verification(payload, private, php, report, decision):
+    revision2 = payload.get('revision') == 2
     php_identity = wp_identity = None
     if payload.get('mode') == 'RUNTIME':
         try:
@@ -8,6 +9,8 @@ def final_verification(payload, private, php, report, decision):
             raise Boundary('PHP_' + str(error)) from None
         php = php_identity['target']
         report['php_executable'] = php_identity['evidence']
+        if revision2 and (php_identity['evidence']['path_class'] != 'HOST_PHP' or php_identity['evidence']['sha256'] != 'e2515b44d580fcd159b33e009cafbeaec744b25d89add2be3130f48e2928728a'):
+            raise Boundary('PHP_IDENTITY_CHANGED')
     for name, encoded in payload['files'].items():
         if not re.fullmatch(r'[a-z-]+\.(php|json)', name):
             raise Boundary('EVIDENCE_SANITIZATION_FAILED')
@@ -21,10 +24,10 @@ def final_verification(payload, private, php, report, decision):
                 raise Boundary('READ_ONLY_BOUNDARY_BREACH')
     disabled = 'mail,fsockopen,pfsockopen,stream_socket_client,curl_init,curl_exec,curl_multi_exec,socket_create,socket_connect,exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec'
     base = [php, '-d', 'display_errors=0', '-d', 'log_errors=0', '-d', 'allow_url_fopen=0', '-d', 'disable_functions=' + disabled]
-    wp = shutil.which('wp')
+    wp = None if revision2 else shutil.which('wp')
     diagnostic_ready = bool(wp and regular(wp))
     resolver_reason = 'WPCLI_ENTRYPOINT_NOT_REGULAR'
-    if payload.get('mode') == 'RUNTIME':
+    if payload.get('mode') == 'RUNTIME' and not revision2:
         try:
             wp_identity = resolve_executable(wp)
             report['wp_cli_resolver'] = wp_identity['evidence']
@@ -35,7 +38,7 @@ def final_verification(payload, private, php, report, decision):
             resolver_reason = str(error)
             report['wp_cli_resolver'] = error.evidence
     report['diagnostic_entrypoint_regular'] = diagnostic_ready
-    if decision.get('diagnostic_allowed') is True and diagnostic_ready:
+    if not revision2 and decision.get('diagnostic_allowed') is True and diagnostic_ready:
         if wp_identity:
             recheck_executable(wp_identity)
             recheck_executable(php_identity)
@@ -62,7 +65,7 @@ def final_verification(payload, private, php, report, decision):
         if any(diagnostic.get(k, 0) for k in ['http', 'mail', 'scheduler', 'payment', 'unknown']):
             raise Boundary('MUTATION_OR_TRANSPORT_ATTEMPT')
     else:
-        report['write_diagnostic'] = dict(classification='UNRESOLVED_WRITE', reason=resolver_reason if not diagnostic_ready else 'DIAGNOSTIC_NOT_APPROVED_BY_STATIC_ANALYSIS')
+        report['write_diagnostic'] = dict(classification='UNRESOLVED_WRITE', reason='NOT_RUN_REVISION2' if revision2 else (resolver_reason if not diagnostic_ready else 'DIAGNOSTIC_NOT_APPROVED_BY_STATIC_ANALYSIS'))
     if php_identity:
         recheck_executable(php_identity)
     report['attestor_count'] += 1
@@ -89,3 +92,5 @@ def final_verification(payload, private, php, report, decision):
     if schema.get('result') == 'PASS' and schema.get('attestor_isolation_match') is not True:
         raise Boundary('READ_ONLY_BOUNDARY_BREACH')
     report['reason'] = 'FINAL_EVIDENCE_CAPTURED' if schema.get('result') == 'PASS' else schema.get('reason', 'SCHEMA_ATTESTATION_REJECTED')
+    if revision2 and schema.get('result') == 'PASS':
+        report['reason'] = 'COLLECTOR_PASS_PARITY_OPEN'

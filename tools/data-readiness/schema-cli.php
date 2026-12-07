@@ -8,6 +8,7 @@ ob_start();
 $completed = false;
 $stage = 'START';
 $gate = null;
+$isolationEvidence = null;
 register_shutdown_function(static function () use (&$completed, &$stage, &$gate) {
     if ($completed) { return; }
     while (ob_get_level()) { ob_end_clean(); }
@@ -68,14 +69,14 @@ try {
     } else {
         // Only PHP consumes configuration in memory; no config contents are inspected or emitted.
         $config = $root . '/wp-config.php';
-        if (!is_file($config) || is_link($config) || realpath($config) !== $config) { throw new RuntimeException('CONFIG_BOUNDARY'); }
+        if (!is_file($config) || is_link($config) || realpath($config) !== $config) {
+            $isolationEvidence = ['pass' => false, 'predicate' => 'TASK_OR_CONFIG_IDENTITY_MISMATCH', 'category' => 'CONFIG', 'count' => 1, 'component_id' => 'component_' . hash('sha256', $config)];
+            throw new RuntimeException('CONFIG_BOUNDARY');
+        }
         require $config;
     }
     if (!function_exists('wp_get_environment_type') || wp_get_environment_type() !== ($local ? 'local' : 'staging') || is_multisite()) { throw new RuntimeException('ENVIRONMENT_REJECTED'); }
-    if (!($GLOBALS['wpdb'] instanceof RS_Deferred_DB) || wp_using_ext_object_cache() || did_action('muplugins_loaded') || did_action('plugins_loaded')) { throw new RuntimeException('BOOTSTRAP_BOUNDARY'); }
-    foreach (get_included_files() as $file) {
-        if (str_contains($file, '/wp-content/') || str_ends_with($file, '/pluggable.php') || str_ends_with($file, '/http.php') || str_ends_with($file, '/cron.php')) { throw new RuntimeException('BOOTSTRAP_BOUNDARY'); }
-    }
+    if (!($GLOBALS['wpdb'] instanceof RS_Deferred_DB) || wp_using_ext_object_cache()) { throw new RuntimeException('BOOTSTRAP_BOUNDARY'); }
     if ($local) {
         $core = [];
         foreach (get_included_files() as $file) {
@@ -88,10 +89,11 @@ try {
     }
     $coreManifest = json_decode(file_get_contents($argv[4]), true, 512, JSON_THROW_ON_ERROR);
     $taskFiles = array_map(static fn($name) => __DIR__ . '/' . $name, ['schema-cli.php', 'schema-attestor.php', 'schema-contract.php', 'schema-isolation.php']);
-    $isolation = rs_schema_isolation(get_included_files(), $root, $coreManifest, $taskFiles,
+    $isolationEvidence = rs_schema_isolation_result(get_included_files(), $root, $coreManifest, $taskFiles,
         $local ? '/tmp/rs27154/config.php' : $root . '/wp-config.php', SHORTINIT === true,
         array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']));
-    if (!$isolation) { throw new RuntimeException('ATTESTOR_ISOLATION_BREACH'); }
+    $isolation = $isolationEvidence['pass'];
+    if (!$isolation) { throw new RuntimeException('ISOLATION_' . $isolationEvidence['predicate']); }
     $stage = 'SCHEMA';
     $gate = new RS_Schema_SQL($GLOBALS['table_prefix']);
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -107,6 +109,7 @@ try {
     $e['minimal_bootstrap'] = 'SHORTINIT_DEFERRED_DB_NO_COMPONENTS';
     $e['environment'] = $local ? 'local' : 'staging';
     $e['attestor_isolation_match'] = $isolation;
+    $e['isolation'] = $isolationEvidence;
     $e['shortinit_active'] = SHORTINIT === true;
     $e['included_component_count'] = 0;
     $e['evidence_sha256'] = hash('sha256', rs_schema_json($e));
@@ -119,6 +122,12 @@ try {
     $reason = in_array($error->getMessage(), ['ATTESTOR_ISOLATION_BREACH', 'READ_ONLY_ATTESTOR_MUTATION_ATTEMPT', 'EVIDENCE_SANITIZATION_FAILED'], true) ? $error->getMessage() : 'DATA_SCHEMA_GAP_REMAINS';
     $e = ['result' => $reason === 'DATA_SCHEMA_GAP_REMAINS' ? 'PARTIAL' : 'FAIL', 'reason' => $reason, 'phase' => $stage,
         'error_class' => get_class($error), 'sql' => $gate ? $gate->counts : ['read' => 0, 'mutating' => 0, 'unknown' => 0]];
+    if ($isolationEvidence !== null && !$isolationEvidence['pass']) {
+        $e['result'] = 'PARTIAL';
+        $e['reason'] = 'ISOLATION_' . $isolationEvidence['predicate'];
+        $e['isolation'] = $isolationEvidence;
+        $e['database_connected'] = false;
+    }
     $e['evidence_sha256'] = hash('sha256', rs_schema_json($e));
     $completed = true;
     echo 'RS_DATA_SCHEMA=' . rs_schema_json($e) . "\n";

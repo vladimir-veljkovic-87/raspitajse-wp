@@ -8,6 +8,8 @@ root = Path(__file__).resolve().parents[2]
 tree = ast.parse((root / 'tools/data-readiness/schema-transaction.py').read_text())
 protection = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'PROTECTION' for t in n.targets))
 payload = dict(mode=sys.argv[1], protections=protection, scanner=(root / 'tools/parity/source-scan.php').read_text())
+if payload['mode'] == 'SCHEMA_R2':
+    payload.update(mode='RUNTIME', revision=2)
 source = (root / 'tools/parity/inventory.py').read_text().split("if __name__ == '__main__':")[0] + '\n' + (root / 'tools/parity/transaction.py').read_text()
 if payload['mode'] in ['COMBINED', 'RUNTIME']:
     files = {}
@@ -22,7 +24,7 @@ if payload['mode'] in ['COMBINED', 'RUNTIME']:
             assert data.count('    mysqli_close($db);') == 1
             data = data.replace('    mysqli_close($db);', insertion + '\n    mysqli_close($db);')
         files[name] = base64.b64encode(data.encode()).decode()
-    for name in ['diagnostic-guard.php', 'diagnostic-launcher.php']:
+    for name in ([] if payload.get('revision') == 2 else ['diagnostic-guard.php', 'diagnostic-launcher.php']):
         files[name] = base64.b64encode((root / 'tools/parity' / name).read_bytes()).decode()
     files['manifest.json'] = base64.b64encode((root / 'docs/data/production-data-inventory.json').read_bytes()).decode()
     files['core.json'] = base64.b64encode((root / 'docs/data/minimal-bootstrap-source.json').read_bytes()).decode()
@@ -32,6 +34,8 @@ if payload['mode'] in ['COMBINED', 'RUNTIME']:
     source += '\n' + (root / 'tools/parity/final-verification.py').read_text()
     if payload['mode'] == 'RUNTIME':
         payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r1-'
+        if payload.get('revision') == 2:
+            payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r2-'
         payload['accepted_inventory'] = json.loads((root / 'docs/parity/staging-evidence.json').read_text())['inventory']
         source += '\n' + (root / 'tools/parity/resolver.py').read_text()
         source += '\n' + (root / 'tools/parity/verify-components.py').read_text()
