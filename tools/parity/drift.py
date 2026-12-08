@@ -22,18 +22,23 @@ def no_duplicates(pairs):
     return result
 def load(path):
     return json.loads(Path(path).read_text(), object_pairs_hook=no_duplicates)
-def safe(v):
+def safe(v, field='', activation_ids=frozenset()):
     if isinstance(v, (bool, int)):
         return True
     if isinstance(v, str):
         return bool(re.fullmatch(r'[A-Za-z0-9_.:+-]+', v)) and not re.search(r'@|://|^(?:sk_live_|pk_live_|pi_|cus_)|(?:password|secret|token):', v, re.I)
     if isinstance(v, list):
-        return all(safe(x) for x in v)
+        return all(safe(x, activation_ids=activation_ids) for x in v)
     if isinstance(v, dict):
-        return all(re.fullmatch(r'[A-Za-z0-9_]+', k) and not re.search(r'password|private_key|license_key|api_key|credential', k, re.I) and safe(x) for k, x in v.items())
+        if field == 'activation':
+            return all(k in activation_ids and safe(x) for k, x in v.items())
+        return all(re.fullmatch(r'[A-Za-z0-9_]+', k) and not re.search(r'password|private_key|license_key|api_key|credential', k, re.I) and safe(x, k, activation_ids) for k, x in v.items())
     return False
 def compare(candidate, evidence, decisions):
-    if not safe(candidate) or not safe(evidence) or not safe(decisions):
+    if not safe(candidate) or not safe(evidence.get('inventory', {})) or not safe(decisions):
+        raise ValueError('SECRET_OR_UNSAFE_VALUE')
+    activation_ids = {c['id'] for c in candidate['components']} | {c['id'] for c in evidence['inventory']['components']}
+    if not safe(evidence, activation_ids=activation_ids):
         raise ValueError('SECRET_OR_UNSAFE_VALUE')
     known = {c['id']: c for c in candidate['components']}
     if len(known) != len(candidate['components']):

@@ -13,6 +13,7 @@ python3 tools/parity/test-evidence.py
 python3 tools/parity/test-runtime-evidence.py
 python3 tools/parity/test-revision-evidence.py
 python3 tools/parity/test-revision2-evidence.py
+python3 tools/parity/test-revision3-evidence.py
 php tools/parity/test-diagnostic.php
 php tools/data-readiness/test-schema-isolation.php
 php tools/parity/test-core-discovery.php
