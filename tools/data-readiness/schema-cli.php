@@ -9,6 +9,7 @@ $completed = false;
 $stage = 'START';
 $gate = null;
 $isolationEvidence = null;
+$nativeSodiumAtEntry = extension_loaded('sodium') && function_exists('sodium_crypto_box');
 register_shutdown_function(static function () use (&$completed, &$stage, &$gate) {
     if ($completed) { return; }
     while (ob_get_level()) { ob_end_clean(); }
@@ -104,7 +105,8 @@ try {
     }
     $isolationEvidence = rs_schema_isolation_result(get_included_files(), $root, $coreManifest, $taskFiles,
         $local ? '/tmp/rs27154/config.php' : $root . '/wp-config.php', SHORTINIT === true,
-        array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']));
+        array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']),
+        ['native_sodium' => $nativeSodiumAtEntry, 'php_version_id' => PHP_VERSION_ID]);
     $isolation = $isolationEvidence['pass'];
     if (!$isolation) { throw new RuntimeException('ISOLATION_' . $isolationEvidence['predicate']); }
     $stage = 'SCHEMA';

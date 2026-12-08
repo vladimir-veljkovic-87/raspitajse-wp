@@ -47,6 +47,8 @@ def run_transaction(payload):
         report[name] = bool(value)
         if not value:
             report['failing_predicate'] = name.upper()
+            if name.startswith('discovery_'):
+                raise Boundary(name.upper() + '_FAILED')
             raise Boundary('STAGING_MARKER_CHANGED' if name == 'marker_match' else 'UNKNOWN_COMPONENT_REMAINS')
     def state():
         require('staging_realpath_match', os.path.realpath(ROOT) == ROOT and not os.path.islink(ROOT))
@@ -81,12 +83,16 @@ def run_transaction(payload):
             report.setdefault('lock_order', []).append(label)
         report['phase'] = 'PREFLIGHT'
         baseline = state()
+        if 'expected_state' in payload:
+            require('discovery_state_match', baseline == payload['expected_state'])
         names = subprocess.check_output(['ps', '-u', str(os.getuid()), '-o', 'comm='], stderr=subprocess.DEVNULL, text=True).splitlines()
         require('concurrent_process_absent', not any(re.fullmatch(r'git|rsync|wp|php[0-9.]*|wp-cron|deploy-staging', n.strip()) for n in names))
         private = tempfile.mkdtemp(prefix=payload.get('private_prefix', 'raspitajse-task-2.71.6-'), dir='/tmp')
         os.chmod(private, 0o700)
         report['phase'] = 'COMPONENT_INVENTORY'
         before = inventory(ROOT)
+        if 'expected_component_fingerprint' in payload:
+            require('discovery_component_match', before['fingerprint'] == payload['expected_component_fingerprint'])
         report['inventory'] = before
         report['state_before'] = baseline
         report['runtime'] = {}

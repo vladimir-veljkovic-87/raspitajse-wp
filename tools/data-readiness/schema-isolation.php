@@ -1,10 +1,20 @@
 <?php
 /** Pure inclusion diagnostics; never includes supplied paths or reads configuration. */
-function rs_schema_isolation_result(array $included, string $root, array $core, array $taskFiles, string $config, bool $shortinit, array $phases): array {
+function rs_schema_isolation_result(array $included, string $root, array $core, array $taskFiles, string $config, bool $shortinit, array $phases, array $conditions = []): array {
     $fail = static fn($reason, $details = []) => ['pass' => false, 'predicate' => $reason] + $details;
     $opaque = static fn($file) => 'component_' . hash('sha256', $file);
     $coreId = static fn($file) => str_replace(['/', '.', '-'], '_', $file);
     if (!$shortinit) { return $fail('SHORTINIT_FALSE'); }
+    $required = array_keys($core); $forbiddenConditional = [];
+    if (($core['format'] ?? null) === 2) {
+        if (($core['condition'] ?? '') !== 'NATIVE_SODIUM_ABSENT_PHP8' || !is_bool($conditions['native_sodium'] ?? null) || ($conditions['php_version_id'] ?? 0) < 80200 || $conditions['php_version_id'] >= 80400) {
+            return $fail('CORE_CONDITION_UNPROVEN');
+        }
+        $required = array_keys($core['required']);
+        if (!$conditions['native_sodium']) { $required = array_merge($required, array_keys($core['conditional'])); }
+        else { $forbiddenConditional = array_keys($core['conditional']); }
+        $core = $core['required'] + $core['conditional'];
+    }
     foreach ($core as $id => $digest) {
         if (!is_string($id) || !preg_match('~^(?:wp-includes/[A-Za-z0-9_./-]+|wp-settings\.php)$~D', $id) || str_contains($id, '..') || !is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D', $digest)) {
             return $fail('UNEXPECTED_INCLUDED_PATH', ['category' => 'INVALID_CORE_MANIFEST', 'count' => 1, 'component_id' => $opaque((string)$id)]);
@@ -32,6 +42,7 @@ function rs_schema_isolation_result(array $included, string $root, array $core, 
             return $fail('UNEXPECTED_INCLUDED_PATH', ['category' => 'OUTSIDE_ROOT', 'count' => 1, 'component_id' => $opaque($file)]);
         }
         $relative = substr($file, strlen($root) + 1);
+        if (in_array($relative, $forbiddenConditional, true)) { return $fail('CORE_SET_EXTRA', ['category' => 'CONDITION_NOT_SATISFIED', 'core_id' => $coreId($relative)]); }
         if (str_starts_with($relative, 'wp-content/') || in_array($relative, ['wp-includes/pluggable.php', 'wp-includes/http.php', 'wp-includes/cron.php'], true)) {
             return $fail('INCLUDED_COMPONENT_FORBIDDEN', ['category' => 'COMPONENT_OR_POST_SHORTINIT', 'count' => 1, 'component_id' => $opaque($file)]);
         }
@@ -49,7 +60,7 @@ function rs_schema_isolation_result(array $included, string $root, array $core, 
         $seen[] = $relative;
     }
     if ($extra) { sort($extra); return $fail('CORE_SET_EXTRA', ['category' => 'UNAPPROVED_CORE', 'count' => count($extra), 'extra' => $extra]); }
-    $wanted = array_keys($core); sort($wanted); sort($seen);
+    $wanted = $required; sort($wanted); sort($seen);
     $missing = array_values(array_diff($wanted, $seen));
     if ($missing) { return $fail('CORE_SET_MISSING', ['count' => count($missing), 'missing' => array_map($coreId, $missing)]); }
     if ($seen !== $wanted) { return $fail('CORE_SET_EXTRA', ['category' => 'DUPLICATE_CORE', 'count' => count($seen) - count($wanted)]); }

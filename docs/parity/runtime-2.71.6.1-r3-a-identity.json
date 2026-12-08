@@ -1,0 +1,7 @@
+{
+  "transaction": "A",
+  "revision": 3,
+  "source_head": "d7c02b93fd67b55622b03953a241ee6777534ae0",
+  "task_spec": "7aa02c79ecf56f10822c9c0547c79302af900da4",
+  "wrapper_sha256": "ab24c393797ab627150bc025931126bb7a069f58351a39067bd88e865121b9fc"
+}

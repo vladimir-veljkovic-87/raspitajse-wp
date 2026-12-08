@@ -14,4 +14,5 @@ cli.write_text(data)
 runner = root / 'tools/data-readiness/run-schema-offline.sh'
 data = runner.read_text().replace('php tools/data-readiness/schema-test.php prepare-db', 'php tools/data-readiness/schema-test.php prepare-db\nphp tools/parity/test-configuration.php')
 data = data.replace('php tools/data-readiness/schema-test.php verify-db', 'php tools/data-readiness/schema-test.php verify-db\npython3 tools/parity/test-schema-record.py')
+data = data.replace('python3 tools/parity/test-schema-record.py', 'python3 tools/parity/test-schema-record.py\npython3 tools/parity/test-real-core-paths.py')
 runner.write_text(data)

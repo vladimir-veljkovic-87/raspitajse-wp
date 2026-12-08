@@ -12,6 +12,12 @@ if payload['mode'] == 'SCHEMA_R2':
     payload.update(mode='RUNTIME', revision=2)
 if payload['mode'] == 'DISCOVERY_R3':
     payload.update(mode='RUNTIME', revision=3, identity_only=True)
+if payload['mode'] == 'COLLECTOR_R3':
+    payload.update(mode='RUNTIME', revision=3, identity_only=False)
+    discovery = json.loads((root / 'docs/parity/runtime-2.71.6.1-r3-a.json').read_text())
+    assert discovery['reason'] == 'CORE_IDENTITY_DISCOVERY_ONLY' and discovery['task_private_removed'] and discovery['locks_released']
+    payload['expected_state'] = discovery['state_after']
+    payload['expected_component_fingerprint'] = discovery['component_fingerprint_after']
 source = (root / 'tools/parity/inventory.py').read_text().split("if __name__ == '__main__':")[0] + '\n' + (root / 'tools/parity/transaction.py').read_text()
 if payload['mode'] in ['COMBINED', 'RUNTIME']:
     files = {}
@@ -30,6 +36,8 @@ if payload['mode'] in ['COMBINED', 'RUNTIME']:
         files[name] = base64.b64encode((root / 'tools/parity' / name).read_bytes()).decode()
     files['manifest.json'] = base64.b64encode((root / 'docs/data/production-data-inventory.json').read_bytes()).decode()
     files['core.json'] = base64.b64encode((root / 'docs/data/minimal-bootstrap-source.json').read_bytes()).decode()
+    if payload.get('revision') == 3 and not payload.get('identity_only'):
+        files['core.json'] = base64.b64encode((root / 'docs/data/shortinit-policy-r3.json').read_bytes()).decode()
     if payload.get('revision') == 3:
         catalog = json.loads((root / 'docs/parity/core-identity-catalog-r3.json').read_text())
         files['catalog.json'] = base64.b64encode(json.dumps(catalog).encode()).decode()
@@ -43,7 +51,7 @@ if payload['mode'] in ['COMBINED', 'RUNTIME']:
         if payload.get('revision') == 2:
             payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r2-'
         if payload.get('revision') == 3:
-            payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r3-a-'
+            payload['private_prefix'] = 'raspitajse-task-2.71.6.1-r3-' + ('a-' if payload['identity_only'] else 'b-')
         payload['accepted_inventory'] = json.loads((root / 'docs/parity/staging-evidence.json').read_text())['inventory']
         source += '\n' + (root / 'tools/parity/resolver.py').read_text()
         source += '\n' + (root / 'tools/parity/verify-components.py').read_text()

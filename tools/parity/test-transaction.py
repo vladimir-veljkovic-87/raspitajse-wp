@@ -23,7 +23,13 @@ try:
         (root / 'marker').write_text(ns['BASE'])
         ns.update(ROOT=str(root), REPO=str(root), MARKER=str(root / 'marker'))
         payload = dict(mode='INVENTORY', protections={'wp-content/mu-plugins/raspitajse-staging-mail-safety.php': ns['sha'](b'<?php')}, scanner=(base / 'source-scan.php').read_text())
-        for broken in [None, 'MISSING_LOCK', 'UNSAFE_LOCK', 'MARKER', 'GIT', 'PROCESS', 'INVENTORY', 'TOCTOU', 'LOCK']:
+        for broken in [None, 'MISSING_LOCK', 'UNSAFE_LOCK', 'MARKER', 'GIT', 'PROCESS', 'INVENTORY', 'TOCTOU', 'LOCK', 'DISCOVERY_STATE', 'DISCOVERY_COMPONENT']:
+            payload.pop('expected_state', None)
+            payload.pop('expected_component_fingerprint', None)
+            if broken == 'DISCOVERY_STATE':
+                payload['expected_state'] = {}
+            if broken == 'DISCOVERY_COMPONENT':
+                payload['expected_component_fingerprint'] = '0' * 64
             if broken in ['MISSING_LOCK', 'UNSAFE_LOCK']:
                 os.unlink(locks[1])
             if broken == 'UNSAFE_LOCK':
@@ -50,6 +56,9 @@ try:
                     ns['run_transaction'](payload)
                 result = json.loads(stream.getvalue().split('=', 1)[1])['evidence']
                 assert result['locks_released'] and result['task_private_removed'], result
+                if broken in ['DISCOVERY_STATE', 'DISCOVERY_COMPONENT']:
+                    assert result['reason'] == broken + '_MATCH_FAILED', result
+                    assert result['attestor_count'] == result['diagnostic_count'] == 0
                 assert (result['reason'] == 'INVENTORY_CAPTURED') == (broken in [None, 'MISSING_LOCK']), result
                 assert set(Path('/tmp').glob('raspitajse-task-2.71.6-*')) == before
                 if broken not in ['LOCK', 'UNSAFE_LOCK']:

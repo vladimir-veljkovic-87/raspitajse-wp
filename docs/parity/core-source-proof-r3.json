@@ -1,0 +1,133 @@
+[
+  {
+    "condition": "PHP >= 7",
+    "core_relative_id": "wp-includes/sodium_compat/autoload-php7.php",
+    "lf_sha256": "1578b1c6f97fe3bd1417e6b493c4f55b1666659b1e6dafa3b22d7730f90f1144",
+    "lines": [
+      41
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "1578b1c6f97fe3bd1417e6b493c4f55b1666659b1e6dafa3b22d7730f90f1144"
+  },
+  {
+    "condition": "sodium_crypto_box absent",
+    "core_relative_id": "wp-includes/sodium_compat/autoload.php",
+    "lf_sha256": "6d07afe8f71a5cd49d55261a1d18467d1b5fbb9aff1ddfe71dae92a1a04f6731",
+    "lines": [
+      451
+    ],
+    "parent": "wp-includes/compat.php",
+    "raw_sha256": "6d07afe8f71a5cd49d55261a1d18467d1b5fbb9aff1ddfe71dae92a1a04f6731"
+  },
+  {
+    "condition": "Sodium namespace CRYPTO_AUTH_BYTES absent",
+    "core_relative_id": "wp-includes/sodium_compat/lib/constants.php",
+    "lf_sha256": "e211d55b064f9f8c6994e16efc6d3308ef943ebf1845c8d224e694f2660c10c3",
+    "lines": [
+      998
+    ],
+    "parent": "wp-includes/sodium_compat/lib/sodium_compat.php",
+    "raw_sha256": "e211d55b064f9f8c6994e16efc6d3308ef943ebf1845c8d224e694f2660c10c3"
+  },
+  {
+    "condition": "PHP >= 5.3",
+    "core_relative_id": "wp-includes/sodium_compat/lib/namespaced.php",
+    "lf_sha256": "476eb188ce7b66400c21748efb5accfc282ea02474a793042594452ee582392a",
+    "lines": [
+      55
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "476eb188ce7b66400c21748efb5accfc282ea02474a793042594452ee582392a"
+  },
+  {
+    "condition": "Sodium extension absent",
+    "core_relative_id": "wp-includes/sodium_compat/lib/php72compat.php",
+    "lf_sha256": "45369eb57707c4b2b43333e57a018a3f2bc8372c35524189c70aa44e36592b74",
+    "lines": [
+      72,
+      75
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "45369eb57707c4b2b43333e57a018a3f2bc8372c35524189c70aa44e36592b74"
+  },
+  {
+    "condition": "Sodium extension and SCALARMULT_BYTES absent",
+    "core_relative_id": "wp-includes/sodium_compat/lib/php72compat_const.php",
+    "lf_sha256": "040aaf18aa07506264d40a64e83e8dc8e60a0c704bc5685f9301ec00fc527f07",
+    "lines": [
+      65
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "040aaf18aa07506264d40a64e83e8dc8e60a0c704bc5685f9301ec00fc527f07"
+  },
+  {
+    "condition": "PHP < 8.4 or Sodium extension absent",
+    "core_relative_id": "wp-includes/sodium_compat/lib/php84compat.php",
+    "lf_sha256": "153ca2d911ca75988264abc5be241fd0331bbd5d2580fe502ec6e6f89361d388",
+    "lines": [
+      78
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "153ca2d911ca75988264abc5be241fd0331bbd5d2580fe502ec6e6f89361d388"
+  },
+  {
+    "condition": "SODIUM_CRYPTO_AEAD_AEGIS128L_KEYBYTES absent",
+    "core_relative_id": "wp-includes/sodium_compat/lib/php84compat_const.php",
+    "lf_sha256": "5164dd202126ef19dfdb7303347bb3c6977f9ef45c6b117c02fde01d3ab499d6",
+    "lines": [
+      58
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "5164dd202126ef19dfdb7303347bb3c6977f9ef45c6b117c02fde01d3ab499d6"
+  },
+  {
+    "condition": "unconditional in compatibility autoload",
+    "core_relative_id": "wp-includes/sodium_compat/lib/ristretto255.php",
+    "lf_sha256": "02ec4fdd5a82cc16b00f186a34e0595d41e93d154b09847f1bf4a021068d81df",
+    "lines": [
+      81
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "02ec4fdd5a82cc16b00f186a34e0595d41e93d154b09847f1bf4a021068d81df"
+  },
+  {
+    "condition": "PHP >= 5.3",
+    "core_relative_id": "wp-includes/sodium_compat/lib/sodium_compat.php",
+    "lf_sha256": "f5674de460faa89c032b8c62e885a16b6e60e04a71e953b8a0d8b82f389aae50",
+    "lines": [
+      56
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "f5674de460faa89c032b8c62e885a16b6e60e04a71e953b8a0d8b82f389aae50"
+  },
+  {
+    "condition": "unconditional in compatibility autoload",
+    "core_relative_id": "wp-includes/sodium_compat/lib/stream-xchacha20.php",
+    "lf_sha256": "2e1269a2d5bb91448bea51525d76c6eb33a70acf69eb412d8425ba04b8aaa28b",
+    "lines": [
+      80
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "2e1269a2d5bb91448bea51525d76c6eb33a70acf69eb412d8425ba04b8aaa28b"
+  },
+  {
+    "condition": "Compat class absent",
+    "core_relative_id": "wp-includes/sodium_compat/src/Compat.php",
+    "lf_sha256": "139362e4612380a35df023885794cf1b9de903fa661f059ff7b6389bea198bc8",
+    "lines": [
+      46
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "139362e4612380a35df023885794cf1b9de903fa661f059ff7b6389bea198bc8"
+  },
+  {
+    "condition": "SodiumException class absent",
+    "core_relative_id": "wp-includes/sodium_compat/src/SodiumException.php",
+    "lf_sha256": "4dc4b39dfd4ec7932aa9680ee915ec5c407e3bf6699f3f694102b292543e8b04",
+    "lines": [
+      50
+    ],
+    "parent": "wp-includes/sodium_compat/autoload.php",
+    "raw_sha256": "4dc4b39dfd4ec7932aa9680ee915ec5c407e3bf6699f3f694102b292543e8b04"
+  }
+]
