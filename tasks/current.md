@@ -1,159 +1,173 @@
-# Zadatak 2.71.6.1 — Runtime parity evidence — REVISION 3
+# Zadatak 2.71.6.2 — Uskladi parity odluke i pripremi izvršiv release plan
 
-Status: READY — REVISION 3
-Supersedes: previous execution contracts of 2.71.6.1, not their immutable evidence.
+Status: READY
+Scope: COMPLETE_LOCAL_PARITY_DECISION_AND_REMEDIATION_PACKAGE
 Feature branch: `feature/task-2.71.6-vendor-configuration-parity`
-Accepted feature HEAD: `ba9a2d475bd255518641c94d5492ad5b2e0cf44b`
-Expected staging marker/server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
-Authorized SSH alias: `raspitajse-hostinger`
-Deploy / production access / staging business or configuration mutations: FORBIDDEN.
+Accepted base HEAD: `a52e1e856572f88cb61eca221b90a5935aa5782e`
+Parent: `tasks/2.71.6.md`
+Accepted collector contract: `tasks/2.71.6.1-r3.md`
+SSH, staging access, deploy, production access: FORBIDDEN for this task.
 
-## Cilj i dokazi
+## Cilj
 
-Razreši tačno dokazani `ISOLATION_CORE_SET_EXTRA` bez slepog proširenja allowliste,
-zatim izvrši nezavisni read-only schema/config collector.
+Collector je završen. Ne praviti novu runtime probu, novi inventar ili novi 2.71.5.x.
+Iskoristi postojeći source i sanitizovani REVISION 3 evidence da:
+1. uskladiš svih 39 component decisions, activation i configuration odluke sa stvarnim dokazima;
+2. trajno sačuvaš zatvoren SCHEMA_GAP za svih 17 modela bez lažnog parent PASS-a;
+3. razdvojiš mehanički proverljive nalaze od operator/license i functional-runtime odluka;
+4. implementiraš offline provere konzistentnosti i determinističan remediation/release plan;
+5. pripremiš kratku listu stvarnih odluka za korisnika i precizan staging change plan,
+   ali ništa od tih promena ne izvršavaš.
 
-Pročitaj parent `tasks/2.71.6.md`, prethodne revizije kroz Git istoriju i REVISION 2
-izveštaj na codex-reports. Poslednji izveštaj navodi feature HEAD iznad,
-13 opaque core extras, bez DB konekcije i SQL 0/0/0.
-Pročitaj `docs/parity/revision2-isolation-analysis.md`,
-`tools/data-readiness/schema-isolation.php` i postojeći generator manifesta.
+Uspeh ovog zadatka:
+`PASS: PARITY_DECISION_PACKAGE_COMPLETE_LAUNCH_GATES_OPEN`.
+Ovo je PASS lokalnog decision/release paketa, NE PASS 2.71.6, NE GO-LIVE.
+Parent drift detector mora ostati nonzero dok stvarni gate-ovi nisu zatvoreni.
 
-Prihvati bez ponavljanja:
-- 39-component inventory i ranije klasifikacije;
-- PHP trust resolver i dokazane MU hook registracije iz REVISION 1;
-- postojeće lokalne fixture/schema/regresione rezultate;
-- PARTIAL status roditeljskog parity zadatka.
+## Prihvaćeni dokazi
 
-Manifest od 45 core fajlova potiče iz jednog lokalnog SHORTINIT pokretanja.
-Source analiza potvrđuje uslovne core putanje; to nije dokaz identiteta
-13 remote extras. Ne tvrdi da je uzrok sodium, multisite ili druga komponenta
-dok source/hash/call-path dokaz to ne potvrdi.
+Pročitaj parent task i izveštaj 2.71.6.1 REVISION 3 na codex-reports,
+`docs/parity/runtime-2.71.6.1-r3-*.json`, core source proof,
+postojeći candidate/decisions/component matrix i deployment/rollback dokumentaciju.
 
-## Plan: discovery, lokalna source provera, finalni collector
+Prihvati:
+- svih 17 modela DATA_READINESS_CONFIRMED;
+- 144 schema + 9 configuration read SQL, mutating/unknown 0;
+- environment staging, WP 7.1.5, DB option 61833;
+- 25 configured active plugin IDs, Superio child/parent;
+- HPOS_CONFIGURED i WPFORMS LITE_ACTIVE sa ograničenjima iz dokaza;
+- manifest policy dokaz za native Sodium i compatibility fallback;
+- nepromenjen marker/component/protection state i uredan cleanup.
 
-Dozvoljene su najviše DVE NOVE foreground SSH transakcije:
-A — bounded core-identity discovery bez DB konekcije;
-B — finalni collector tek posle uspešne lokalne source provere i testova.
-Nema drugih SSH veza, retry-a ili background držača lockova.
-Svaka veza zasebno uzima i oslobađa oba locka; nema držanja lockova tokom
-lokalne analize između veza. Ako se state između A i B promeni, B staje.
+Ne ponavljaj offline full fixture suite osim ako menjaš njen funkcionalni source.
+Ne pristupaj stagingu, ne preuzimaj privatni source, ne čitaj credentials.
 
-### Pre A: lokalna priprema
+## A. Evidence-backed decision matrica
 
-Dodaj identity-only režim postojećem collector-u:
-- ista SHORTINIT/deferred-DB izolacija, transport zabrane i lifecycle provere;
-- nema DB konekcije, SQL-a ili konfiguracionih vrednosti;
-- za svaki extra dozvoljen je samo kanonski repo-relative ID iz već poznatog
-  candidate core inventara, regular/non-symlink boolean i raw/LF SHA-256;
-- naziv mora biti tačno član lokalno generisanog source identity kataloga,
-  ne samo odgovarati regex-u wp-includes;
-- za nepoznat ID, config/task/outside-root putanje samo opaque ID/kategorija/count;
-- raw sadržaj, apsolutne putanje, URLs, PII i tajne ne smeju izaći;
-- sve included core set razlike moraju biti deterministički iznete;
-- uključenje MU/plugin/theme/drop-in ili post-SHORTINIT faze ostaje FAIL.
+Za svih 39 postojećih component zapisa razdvoji polja:
+- installed source identity/version i candidate/deployed razliku;
+- configured activation;
+- observed runtime registration;
+- funkcionalna kompatibilnost: TESTED / NOT_TESTED;
+- provenance/use rights i update/support entitlement, odvojeno;
+- deployment ownership: SITE / HOST_MANAGED;
+- release disposition i konkretan gate.
 
-Source identity katalog nije execution allowlist. Mora biti generisan iz
-prihvaćenog, version-bound core source-a na feature HEAD-u i sadržati
-relativne ID-jeve i hash-eve. Ne dodaj arbitrary filesystem fajlove.
-Discovery evidencija ne predstavlja isolation PASS niti schema PASS.
+Zameni zastarele UNKNOWN activation labele samo kada R3 dokaz stvarno potvrđuje
+configured stanje. MU/drop-in EXCLUDED_FROM_SHORTINIT nije INACTIVE.
+Nemoj odsutnu commercial potvrdu pretvoriti u odobrenje.
+Repo-owned plugin bez License headera ne zahteva automatski premium kupovinu:
+klasifikuj poreklo i jasno odvoji nedostajući metadata header od stvarno
+nedokazanog prava korišćenja treće strane.
 
-Testiraj sanitizaciju i negativne slučajeve, odsustvo DB konekcije,
-poznat-but-not-approved core, nepoznat fajl, symlink, hash mismatch,
-forbidden component i lifecycle breach. Relevantna offline suite mora proći.
+Nema blanket approval-a, svi approval zahtevi su pending.
+Dozvoljene disposition vrednosti:
+- EVIDENCE_CONFIRMED_NO_CHANGE;
+- EXPECTED_ENVIRONMENT_DIFFERENCE (samo dokumentovana pravila, bez nove approval tvrdnje);
+- OPERATOR_DECISION_PENDING;
+- COMPATIBILITY_TEST_REQUIRED;
+- STAGING_CHANGE_PROPOSED;
+- FUNCTIONAL_RUNTIME_VERIFICATION_REQUIRED.
 
-### SSH A — core identity discovery
+Svako polje ima evidence reference, scope i freshness/source commit.
+Sačuvaj stare raw evidence i prethodne odluke kao istoriju.
 
-Jedna foreground invokacija kroz autorizovani alias.
-Nonblocking cron-runner pa runtime lock.
-Potvrdi realpath, regularan marker, tačan server HEAD/clean tree,
-odsustvo konkurentnih procesa, ranije pinned protection/core/component hash-eve.
-Koristi prethodno dokazani HOST_PHP target:
-SHA-256 `e2515b44d580fcd159b33e009cafbeaec744b25d89add2be3130f48e2928728a`,
-uz resolver proveru pre/posle. Nema novog PHP candidate skena.
+## B. Configuration gap normalizacija
 
-Izvrši tačno jedan identity-only SHORTINIT pokušaj, bez SQL-a.
-Zabeleži svih 13 extras ili dokazano drugačiji broj, known-ID/hash/status.
-Postcheck marker/Git/component/protection/PHP identitet; cleanup task-private
-0700/0600 direktorijuma; otpusti runtime pa cron lock. Lock fajlove ne briši.
-Ako discovery ne može izneti identitete bezbedno, STOP sa preciznim razlogom.
+Popuni opažene vrednosti iz R3 i odvoji:
+- observed normal constants/configured DB values;
+- process-forced isolation flagove;
+- source/hook evidence;
+- funkcionalnu/provider proveru koja nije urađena.
 
-### Lokalna provera posle A
+Razreši svih 5 unclassified configuration fields u tipu/scope-u decision modela
+bez izmišljanja njihovih vrednosti. CRONTAB_UNAVAILABLE ostaje nedokazani
+schedule, ne disabled cron. Undefined cron/HTTP/update constants pre MU nisu
+dokaz odsustva normalnih zaštita. Probe cache false nije normalni cache status.
+Debug/log konfiguraciju evidentiraj kao konkretan pre-launch review gate.
 
-Za SVAKI extra:
-1. dokaži relative ID i hash protiv prihvaćenog core source-a;
-2. identifikuj source include/call-path do SHORTINIT granice;
-3. objasni uslov koji ga uključuje, ako se može dokazati;
-4. proveri da nije drop-in/plugin/theme, post-boundary fajl ili izmenjen source;
-5. napravi determinističan, source-anchored manifest i test.
+## C. Historical write — offline analiza bez tvrdnje o starom događaju
 
-Ne preuzimaj novu WordPress arhivu, ne menjaj core i ne prihvataj nepoznate
-bajtove. Ako fajl nema odgovarajući prihvaćeni source ili je posle granice,
-STOP/BLOCKED; ne širi allowlistu. Ne uključuj pun core katalog u execution allowlist.
+Pregledaj samo već raspoloživ repo-owned source i guard faze.
+Ako možeš napraviti determinističan lokalni reproducer u disposable DB,
+dodaj ga sa query interceptorom koji blokira pre upisa.
+Emituje samo operation/table class/callsite ID, bez SQL vrednosti.
+Testiraj safety granice i source-path dokaz.
 
-Koriguj model manifesta samo na osnovu ovih dokaza:
-- dozvoljeni core ID/hash;
-- obavezni minimalni included set;
-- eksplicitno opravdani uslovni core ID/hash.
-Svaki stvarno učitan fajl mora imati odobreni hash; obavezni skup mora biti
-prisutan, uslovni mogu biti odsutni samo prema dokumentovanoj politici.
-Zabrana unknown included fajlova i lifecycle/protection provere ostaje.
-Nije dovoljan kriterijum da fajl ima wp-includes prefiks.
+Lokalna reprodukcija može dati CANDIDATE_CAUSE, ali ne potvrđuje identitet
+ranijeg staging događaja. Ako nema dovoljno dokaza, ostavi
+UNRESOLVED_WRITE sa jednom tačno opisanom potrebnom future dijagnostikom.
+Ovaj task ne uključuje SSH niti dozvolu da se write izvrši/emulira na stagingu.
 
-Relevantni offline/fresh-checkout testovi: obe dokazive core putanje,
-missing required, allowed optional absence, unexpected extra, changed bytes,
-symlink, forbidden component, schema/query guard i realni izolovani MariaDB.
-Ne ponavljaj ceo fixture lifecycle suite bez potrebe.
+## D. Izvršiv, ali neizvršen remediation plan
 
-### SSH B — finalni collector
+Napravi machine-readable plan sa stabilnim gate ID-jevima, zavisnostima,
+target component/hash, evidence ref, owner, rizikom, needed approval,
+acceptance check i rollback radnjom. Svaki korak jasno navodi:
+LOCAL_CODE / STAGING_FILE_CHANGE / STAGING_RUNTIME_TEST /
+HOSTING_PANEL_ACTION / USER_ENTITLEMENT_CONFIRMATION.
 
-Dozvoljena samo kada su svih 13 identiteta i source-path dokazi zatvoreni.
-Isti lock/preflight/PHP protokol; zahtevaj state identičan SSH A.
-Kreiraj private package iz tačno testiranog commita.
-Jedan direktni-PHP schema/config collector pokušaj:
-- isolation check pre DB konekcije;
-- allowlisted core wp-settings.php do SHORTINIT granice je dozvoljen;
-- nema MU/plugin/theme/drop-in uključivanja;
-- read-only exact SQL allowlist, mutating/unknown SQL odbijeni pre izvršenja;
-- bez mail/HTTP/scheduler/payment transporta;
-- tačno jedan sanitizovani evidence zapis;
-- fizička šema svih 17 modela i samo bezbedno posmatrana konfiguracija;
-- pre/post invarijante, cleanup i reverse unlock.
+Obavezno obuhvati:
+- preview-domain MU: preporuka retain/disable sa konkretnim razlogom i reversibility;
+- nested MU tests payload: tačan scope i predlog da se deployment izvozom isključi test payload,
+  bez brisanja runtime fajlova ili menjanja vendor source-a;
+- candidate/deployed WooCommerce, Elementor, LiteSpeed i sve evidentirane version razlike:
+  ne preporučuj slepi downgrade staginga na stariji candidate;
+  dokumentuj predloženi version baseline i potrebne kompatibilnost testove;
+- licencu/use rights/update support samo gde dokaz zaista nedostaje;
+- historical write;
+- HPOS/WPForms decision bez migracije ili prebacivanja authority-ja;
+- normalne cron/AS/mail/cache/update/monitoring i HTTPS functional gate-ove;
+- debug/log review i log privacy/retention granice;
+- budući staging acceptance sa tačnim lock, immutable snapshot i rollback protokolom.
 
-Nema on-server korekcije manifesta ili ponovnog pokušaja posle failure-a.
-Drift detector se izvršava lokalno nad konačnim sanitizovanim dokazima.
+Plan ne sme sadržati credentials, PII, full config values, broad delete/cleanup,
+bulk queue execution, production putanje ili komande za production.
 
-## Obim i iskren status
+Napravi kratki `operator-decisions.md` sa najviše 5 grupisanih pitanja:
+šta korisnik treba da odluči/potvrdi, preporuka i posledica.
+Ne traži od korisnika da ručno odobrava već dokazano mehaničko stanje.
+Ne blokiraj lokalni završetak dok čekaš te odgovore: ostavi pending gate-ove.
 
-Ne ponavljaj WP-CLI/MU diagnostic bootstrap. Historical write ostaje
-UNRESOLVED_WRITE dok zaseban dokaz ne zatvori tu stavku.
-SHORTINIT configured activation nije isto što i normalno runtime izvršavanje
-pluginova/provider/queue funkcionalnosti. Ne izmišljaj nedostajuće statuse.
+## E. Alati i testovi
 
-Uspešan collector znači `COLLECTOR_PASS_PARITY_OPEN`, ne automatski parent PASS.
-License/entitlement, vendor verzije, preview MU, deployed tests payload,
-historical write i operativni provider gate-ovi ostaju numerisani i otvoreni
-ako nisu dokazano zatvoreni. Ne pokreći remediation ili deployment.
+Uredi drift/decision alate tako da odvojeno izlaze:
+- evidence completeness;
+- decision-package completeness;
+- release/launch acceptance.
 
-Dozvoljeni završeci revizije:
-- `PARTIAL: COLLECTOR_PASS_PARITY_OPEN`;
-- `BLOCKED: CORE_IDENTITY_OR_PROVENANCE_UNRESOLVED`;
-- `BLOCKED: ISOLATION_<EXACT_PREDICATE>`;
-- precizan lock/marker/component/PHP trust blocker;
-- FAIL za isolation component, mutation/transport ili sanitizer breach.
+Testovi moraju dokazati:
+- schema PASS ostaje zatvoren kada postoje otvoreni license/runtime gate-ovi;
+- configured activation nije normal runtime;
+- unknown field/component i nedostajući dokaz ostaju fail-closed;
+- operator pending nikada ne daje launch PASS;
+- remediation plan je determinističan i ima owner/rollback/dependencies;
+- nijedan gate ne nestaje samo preimenovanjem u approved;
+- sanitized output i stale/duplicate/tampered evidence se odbijaju.
 
-## Git i izveštaj
+Pokreni relevantne offline testove u Docker --network none, lint/diff check,
+determinističnu regeneraciju i fresh-checkout ponavljanje.
+Ne ponavljaj inventory prikupljanje ili staging collector.
 
-Menjaj samo relevantne tools/parity, tools/data-readiness, njihove testove i
-docs/parity/docs/data. Ne menjaj aplikacioni/vendor/core kod ili stare dokaze.
-Pushuj istu feature granu posle relevantnih offline/fresh-checkout testova;
-potvrdi remote HEAD i čist tree.
+## Git, rezultat i publikacija
 
-Objavi jedan novi konačni izveštaj:
-`Zadatak 2.71.6.1 — REVISION 3`.
-Navedi baseline/final SHA, izvršene source/package identitete, source dokaz za
-svaki extra, manifest-policy diff, A/B counts i rezultate, svih 17 modela,
-stvarno posmatranu konfiguraciju, brojače i njihove granice, drift rezultat,
-otvorene parent gate-ove, pre/post invarijante, cleanup i lock redosled.
-Deploy: NO. Production access: 0. Production touched: NO.
-Prethodni izveštaji ostaju nepromenjeni. Posle objave STOP.
+Menjaj samo docs/parity, tools/parity i direktno potrebne lokalne testove.
+Ne menjaj vendor/core/staging/aplikacionu funkcionalnost.
+Radi na istoj feature grani iz tačnog baseline-a.
+Push posle testova, potvrdi remote SHA i clean tree.
+
+Konačni izveštaj:
+`Zadatak 2.71.6.2 — Uskladi parity odluke i pripremi izvršiv release plan`.
+Navedi:
+- PASS/PARTIAL za ovaj lokalni paket, zaseban parent release status;
+- base/final SHA, changed files i testove;
+- evidence-backed promene decision matrice;
+- tačan broj gate-ova po tipu/owneru, bez inflacije duplikatima;
+- najviše 5 grupisanih operator odluka;
+- preporučeni sledeći izvršni korak i tačan scope potrebnog odobrenja;
+- SSH count 0; staging access 0; Deploy NO; Production access 0.
+
+PASS lokalnog paketa dozvoljen samo ako svi artefakti/testovi postoje i nijedan
+missing runtime/operator dokaz nije lažno zatvoren.
+Parent 2.71.6 i cela 2.71 ostaju otvoreni. Ne počinji 2.72, remediation ili deploy.
+Posle objave izveštaja STOP.
