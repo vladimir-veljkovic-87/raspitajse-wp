@@ -89,6 +89,19 @@ try {
     }
     $coreManifest = json_decode(file_get_contents($argv[4]), true, 512, JSON_THROW_ON_ERROR);
     $taskFiles = array_map(static fn($name) => __DIR__ . '/' . $name, ['schema-cli.php', 'schema-attestor.php', 'schema-contract.php', 'schema-isolation.php']);
+    if (($argv[5] ?? '') === 'identity-only') {
+        $catalog = json_decode(file_get_contents($argv[6]), true, 512, JSON_THROW_ON_ERROR);
+        $e = rs_schema_discover_core(get_included_files(), $root, $coreManifest, $catalog['files'], $taskFiles,
+            $local ? '/tmp/rs27154/config.php' : $root . '/wp-config.php', SHORTINIT === true,
+            array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']));
+        $e['database_connected'] = false;
+        $e['sql'] = ['read' => 0, 'mutating' => 0, 'unknown' => 0];
+        $e['evidence_sha256'] = hash('sha256', rs_schema_json($e, array_keys($catalog['files'])));
+        while (ob_get_level()) { ob_end_clean(); }
+        $completed = true;
+        echo 'RS_DATA_SCHEMA=' . rs_schema_json($e, array_keys($catalog['files'])) . "\n";
+        exit(0);
+    }
     $isolationEvidence = rs_schema_isolation_result(get_included_files(), $root, $coreManifest, $taskFiles,
         $local ? '/tmp/rs27154/config.php' : $root . '/wp-config.php', SHORTINIT === true,
         array_map('did_action', ['muplugins_loaded', 'plugins_loaded', 'setup_theme', 'after_setup_theme', 'init', 'wp_loaded']));

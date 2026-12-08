@@ -50,11 +50,15 @@ function rs_schema_canonical($value) {
     }
     return $value;
 }
-function rs_schema_json(array $value): string {
-    $validate = function ($v) use (&$validate) {
+function rs_schema_json(array $value, array $coreIdentityIds = []): string {
+    $validate = function ($v, $field = '') use (&$validate, $coreIdentityIds) {
+        if ($field === 'core_relative_id') {
+            if (is_string($v) && in_array($v, $coreIdentityIds, true)) { return; }
+            throw new RuntimeException('EVIDENCE_SANITIZATION_FAILED');
+        }
         if (is_bool($v) || is_int($v)) { return; }
         if (is_string($v) && preg_match('/^[A-Za-z0-9_.:+-]+$/D', $v) && !preg_match('/(?:\d{1,3}\.){3}\d{1,3}|^(?:pi_|cus_|sk_live_|pk_live_)/', $v)) { return; }
-        if (is_array($v)) { foreach ($v as $key => $item) { if (is_string($key) && !preg_match('/^[A-Za-z0-9_]+$/D', $key)) { throw new RuntimeException('EVIDENCE_SANITIZATION_FAILED'); } $validate($item); } return; }
+        if (is_array($v)) { foreach ($v as $key => $item) { if (is_string($key) && !preg_match('/^[A-Za-z0-9_]+$/D', $key)) { throw new RuntimeException('EVIDENCE_SANITIZATION_FAILED'); } $validate($item, $key); } return; }
         throw new RuntimeException('EVIDENCE_SANITIZATION_FAILED');
     };
     $validate($value);

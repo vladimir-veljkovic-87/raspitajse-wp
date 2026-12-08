@@ -21,6 +21,8 @@ def safe(value, field=''):
     if isinstance(value, (bool, int)):
         return True
     if isinstance(value, str):
+        if field == 'core_relative_id':
+            return value in globals().get('CORE_IDENTITY_IDS', set())
         if field in ['version', 'php_version', 'requires_wp', 'requires_php'] and re.fullmatch(r'[A-Za-z0-9_.+-]+', value):
             return True
         return bool(re.fullmatch(r'[A-Za-z0-9_.:+-]+', value)) and not re.search(r'(?:\d{1,3}\.){3}\d{1,3}|^(?:sk_live_|pk_live_|pi_|cus_)', value)
@@ -91,7 +93,7 @@ def run_transaction(payload):
         php = shutil.which('php')
         if payload.get('mode') == 'RUNTIME':
             report['phase'] = 'PHP_METADATA_DISCOVERY'
-            if payload.get('revision') == 2:
+            if payload.get('revision', 0) >= 2:
                 php_proof = resolve_executable('/opt/alt/php82/usr/bin/php')
                 report['php_executable'] = php_proof['evidence']
                 if php_proof['evidence']['path_class'] != 'HOST_PHP' or php_proof['evidence']['sha256'] != 'e2515b44d580fcd159b33e009cafbeaec744b25d89add2be3130f48e2928728a':
@@ -189,7 +191,7 @@ def run_transaction(payload):
                 final_verification(payload, private, php, report, decision)
         else:
             report['phase'] = 'FINAL_VERIFICATION'
-            final_verification(payload, private, php, report, dict(diagnostic_allowed=payload.get('revision') != 2))
+            final_verification(payload, private, php, report, dict(diagnostic_allowed=payload.get('revision', 0) < 2))
         report['phase'] = 'POSTCHECK'
         after = inventory(ROOT)
         report['component_fingerprint_before'] = before['fingerprint']

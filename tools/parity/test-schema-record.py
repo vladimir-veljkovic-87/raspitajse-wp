@@ -27,3 +27,10 @@ for expected in ['CORE_SET_MISSING', 'CORE_SET_EXTRA', 'CORE_HASH_MISMATCH']:
     digest = evidence.pop('evidence_sha256')
     assert hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == digest
 print('PASS: REAL_SHORTINIT_PRE_DB_EXACT_MISSING_EXTRA_HASH_RECORDS')
+result = subprocess.run(['php', 'tools/data-readiness/schema-cli.php', 'local-test', '/nonexistent', '/nonexistent', 'docs/data/minimal-bootstrap-source.json', 'identity-only', 'docs/parity/core-identity-catalog-r3.json'], capture_output=True, text=True)
+assert result.returncode == 0 and not result.stderr
+evidence = json.loads(result.stdout.removeprefix('RS_DATA_SCHEMA='))
+assert evidence['reason'] == 'CORE_IDENTITY_DISCOVERY_ONLY', evidence
+assert evidence['database_connected'] is False and evidence['sql'] == dict(read=0, mutating=0, unknown=0)
+assert evidence['isolation_pass'] is False and evidence['schema_pass'] is False
+print('PASS: REAL_IDENTITY_ONLY_NO_DB_NO_CONFIG_COLLECTION')

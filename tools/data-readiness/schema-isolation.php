@@ -59,3 +59,37 @@ function rs_schema_isolation_result(array $included, string $root, array $core, 
 function rs_schema_isolation(array $included, string $root, array $core, array $taskFiles, string $config, bool $shortinit, array $phases): bool {
     return rs_schema_isolation_result($included, $root, $core, $taskFiles, $config, $shortinit, $phases)['pass'];
 }
+
+/** Identity-only discovery. Catalog membership authorizes a name/hash, never execution. */
+function rs_schema_discover_core(array $included, string $root, array $core, array $catalog, array $taskFiles, string $config, bool $shortinit, array $phases): array {
+    $isolation = rs_schema_isolation_result($included, $root, $core, $taskFiles, $config, $shortinit, $phases);
+    if (!in_array($isolation['predicate'], ['PASS', 'CORE_SET_EXTRA', 'CORE_SET_MISSING'], true)) {
+        return ['result' => 'FAIL', 'reason' => 'ISOLATION_' . $isolation['predicate'], 'isolation' => $isolation];
+    }
+    $seen = []; $extras = []; $unresolved = false;
+    foreach ($included as $file) {
+        if (in_array($file, $taskFiles, true) || $file === $config) { continue; }
+        $id = substr($file, strlen($root) + 1);
+        $seen[] = $id;
+        if (isset($core[$id])) { continue; }
+        if (!isset($catalog[$id])) {
+            $extras[] = ['category' => 'UNKNOWN_CORE', 'component_id' => 'component_' . hash('sha256', $file), 'count' => 1];
+            $unresolved = true; continue;
+        }
+        $regular = is_file($file); $nonSymlink = !is_link($file) && realpath($file) === $file;
+        $entry = ['core_relative_id' => $id, 'regular' => $regular, 'non_symlink' => $nonSymlink];
+        if ($regular && $nonSymlink) {
+            $bytes = file_get_contents($file);
+            $entry['raw_sha256'] = hash('sha256', $bytes);
+            $entry['lf_sha256'] = hash('sha256', str_replace("\r\n", "\n", $bytes));
+            $entry['source_match'] = $entry['lf_sha256'] === $catalog[$id]['lf_sha256'];
+        } else { $entry['source_match'] = false; }
+        $unresolved = $unresolved || !$entry['source_match'];
+        $extras[] = $entry;
+    }
+    usort($extras, static fn($a, $b) => strcmp($a['core_relative_id'] ?? $a['component_id'], $b['core_relative_id'] ?? $b['component_id']));
+    $missing = array_values(array_diff(array_keys($core), $seen)); sort($missing);
+    return ['result' => 'PARTIAL', 'reason' => $unresolved ? 'CORE_IDENTITY_OR_PROVENANCE_UNRESOLVED' : 'CORE_IDENTITY_DISCOVERY_ONLY',
+        'isolation_pass' => false, 'schema_pass' => false, 'extras' => $extras, 'extra_count' => count($extras),
+        'missing' => array_map(static fn($id) => ['core_relative_id' => $id], $missing)];
+}

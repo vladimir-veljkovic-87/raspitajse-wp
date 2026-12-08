@@ -1,5 +1,5 @@
 def final_verification(payload, private, php, report, decision):
-    revision2 = payload.get('revision') == 2
+    revision2 = payload.get('revision', 0) >= 2
     php_identity = wp_identity = None
     if payload.get('mode') == 'RUNTIME':
         try:
@@ -66,10 +66,13 @@ def final_verification(payload, private, php, report, decision):
             raise Boundary('MUTATION_OR_TRANSPORT_ATTEMPT')
     else:
         report['write_diagnostic'] = dict(classification='UNRESOLVED_WRITE', reason='NOT_RUN_REVISION2' if revision2 else (resolver_reason if not diagnostic_ready else 'DIAGNOSTIC_NOT_APPROVED_BY_STATIC_ANALYSIS'))
+        if payload.get('revision') == 3:
+            report['write_diagnostic']['reason'] = 'NOT_RUN_REVISION3'
     if php_identity:
         recheck_executable(php_identity)
     report['attestor_count'] += 1
-    result = subprocess.run(base + [private + '/schema-cli.php', 'staging', private + '/manifest.json', private + '/deployed.json', private + '/core.json'],
+    discovery_args = ['identity-only', private + '/catalog.json'] if payload.get('identity_only') else []
+    result = subprocess.run(base + [private + '/schema-cli.php', 'staging', private + '/manifest.json', private + '/deployed.json', private + '/core.json'] + discovery_args,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=REPO)
     if php_identity:
         recheck_executable(php_identity)
