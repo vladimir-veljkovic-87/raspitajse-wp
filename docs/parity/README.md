@@ -1,5 +1,19 @@
 # Task 2.71.6 — vendor and configuration parity
 
+Current local decision package: **2.71.6.2**. See `decision-matrix-2.71.6.2.md`,
+`decisions-2.71.6.2.json`, `decision-status-2.71.6.2.json`,
+`release-plan-2.71.6.2.md` and `operator-decisions.md`.
+R3 closed the 17-model physical schema gap; parent launch acceptance remains open.
+The earlier execution notes below and `decisions.json` are historical records.
+No old raw evidence or approval record is overwritten.
+
+Run `tools/parity/run-decision-offline.sh` in Docker with `--network none` for
+this local package only: it does not run a collector, inventory or fixture lifecycle.
+`decision-package.py` emits separate evidence, decision-package and launch states;
+`--launch` returns nonzero while any pending gate remains. Its inputs are bound
+to immutable accepted Git blobs, and altered artifacts are rejected rather than
+promoted into approvals. The original parent `drift.py` also remains nonzero.
+
 Administrative closeout: `ACCEPTED: PRODUCTION_DATA_READINESS_IMPLEMENTED_PARITY_ITEMS_TRANSFERRED`.
 The accepted base is `9945a782e73c412cd9424d232b02edcda52abfea`. This accepts the 17-model
 inventory/lifecycle/privacy/fixture/schema-tooling implementation and its offline evidence;

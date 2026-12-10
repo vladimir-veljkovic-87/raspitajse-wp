@@ -1,0 +1,36 @@
+{
+  "decision_package_completeness": "PASS",
+  "evidence_completeness": {
+    "functional_and_operator": "EXPLICIT_GAPS",
+    "mechanical": "PASS",
+    "schema": "PASS_17"
+  },
+  "gate_counts_by_owner": {
+    "HOSTING_OPERATOR": 2,
+    "SITE_OPERATOR": 10
+  },
+  "gate_counts_by_type": {
+    "HOSTING_PANEL_ACTION": 2,
+    "LOCAL_CODE": 4,
+    "STAGING_FILE_CHANGE": 1,
+    "STAGING_RUNTIME_TEST": 2,
+    "USER_ENTITLEMENT_CONFIRMATION": 3
+  },
+  "launch_blockers": [
+    "CONFIG_DECISIONS",
+    "DATA_AUTHORITY",
+    "DEBUG_PRIVACY",
+    "ENTITLEMENT",
+    "FUNCTIONAL_RUNTIME",
+    "HISTORICAL_WRITE",
+    "HOST_OWNERSHIP",
+    "PREVIEW_REVIEW",
+    "RELEASE_PREP",
+    "STAGING_ACCEPTANCE",
+    "TEST_EXPORT",
+    "VERSION_BASELINE"
+  ],
+  "parent": "PARTIAL",
+  "release_launch_acceptance": "FAIL",
+  "result": "PASS_PARITY_DECISION_PACKAGE_COMPLETE_LAUNCH_GATES_OPEN"
+}
