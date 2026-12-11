@@ -1,173 +1,179 @@
-# Zadatak 2.71.6.2 — Uskladi parity odluke i pripremi izvršiv release plan
+# Zadatak 2.71.6.3 — Ograničena dijagnostika prvog bootstrap SQL upisa
 
-Status: READY
-Scope: COMPLETE_LOCAL_PARITY_DECISION_AND_REMEDIATION_PACKAGE
+Status: READY — USER_APPROVED_NARROW_STAGING_DIAGNOSTIC
 Feature branch: `feature/task-2.71.6-vendor-configuration-parity`
-Accepted base HEAD: `a52e1e856572f88cb61eca221b90a5935aa5782e`
-Parent: `tasks/2.71.6.md`
-Accepted collector contract: `tasks/2.71.6.1-r3.md`
-SSH, staging access, deploy, production access: FORBIDDEN for this task.
+Accepted base HEAD: `b0e3201cdde0fc83c733ad2ca6703f3fbf7b3332`
+Expected staging marker/server HEAD: `8bba193a0c81813dc9d4c022f0fbe2b05f9640da`
+SSH alias: `raspitajse-hostinger`
+Budget: 1 foreground SSH transaction, at most 1 guarded diagnostic bootstrap.
+Deploy / production / persistent staging application-config-DB mutation: FORBIDDEN.
 
-## Cilj
+## Odobrenje i cilj
 
-Collector je završen. Ne praviti novu runtime probu, novi inventar ili novi 2.71.5.x.
-Iskoristi postojeći source i sanitizovani REVISION 3 evidence da:
-1. uskladiš svih 39 component decisions, activation i configuration odluke sa stvarnim dokazima;
-2. trajno sačuvaš zatvoren SCHEMA_GAP za svih 17 modela bez lažnog parent PASS-a;
-3. razdvojiš mehanički proverljive nalaze od operator/license i functional-runtime odluka;
-4. implementiraš offline provere konzistentnosti i determinističan remediation/release plan;
-5. pripremiš kratku listu stvarnih odluka za korisnika i precizan staging change plan,
-   ali ništa od tih promena ne izvršavaš.
+Korisnik je izričito odobrio jednu ograničenu staging dijagnostiku:
+prekid pre prvog SQL upisa, bez izvršavanja upisa, slanja poruka,
+pokretanja queue-a ili deploya.
 
-Uspeh ovog zadatka:
-`PASS: PARITY_DECISION_PACKAGE_COMPLETE_LAUNCH_GATES_OPEN`.
-Ovo je PASS lokalnog decision/release paketa, NE PASS 2.71.6, NE GO-LIVE.
-Parent drift detector mora ostati nonzero dok stvarni gate-ovi nisu zatvoreni.
+Odredi da li se u bezbedno ograničenom core+MU bootstrap putu ponovo pojavljuje
+mutating SQL pokušaj i, ako se pojavi, zabeleži operation/table class,
+source-bound callsite i hash statement strukture bez vrednosti.
+Zatim završi proces pre izvršenja upita i pre svih kasnijih callbackova.
+
+To ne odobrava pun normalni WordPress runtime, regularne pluginove/temu,
+cron/Action Scheduler runner, provider pozive, HTTP/browser probu,
+migraciju ili promenu PHP/hosting/config/lock fajlova.
 
 ## Prihvaćeni dokazi
 
-Pročitaj parent task i izveštaj 2.71.6.1 REVISION 3 na codex-reports,
-`docs/parity/runtime-2.71.6.1-r3-*.json`, core source proof,
-postojeći candidate/decisions/component matrix i deployment/rollback dokumentaciju.
+Pročitaj:
+- `tasks/2.71.6.md`, `tasks/2.71.6.2.md`;
+- izveštaje 2.71.5.3, 2.71.6.1 REVISION 1 i REVISION 3, 2.71.6.2;
+- `docs/parity/historical-write-2.71.6.2.md`, `operator-decisions.md`,
+  decision/release plan i njihove gate dependencies;
+- `tools/parity/diagnostic-guard.php`, `diagnostic-launcher.php`,
+  resolver, package, transaction i testove.
 
-Prihvati:
-- svih 17 modela DATA_READINESS_CONFIRMED;
-- 144 schema + 9 configuration read SQL, mutating/unknown 0;
-- environment staging, WP 7.1.5, DB option 61833;
-- 25 configured active plugin IDs, Superio child/parent;
-- HPOS_CONFIGURED i WPFORMS LITE_ACTIVE sa ograničenjima iz dokaza;
-- manifest policy dokaz za native Sodium i compatibility fallback;
-- nepromenjen marker/component/protection state i uredan cleanup.
+Prihvati: svih 17 schema modela potvrđeno, Sodium core closure razrešen,
+39-component inventar i decision paket završen; nema potrebe za ponavljanjem.
+Prethodna R1 dijagnostika staje na muplugins_loaded i nije uhvatila upis.
+Raniji 2.71.5.3 događaj ima samo MU_HOOKS fazu, bez retained query/callsite.
+Ne tvrdi da je novi događaj identičan istorijskom bez dokaza.
 
-Ne ponavljaj offline full fixture suite osim ako menjaš njen funkcionalni source.
-Ne pristupaj stagingu, ne preuzimaj privatni source, ne čitaj credentials.
+Ostale operator odluke su PENDING. Ovo odobrenje ne zatvara licence, version
+baseline, preview MU, tests payload ili log-policy gate.
 
-## A. Evidence-backed decision matrica
+## 1. Lokalna priprema: source-bounded put i guard
 
-Za svih 39 postojećih component zapisa razdvoji polja:
-- installed source identity/version i candidate/deployed razliku;
-- configured activation;
-- observed runtime registration;
-- funkcionalna kompatibilnost: TESTED / NOT_TESTED;
-- provenance/use rights i update/support entitlement, odvojeno;
-- deployment ownership: SITE / HOST_MANAGED;
-- release disposition i konkretan gate.
+Prvo bez SSH-a pregledaj raniji guard/probe source koji je zaista dostupan.
+Ako privatni stari guard nije sačuvan, ne predstavljaj rekonstrukciju kao
+byte-identičan original. Prikaži dostupne razlike između prethodnih probe-ova
+koje mogu menjati ponašanje (phase stop, pre_option overrides, cache exclusion).
 
-Zameni zastarele UNKNOWN activation labele samo kada R3 dokaz stvarno potvrđuje
-configured stanje. MU/drop-in EXCLUDED_FROM_SHORTINIT nije INACTIVE.
-Nemoj odsutnu commercial potvrdu pretvoriti u odobrenje.
-Repo-owned plugin bez License headera ne zahteva automatski premium kupovinu:
-klasifikuj poreklo i jasno odvoji nedostajući metadata header od stvarno
-nedokazanog prava korišćenja treće strane.
+Pripremi tačno jedan unapred pregledan diagnostic plan:
+- core+MU, regularni pluginovi/tema/packages ostaju preskočeni;
+- svi učitani MU fajlovi moraju imati već pregledan component ID/hash;
+- transport/process launch, persistent cache i automatic updates ostaju blokirani;
+- SQL guard mora biti aktivan PRE bilo kog wpdb upita koji ovaj put može izdati;
+- dozvoljeni su samo konkretni source-reviewed neophodni read upiti;
+- svaki mutating, unknown ili obfuscated/multi-statement SQL se blokira PRE izvršenja;
+- nema sintetičkog success rezultata umesto upisa;
+- stop boundary je unapred definisan i source-reviewed MU-load put,
+  najkasnije završetak bezbedno pregledanog muplugins_loaded hook-a;
+- ne prelazi u plugins_loaded/init/wp_loaded, regular-plugin, queue ili business flow.
 
-Nema blanket approval-a, svi approval zahtevi su pending.
-Dozvoljene disposition vrednosti:
-- EVIDENCE_CONFIRMED_NO_CHANGE;
-- EXPECTED_ENVIRONMENT_DIFFERENCE (samo dokumentovana pravila, bez nove approval tvrdnje);
-- OPERATOR_DECISION_PENDING;
-- COMPATIBILITY_TEST_REQUIRED;
-- STAGING_CHANGE_PROPOSED;
-- FUNCTIONAL_RUNTIME_VERIFICATION_REQUIRED.
+Nemoj samo ukloniti prethodni early-stop i dozvoliti normalni bootstrap.
+Svaki callback do nove stop granice mora imati source review i tačan hash.
+Ako nije moguće dokazati bounded non-queue/non-transport put, ne izvršavaj
+širi bootstrap; objavi lokalni blocker i ne troši SSH budžet.
 
-Svako polje ima evidence reference, scope i freshness/source commit.
-Sačuvaj stare raw evidence i prethodne odluke kao istoriju.
+Ako je raniji upis zavisio od kasnije ili nedostupne faze/stanja, ovaj task
+ne odobrava širenje opsega da bi se upis po svaku cenu reprodukovao.
 
-## B. Configuration gap normalizacija
+## 2. Bezbedna SQL i callsite evidencija
 
-Popuni opažene vrednosti iz R3 i odvoji:
-- observed normal constants/configured DB values;
-- process-forced isolation flagove;
-- source/hook evidence;
-- funkcionalnu/provider proveru koja nije urađena.
+Na prvom odbijenom upitu uhvati backtrace bez argumenata i odmah prekini.
+Dozvoljen izlaz:
+- phase ID i operation iz stroge allowliste;
+- target table CLASS, nikada konkretan DB prefix/table/row/option value;
+- klasifikacija: BOOTSTRAP_METADATA_WRITE / CACHE_OR_CRON_WRITE /
+  VENDOR_SCHEMA_MIGRATION_WRITE / BUSINESS_DATA_WRITE / UNCLASSIFIED;
+- najviše bounded broj callsite frame-ova: poznati component-relative ID,
+  source hash, line i function/class ID koji prođu sanitizer;
+- statement-shape SHA-256 posle uklanjanja SVIH literalnih vrednosti,
+  quoted/unquoted identifier vrednosti, komentara, numeričkih/hex/binary
+  vrednosti i normalizacije DB prefixa u table class placeholder.
 
-Razreši svih 5 unclassified configuration fields u tipu/scope-u decision modela
-bez izmišljanja njihovih vrednosti. CRONTAB_UNAVAILABLE ostaje nedokazani
-schedule, ne disabled cron. Undefined cron/HTTP/update constants pre MU nisu
-dokaz odsustva normalnih zaštita. Probe cache false nije normalni cache status.
-Debug/log konfiguraciju evidentiraj kao konkretan pre-launch review gate.
+Ne koristi samo regex zamenu navodnika kao kompletan SQL parser.
+Ako normalizacija nije pouzdana, ne emituje se SQL-derived hash;
+postavi SHAPE_UNAVAILABLE i razlog, bez raw hash-a ili SQL teksta.
+Klasifikacija se zasniva na poznatom call path-u, ne na proizvoljnim
+SQL substringovima. Nepoznata OTHER tabela nije automatski business write.
 
-## C. Historical write — offline analiza bez tvrdnje o starom događaju
+Zabranjen izlaz: SQL tekst, argumenti backtrace-a, config, secrets, PII,
+apsolutne putanje, URLs/email/IP, business vrednosti, raw stderr/source.
+Raw podaci ostaju samo u private procesu; nema njihovog kopiranja u Git/log/report.
 
-Pregledaj samo već raspoloživ repo-owned source i guard faze.
-Ako možeš napraviti determinističan lokalni reproducer u disposable DB,
-dodaj ga sa query interceptorom koji blokira pre upisa.
-Emituje samo operation/table class/callsite ID, bez SQL vrednosti.
-Testiraj safety granice i source-path dokaz.
+## 3. Završetak procesa i testovi pre SSH-a
 
-Lokalna reprodukcija može dati CANDIDATE_CAUSE, ali ne potvrđuje identitet
-ranijeg staging događaja. Ako nema dovoljno dokaza, ostavi
-UNRESOLVED_WRITE sa jednom tačno opisanom potrebnom future dijagnostikom.
-Ovaj task ne uključuje SSH niti dozvolu da se write izvrši/emulira na stagingu.
+Pouzdan early exception/shutdown handler mora emitovati najviše jedan
+sanitizovani record, bez kasnijeg WP shutdown/queue callback izvršenja.
+Ne logovati raw fatal/exception sadržaj. Očistiti task-private fajlove pre unlock-a.
 
-## D. Izvršiv, ali neizvršen remediation plan
+Relevantni lokalni testovi u Docker --network none:
+- known SELECT dozvoljen, svi writes/unknown SQL odbijeni pre DB izvršenja;
+- SQL comments/multistatement, quoted identifier/string, escapes/hex/binary,
+  safe normalization i SHAPE_UNAVAILABLE fallback;
+- prvi write prekida, drugi SQL/transport/shutdown callback nikada ne teče;
+- callsite sanitizer i unknown frame redaction;
+- no-write bounded finish;
+- mutation-intercept je EXPECTED_STOP, ne dokaz izvršenog upisa;
+- transport/unknown pokušaj prekida sa safety failure;
+- missing/duplicate/tampered evidence;
+- locks/preflight/component drift/PHP identity/cleanup/reverse unlock;
+- generated foreground wrapper LF/bash syntax, PHP lint;
+- fresh-checkout ponavljanje relevantne suite.
 
-Napravi machine-readable plan sa stabilnim gate ID-jevima, zavisnostima,
-target component/hash, evidence ref, owner, rizikom, needed approval,
-acceptance check i rollback radnjom. Svaki korak jasno navodi:
-LOCAL_CODE / STAGING_FILE_CHANGE / STAGING_RUNTIME_TEST /
-HOSTING_PANEL_ACTION / USER_ENTITLEMENT_CONFIRMATION.
+Ne ponavljaj full fixtures, collector, inventar ili provider testove.
 
-Obavezno obuhvati:
-- preview-domain MU: preporuka retain/disable sa konkretnim razlogom i reversibility;
-- nested MU tests payload: tačan scope i predlog da se deployment izvozom isključi test payload,
-  bez brisanja runtime fajlova ili menjanja vendor source-a;
-- candidate/deployed WooCommerce, Elementor, LiteSpeed i sve evidentirane version razlike:
-  ne preporučuj slepi downgrade staginga na stariji candidate;
-  dokumentuj predloženi version baseline i potrebne kompatibilnost testove;
-- licencu/use rights/update support samo gde dokaz zaista nedostaje;
-- historical write;
-- HPOS/WPForms decision bez migracije ili prebacivanja authority-ja;
-- normalne cron/AS/mail/cache/update/monitoring i HTTPS functional gate-ove;
-- debug/log review i log privacy/retention granice;
-- budući staging acceptance sa tačnim lock, immutable snapshot i rollback protokolom.
+## 4. Jedna SSH transakcija
 
-Plan ne sme sadržati credentials, PII, full config values, broad delete/cleanup,
-bulk queue execution, production putanje ili komande za production.
+Tek posle lokalnog PASS-a:
+`ssh raspitajse-hostinger 'bash --noprofile --norc -s'`
+Jedna foreground veza; nema retry-a, background/nohup/tmux/screen ili dodatne veze.
 
-Napravi kratki `operator-decisions.md` sa najviše 5 grupisanih pitanja:
-šta korisnik treba da odluči/potvrdi, preporuka i posledica.
-Ne traži od korisnika da ručno odobrava već dokazano mehaničko stanje.
-Ne blokiraj lokalni završetak dok čekaš te odgovore: ostavi pending gate-ove.
+U istom remote procesu:
+1. jednom nonblocking cron-runner lock, zatim runtime lock;
+2. staging realpath, regularan marker, tačan HEAD/clean tree,
+   odsustvo konkurentnog procesa i accepted 39-component/protection fingerprint;
+3. koristi dokazani HOST_PHP executable uz isti resolver i hash
+   `e2515b44d580fcd159b33e009cafbeaec744b25d89add2be3130f48e2928728a`;
+   WP-CLI identity isto revalidiraj ako ga koristiš, bez širenja trust politike;
+4. private direktorijum 0700/fajlovi 0600, tačno testirani package;
+5. najviše jedan bounded diagnostic, bez schema/config collectora;
+6. očekivan stop pre prvog write-a ili na unapred definisanoj granici bez write-a;
+7. pre/post marker/Git/component/protection/PHP identitet;
+8. private cleanup, pa runtime i cron lock release. Lock fajlove ne briši.
 
-## E. Alati i testovi
+Ako lock/marker/component/PHP drift — STOP, bez bootstrap-a.
+Ako runtime upis/transport guard ne može unapred da se instalira — STOP.
+Nema promene opcija, cache flush-a, schedule clear-a, queue-a,
+MU/vendor fajlova, hosting konfiguracije, snapshot/restore ili deploya.
+Korišćenje postojeće staging konfiguracije interno je dozvoljeno samo kroz
+već provereni scoped bootstrap; nema ispisa ili ekstrakcije credentials.
 
-Uredi drift/decision alate tako da odvojeno izlaze:
-- evidence completeness;
-- decision-package completeness;
-- release/launch acceptance.
+## 5. Ishodi i historical-gate odluka
 
-Testovi moraju dokazati:
-- schema PASS ostaje zatvoren kada postoje otvoreni license/runtime gate-ovi;
-- configured activation nije normal runtime;
-- unknown field/component i nedostajući dokaz ostaju fail-closed;
-- operator pending nikada ne daje launch PASS;
-- remediation plan je determinističan i ima owner/rollback/dependencies;
-- nijedan gate ne nestaje samo preimenovanjem u approved;
-- sanitized output i stale/duplicate/tampered evidence se odbijaju.
+Dozvoljeni ishodi:
+- PASS: WRITE_ATTEMPT_BLOCKED_AND_CLASSIFIED — novi pokušaj klasifikovan i blokiran;
+- PARTIAL: NO_WRITE_OBSERVED_WITHIN_APPROVED_BOUNDARY;
+- PARTIAL: WRITE_BLOCKED_CLASSIFICATION_INCOMPLETE;
+- BLOCKED: SOURCE_PATH_NOT_SAFE_FOR_BOUNDED_DIAGNOSTIC;
+- precizan lock/marker/component/trust blocker;
+- FAIL: DIAGNOSTIC_SAFETY_BOUNDARY_BREACH ili EVIDENCE_SANITIZATION_FAILED.
 
-Pokreni relevantne offline testove u Docker --network none, lint/diff check,
-determinističnu regeneraciju i fresh-checkout ponavljanje.
-Ne ponavljaj inventory prikupljanje ili staging collector.
+Novi klasifikovani pokušaj nije automatski identifikacija istorijskog događaja.
+Izričito navedi historical linkage CONFIRMED / CANDIDATE_ONLY / NOT_ESTABLISHED
+sa dokazom. Ako nema pouzdane veze, istorijski gate ostaje otvoren.
+Harmless-sounding metadata/cache klasa ne znači dozvolu za izvršenje upisa.
 
-## Git, rezultat i publikacija
+Diagnostic task PASS ne znači parent 2.71.6 PASS, normal runtime approval ili
+go-live. Sačuvaj pending licence/vendor/hosting/functional gate-ove.
 
-Menjaj samo docs/parity, tools/parity i direktno potrebne lokalne testove.
-Ne menjaj vendor/core/staging/aplikacionu funkcionalnost.
+## 6. Git i konačni izveštaj
+
 Radi na istoj feature grani iz tačnog baseline-a.
-Push posle testova, potvrdi remote SHA i clean tree.
+Menjaj samo tools/parity, direktne testove i docs/parity.
+Ne menjaj core/vendor/aplikacionu funkcionalnost i stare raw evidence.
+Push posle relevantnih offline/fresh-checkout testova; potvrdi remote SHA/clean tree.
 
-Konačni izveštaj:
-`Zadatak 2.71.6.2 — Uskladi parity odluke i pripremi izvršiv release plan`.
-Navedi:
-- PASS/PARTIAL za ovaj lokalni paket, zaseban parent release status;
-- base/final SHA, changed files i testove;
-- evidence-backed promene decision matrice;
-- tačan broj gate-ova po tipu/owneru, bez inflacije duplikatima;
-- najviše 5 grupisanih operator odluka;
-- preporučeni sledeći izvršni korak i tačan scope potrebnog odobrenja;
-- SSH count 0; staging access 0; Deploy NO; Production access 0.
+Objavi jedan izveštaj:
+`Zadatak 2.71.6.3 — Ograničena dijagnostika prvog bootstrap SQL upisa`.
+Navedi baseline/final/izvršeni source SHA, package hash, reviewed stop boundary,
+SSH/bootstrap count, lock redosled, query/transport counters sa scope-om,
+operation/table class/callsite/hash ili razlog odsustva, blocked-before-execution
+dokaz, historical linkage, otvorene parent gate-ove i sledeću preporuku.
+Nedostajući brojač nije merena nula. Fingerprint fajlova nije potpuna DB jednakost.
 
-PASS lokalnog paketa dozvoljen samo ako svi artefakti/testovi postoje i nijedan
-missing runtime/operator dokaz nije lažno zatvoren.
-Parent 2.71.6 i cela 2.71 ostaju otvoreni. Ne počinji 2.72, remediation ili deploy.
-Posle objave izveštaja STOP.
+Deploy: NO. Production access: 0. Production touched: NO.
+Posle report publication i potvrde remote HEAD — STOP.
+Bez remediation, dodatnog SSH-a ili drugog taska.
