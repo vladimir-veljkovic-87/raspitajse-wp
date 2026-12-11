@@ -1,7 +1,7 @@
 # Codex Execution Report
 
 - Task: Zadatak 2.71.6.3 — Lokalni nastavak, statički pregled i offline dokazi
-- Task ID: 2.71
+- Task ID: 2.71.6.3
 - Result: PARTIAL
 - Recorded at (UTC): 2026-12-11T15:29:42Z
 - Source branch: feature/task-2.71.6-vendor-configuration-parity
