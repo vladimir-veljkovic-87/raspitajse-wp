@@ -1,0 +1,25 @@
+{
+  "task": "2.71.6.3",
+  "specification": "44dcc76f5aead68da20ad2fa6ad8c59c0bebb8e0",
+  "baseline": "b0e3201cdde0fc83c733ad2ca6703f3fbf7b3332",
+  "result": "BLOCKED",
+  "reason": "SOURCE_PATH_NOT_SAFE_FOR_BOUNDED_DIAGNOSTIC",
+  "ssh_count": 0,
+  "bootstrap_count": 0,
+  "historical_linkage": "NOT_ESTABLISHED",
+  "runtime_counters": "NOT_MEASURED",
+  "hash_scope": "LF_NORMALIZED_LOCAL_BASELINE_SOURCE",
+  "sources": {
+    "wp-includes/class-wpdb.php": "e15403e90032dd0508811301505e491d4212de5152581a98f51b744a1a3903bd",
+    "tools/parity/diagnostic-guard.php": "34426efe6d3649d6d47bb7fa29faa3bc0d1787bc85901138d907c2a650ba8132",
+    "tools/parity/diagnostic-launcher.php": "ad590dd2a5822ac76789f1098076eb9590be44cbd94e45e25ae46303641f235e",
+    "tools/parity/resolver.py": "e732bc43454740541f45b7a0e303be9dc5c2b785b59d28caf2d7220223bfd33f",
+    "tools/parity/package.py": "07f0a83db105a145f9ac4fa1a01863c52f3b6c306e5e8af1dcfabbc9cfc99c9e",
+    "tools/parity/transaction.py": "00c6f401c9c8ee6a2a88d721fb2fbcc8d70543340610436fbf62bfea53af9d84"
+  },
+  "host_preview_source_retained": false,
+  "host_preview_expected_sha256": "ccedfe9be0bce8e941274a519bfea4ca686a7cc0a1f0cedccdbb39384d8764f4",
+  "retained_original_guard_raw_sha256": "6f396b06d1339e6cf17577665c727d1a51b4d050ff90a3e1b840bdb262cb6657",
+  "package_sha256": "NOT_CREATED",
+  "remote_executed_sha": "NOT_EXECUTED"
+}
