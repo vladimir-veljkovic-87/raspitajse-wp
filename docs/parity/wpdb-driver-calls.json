@@ -1,0 +1,248 @@
+{
+    "source_id": "wp-includes/class-wpdb.php",
+    "source_sha256": "e15403e90032dd0508811301505e491d4212de5152581a98f51b744a1a3903bd",
+    "hash_scope": "LF_NORMALIZED",
+    "callsites": [
+        {
+            "line": 927,
+            "method": "set_charset",
+            "driver": "mysqli_set_charset",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 935,
+            "method": "set_charset",
+            "driver": "mysqli_query",
+            "effect_class": "SQL_EXECUTION",
+            "query_filter_path": "BYPASSES_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 951,
+            "method": "set_sql_mode",
+            "driver": "mysqli_query",
+            "effect_class": "SQL_EXECUTION",
+            "query_filter_path": "BYPASSES_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 957,
+            "method": "set_sql_mode",
+            "driver": "mysqli_fetch_array",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 985,
+            "method": "set_sql_mode",
+            "driver": "mysqli_query",
+            "effect_class": "SQL_EXECUTION",
+            "query_filter_path": "BYPASSES_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1197,
+            "method": "select",
+            "driver": "mysqli_select_db",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1277,
+            "method": "_real_escape",
+            "driver": "mysqli_real_escape_string",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1803,
+            "method": "print_error",
+            "driver": "mysqli_error",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1930,
+            "method": "flush",
+            "driver": "mysqli_free_result",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1939,
+            "method": "flush",
+            "driver": "mysqli_more_results",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1940,
+            "method": "flush",
+            "driver": "mysqli_next_result",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1966,
+            "method": "db_connect",
+            "driver": "mysqli_report",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1968,
+            "method": "db_connect",
+            "driver": "mysqli_init",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1990,
+            "method": "db_connect",
+            "driver": "mysqli_real_connect",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 1993,
+            "method": "db_connect",
+            "driver": "mysqli_real_connect",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2126,
+            "method": "check_connection",
+            "driver": "mysqli_query",
+            "effect_class": "SQL_EXECUTION",
+            "query_filter_path": "BYPASSES_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2273,
+            "method": "query",
+            "driver": "mysqli_errno",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2293,
+            "method": "query",
+            "driver": "mysqli_error",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2311,
+            "method": "query",
+            "driver": "mysqli_affected_rows",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2315,
+            "method": "query",
+            "driver": "mysqli_insert_id",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2324,
+            "method": "query",
+            "driver": "mysqli_fetch_object",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 2353,
+            "method": "_do_query",
+            "driver": "mysqli_query",
+            "effect_class": "SQL_EXECUTION",
+            "query_filter_path": "ORDINARY_QUERY_SINK",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 3728,
+            "method": "strip_invalid_text",
+            "driver": "mysqli_character_set_name",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 3941,
+            "method": "load_col_info",
+            "driver": "mysqli_num_fields",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 3944,
+            "method": "load_col_info",
+            "driver": "mysqli_fetch_field",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 4020,
+            "method": "bail",
+            "driver": "mysqli_error",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 4021,
+            "method": "bail",
+            "driver": "mysqli_connect_errno",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 4022,
+            "method": "bail",
+            "driver": "mysqli_connect_error",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 4054,
+            "method": "close",
+            "driver": "mysqli_close",
+            "effect_class": "CONNECTION_SESSION_OR_DRIVER_STATE",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        },
+        {
+            "line": 4219,
+            "method": "db_server_info",
+            "driver": "mysqli_get_server_info",
+            "effect_class": "RESULT_OR_HANDLE_HELPER",
+            "query_filter_path": "NOT_SQL_QUERY_FILTER",
+            "offline_boundary": "INTERCEPTED_BEFORE_FAKE_DRIVER"
+        }
+    ],
+    "runtime": "BLOCKED"
+}

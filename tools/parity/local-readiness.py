@@ -12,12 +12,21 @@ SOURCE_PATHS = (
     'tools/parity/resolver.py',
     'tools/parity/package.py',
     'tools/parity/transaction.py',
+    'tools/parity/pre-driver-boundary.php',
+    'tools/parity/pre-driver-test-child.php',
+    'tools/parity/test-pre-driver.py',
+    'tools/parity/audit-wpdb-driver.php',
+    'docs/parity/wpdb-driver-calls.json',
+    'tools/parity/local-readiness.py',
+    'tools/parity/test-local-readiness.py',
+    'tools/parity/run-local-readiness-offline.sh',
 )
-BASELINE = 'b0e3201cdde0fc83c733ad2ca6703f3fbf7b3332'
+BASELINE = '41e4d0c0f63f579c2e09819c9f0e5f0dd5ef02c9'
 BLOCKERS = [
     'RUNTIME_PROHIBITED_BY_CURRENT_USER_SCOPE',
     'COMPLETE_HOST_MU_SOURCE_REVIEW_MISSING',
-    'PRE_DRIVER_SQL_BOUNDARY_NOT_ESTABLISHED',
+    'PRE_DRIVER_RUNTIME_INTEGRATION_NOT_ESTABLISHED',
+    'PROCESS_NETWORK_FILESYSTEM_ISOLATION_NOT_ESTABLISHED',
     'STAGING_RUNTIME_PROTECTIONS_NOT_REVALIDATED',
 ]
 
@@ -36,7 +45,7 @@ def inspect_sources(root, evidence):
     valid = (
         evidence.get('task') == '2.71.6.3'
         and evidence.get('baseline') == BASELINE
-        and evidence.get('hash_scope') == 'LF_NORMALIZED_LOCAL_BASELINE_SOURCE'
+        and evidence.get('hash_scope') == 'LF_NORMALIZED_LOCAL_REVIEWED_SOURCE'
         and isinstance(evidence.get('sources'), dict)
         and set(evidence['sources']) == set(SOURCE_PATHS)
     )
@@ -59,6 +68,7 @@ def inspect_sources(root, evidence):
     return {
         'local_source_identity': 'PASS',
         'source_count': len(SOURCE_PATHS),
+        'boundary_scope': 'PINNED_OFFLINE_COPY_FAKE_DRIVER_ONLY',
         'runtime': 'BLOCKED',
         'blockers': list(BLOCKERS),
         'runtime_execution': 'NOT_PERFORMED',

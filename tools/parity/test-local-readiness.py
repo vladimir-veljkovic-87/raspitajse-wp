@@ -18,7 +18,7 @@ class ReadinessTests(unittest.TestCase):
         self.addCleanup(self.private.cleanup)
         self.root = Path(self.private.name)
         self.evidence = dict(task='2.71.6.3', baseline=module.BASELINE,
-                             hash_scope='LF_NORMALIZED_LOCAL_BASELINE_SOURCE', sources={})
+                             hash_scope='LF_NORMALIZED_LOCAL_REVIEWED_SOURCE', sources={})
         for relative in module.SOURCE_PATHS:
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -30,7 +30,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(result['local_source_identity'], 'PASS')
         self.assertEqual(result['runtime'], 'BLOCKED')
         self.assertEqual(result['runtime_counters'], 'NOT_MEASURED')
-        self.assertIn('PRE_DRIVER_SQL_BOUNDARY_NOT_ESTABLISHED', result['blockers'])
+        self.assertIn('PRE_DRIVER_RUNTIME_INTEGRATION_NOT_ESTABLISHED', result['blockers'])
         self.assertEqual(result, module.inspect_sources(self.root, self.evidence))
 
     def test_crlf_matches_declared_normalized_scope(self):
