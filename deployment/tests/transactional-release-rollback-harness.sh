@@ -45,6 +45,12 @@ with tempfile.TemporaryDirectory(prefix="raspitajse-transaction-test-") as direc
     write(script, prepared)
     owned = "wp-content/plugins/raspitajse-communications"
     retired = "wp-content/plugins/hostinger-ai-assistant"
+    mu = Path("wp-content/mu-plugins")
+    for name in ["tests/modified", "tests/deleted", "runtime.php", "obsolete.php"]:
+        write(repo/mu/name, "baseline")
+        write(site/mu/name, "existing")
+    write(site/mu/"tests/server-only", "preserve")
+    protected = fingerprint(site/mu/"tests")
     write(repo/retired/"file", "retired")
     write(site/retired/"file", "retired-runtime")
     roots = "index.php license.txt readme.html wp-activate.php wp-blog-header.php wp-comments-post.php wp-cron.php wp-links-opml.php wp-load.php wp-login.php wp-mail.php wp-settings.php wp-signup.php wp-trackback.php xmlrpc.php".split()
@@ -57,6 +63,10 @@ with tempfile.TemporaryDirectory(prefix="raspitajse-transaction-test-") as direc
     run("git","add",".")
     run("git","commit","-qm","baseline")
     previous=run("git","rev-parse","HEAD")
+    for name in ["tests/modified", "tests/new", "runtime.php", "tests-extra/file", "nested/tests/file"]:
+        write(repo/mu/name, "release")
+    (repo/mu/"tests/deleted").unlink()
+    (repo/mu/"obsolete.php").unlink()
     write(repo/owned/"changed","release")
     write(repo/owned/"new","release")
     write(repo/owned/"new-directory/nested","release")
@@ -81,11 +91,17 @@ with tempfile.TemporaryDirectory(prefix="raspitajse-transaction-test-") as direc
     assert snapshot.is_dir()
     manifest=json.loads((snapshot/"manifest.json").read_text())
     assert all("superio" not in p for p in manifest["plan"])
+    assert not any(p.startswith("site/wp-content/mu-plugins/tests/") for p in manifest["plan"])
     original=fingerprint(snapshot)
     mode("snapshot-release",success=False)
     assert original==fingerprint(snapshot)
     vendor_untouched=fingerprint(site/"wp-content/themes/superio")
     mode("changed")
+    assert fingerprint(site/mu/"tests") == protected
+    assert not (site/mu/"obsolete.php").exists()
+    for name in ["runtime.php", "tests-extra/file", "nested/tests/file"]:
+        assert (site/mu/name).read_text() == "release"
+    print("PASS changed MU export, protected deletions and rollback plan")
     assert vendor_untouched==fingerprint(site/"wp-content/themes/superio")
     assert not (site/retired).exists()
     write(site/owned/"changed","new")
@@ -203,4 +219,21 @@ with tempfile.TemporaryDirectory(prefix="raspitajse-transaction-test-") as direc
     assert not (site/retired).exists()
     print("PASS absent marker and retired root restored without invented content")
     print("PASS transactional package/owned/absence/drift/state restore; duplicate, corruption and wrong-key rejection")
+    for root in ["themes/superio-child", "plugins/wp-job-board-pro",
+                 "plugins/wp-job-board-pro-wc-paid-listings", "plugins/raspitajse-commerce"]:
+        write(repo/"wp-content"/root/"tests/keep", "included")
+    run("git", "add", ".")
+    run("git", "commit", "-qm", "full export fixture")
+    run("git", "push", "-q")
+    write(site/mu/"stale.php", "remove")
+    mode("full")
+    assert fingerprint(site/mu/"tests") == protected
+    assert not (site/mu/"stale.php").exists()
+    assert (site/"wp-content/plugins/raspitajse-commerce/tests/keep").read_text() == "included"
+    shutil.rmtree(site/mu)
+    mode("full")
+    assert not (site/mu/"tests").exists()
+    for name in ["runtime.php", "tests-extra/file", "nested/tests/file"]:
+        assert (site/mu/name).read_text() == "release"
+    print("PASS full MU export, receiver protection and ordinary stale deletion")
 PYTHON

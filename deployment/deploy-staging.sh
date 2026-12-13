@@ -48,7 +48,7 @@ CORE_TOP_LEVEL_FILES=(
   "xmlrpc.php"
 )
 
-DEPLOY_PATHS=("${ALLOWLIST[@]}" "${PACKAGE_TREE_ROOTS[@]}" "${CORE_TOP_LEVEL_FILES[@]}")
+DEPLOY_PATHS=("${ALLOWLIST[@]}" "${PACKAGE_TREE_ROOTS[@]}" "${CORE_TOP_LEVEL_FILES[@]}" ":(exclude)wp-content/mu-plugins/tests")
 PACKAGE_SNAPSHOT_ROOT="/home/u601262303/deploy-state/raspitajse-core-wpforms-snapshots-v2"
 VENDOR_RECONCILE_ROOTS=(
   "wp-content/themes/superio"
@@ -318,6 +318,7 @@ restore_packages() {
 
 full_deploy() {
   local path
+  local -a filters
 
   echo "Starting full staging deploy from ${BRANCH} (${HEAD_SHA})."
 
@@ -328,7 +329,12 @@ full_deploy() {
     mkdir -p "${TARGET_SITE_ROOT}/${path}"
 
     echo "Syncing ${path}"
-    rsync -a --checksum --no-times --omit-dir-times --delete-delay --itemize-changes -- \
+    filters=()
+    if [[ "${path}" == "wp-content/mu-plugins" ]]; then
+      # Anchored exclusion also protects the receiver during --delete-delay.
+      filters=(--exclude=/tests)
+    fi
+    rsync -a --checksum --no-times --omit-dir-times --delete-delay --itemize-changes "${filters[@]}" -- \
       "${REPO_DIR}/${path}/" \
       "${TARGET_SITE_ROOT}/${path}/"
   done
@@ -547,6 +553,8 @@ for vendor in vendors:
     if any(under(p, vendor) for p in changed):
         plan.add(vendor)
 for path in changed:
+    if under(path, "wp-content/mu-plugins/tests"):
+        continue
     if any(under(path, r) for r in allowed) and not any(under(path, r) for r in plan):
         plan.add(path)
 for path in retired:

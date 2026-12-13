@@ -60,7 +60,8 @@ try:
     def under(p, root):
         return p == root or p.startswith(root + '/')
     changed = [os.fsdecode(p) for p in git('diff', '--name-only', '--no-renames', '-z', previous, head).split(b'\0') if p]
-    selected = [p for p in changed if any(under(p, r) for r in owned)]
+    selected = [p for p in changed if any(under(p, r) for r in owned)
+                and not under(p, 'wp-content/mu-plugins/tests')]
     comm = 'wp-content/plugins/raspitajse-communications'
     paths = sorted(set(packages + roots + selected + [comm] + retired))
     observed = [repo / p for p in paths] + [target / p for p in paths] + [marker, manifest]

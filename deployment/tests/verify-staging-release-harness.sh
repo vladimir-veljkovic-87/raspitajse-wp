@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory(prefix='raspitajse-verifier-') as tmp:
     write(repo/'wp-includes/version.php',b"<?php $wp_version = '7.1.5';")
     git('add','.'); git('commit','-qm','previous'); previous=git('rev-parse','HEAD')
     (repo/owned/'deleted').unlink(); shutil.rmtree(repo/retired)
+    write(repo/owned/'tests/fixture.php')
     names=['space name','tab\tname','line\nname']
     for name in names: write(repo/owned/name,b'new')
     git('add','.'); git('commit','-qm','release'); head=git('rev-parse','HEAD')
@@ -38,6 +39,7 @@ with tempfile.TemporaryDirectory(prefix='raspitajse-verifier-') as tmp:
         if p.name=='.git': continue
         if p.is_dir(): shutil.copytree(p,site/p.name)
         else: shutil.copy2(p,site/p.name)
+    shutil.rmtree(site/owned/'tests')
     marker.write_bytes((head+'\n').encode())
     checksum=hashlib.sha256(b'fixture').hexdigest()
     tree=hashlib.sha256((checksum+'  ./file\n').encode()).hexdigest()
