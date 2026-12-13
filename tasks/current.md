@@ -1,24 +1,22 @@
-# Zadatak 2.72.2 — Registracija, prijava i resetovanje lozinke
+# Zadatak 2.72.3 — Prava pristupa kandidata, poslodavaca i administratora
 
 Status READY • Faza 2.72 — Security, Privacy & Account Lifecycle
 
-Kreiraj granu `feature/task-2.72.2-account-auth` iz commita `2a2e195fc0a1cbdc034cee477403cdb92585a784` na `feature/task-2.72.1-log-privacy`. Ako grana već postoji, proveri poreklo i nastavi uz očuvanje zatečenog rada. Prethodni lokalni PASS je u `reports/latest.md` na codex-reports commitu `af39202ab41c7a5584923c9ada2e21398f897446`.
+Kreiraj `feature/task-2.72.3-account-access` iz commita `537bae94603caba0d5c961a1f7f1fb0833b95084` na `feature/task-2.72.2-account-auth`. Ako grana postoji, proveri poreklo i nastavi uz očuvanje izmena. Izveštaj 2.72.2 je na codex-reports u `reports/latest.md` na commitu `0ad997802ecb62433a9926901453879c1fec012a`.
 
 ## Cilj
 
-U jednom zadatku sprovedi lokalnu implementaciju i regresione provere za korisničke tokove kandidata i poslodavaca. Osloni se na postojeće WordPress mehanizme i projektne integracije. Prati samo relevantne forme, njihove serverske obrade i povratne poruke. Zadrži ispravno postojeće ponašanje i dopuni kontrole gde nedostaju. Izmene drži u kodu projekta, kroz postojeće hookove, pluginove ili child temu. Ne menjaj core ili vendor pakete.
+U jednom zadatku uskladi serverske provere pristupa i prikaz opcija u korisničkom panelu. Implementiraj potrebne izmene u projektnom kodu i dokaži ponašanje lokalnim testovima. Koristi postojeće WordPress mogućnosti, WP Job Board Pro veze naloga sa profilom i postojeće provere paketa. Ne menjaj core, vendor kod, cene ili sadržaj paketa.
 
-1. Registracija — na serveru validiraj obavezna polja u odgovarajućem koraku i podržane tipove naloga. Dozvoli samo postojeće javne uloge kandidata i poslodavca. Sačuvaj odvojene tokove registracije i dopune profila, postojeću validaciju telefona, prevode i pravila aktivacije. Odbijena prijava za registraciju ne sme napraviti korisnika ili nepotpun profil. Proveri ponašanje kod duplikata.
-2. Prijava — koristi postojeću WordPress autentifikaciju i pravila statusa naloga. Sačuvaj ispravna lokalna preusmerenja za obe uloge i bezbednu podrazumevanu destinaciju. Ne izlaži detalje naloga u javnim porukama o neuspešnoj prijavi.
-3. Oporavak lozinke — koristi postojeći WordPress postupak za proveru i poništavanje ključa. Javni odgovor na zahtev za oporavak ne otkriva postojanje naloga. Zadrži ispravan tok za važeći zahtev i prevedene poruke. Lozinke, ključevi i kompletni linkovi za oporavak ne pripadaju logovima ili izveštaju.
-4. Očuvaj provere zahteva na prilagođenim formama i serversku validaciju pre izmene stanja. Zadrži zaštitu pošte i obe ispravke iz 2.72.1. Ne uvodi novi sistem naloga, poslovna pravila paketa ili izmene hostinga.
+1. Iz postojećih projektnih pravila i koda izdvoji kratku tabelu prava za gosta, kandidata, poslodavca bez i sa odgovarajućim pravom iz paketa i ovlašćenog administratora. Obuhvati korisnički panel, prikaz i uređivanje sopstvenog profila, upravljanje oglasima i prijavama, kao i pristup bazi kandidata. Razlikuj javni prikaz oglasa od privatnih radnji. Ne uvodi nova poslovna prava na osnovu naziva paketa.
+2. Primeni provere na serveru pre prikaza privatnih podataka ili izmene stanja u relevantnim projektnim obradama. Koristi identitet trenutnog naloga, odgovarajuće ovlašćenje, vlasništvo ili postojeću vezu sa oglasom i važeće pravo iz paketa gde se zahteva. Sačuvaj postojeće namenske administratorske tokove. Provera nonce-a za izmene dopunjuje proveru prava.
+3. Uskladi navigaciju i preusmerenja sa istim pravilima. Proveri postojeće ponašanje menija 2186 i povratak na /user-dashboard/ bez petlje. Sačuvaj legitimni pristup poslodavca prijavama na sopstveni oglas u skladu s pravilima projekta, odvojeno od pristupa celoj bazi kandidata. Ako su poslovna pravila protivrečna, navedi konkretan konflikt i dovrši nezavisne izmene.
+4. Očuvaj registraciju, prijavu, oporavak lozinke i privatnost logova iz 2.72.1–2.72.2. Posebna obrada CV fajlova, priloga i privatnih poruka ostaje za 2.72.4.
 
-## Lokalna verifikacija
+## Provere i objava
 
-Koristi sintetičke naloge u izdvojenom lokalnom okruženju. Dozvoljen je lokalni WordPress sa zasebnom privremenom bazom i test konfiguracijom, bez pristupa spoljnim servisima. Presretni poštu lokalno bez slanja. Testiraj stvarne projektne obrade za obe uloge, uspešan i odbijen tok registracije i prijave, postojeći i nepostojeći nalog pri oporavku, uspešnu promenu lozinke i odbijanje nevažećeg, isteklog i već iskorišćenog ključa. Proveri odgovore, uloge, stanje naloga i preusmerenja. Za izmenjene kontrole pokaži razliku pre i posle. Pokreni relevantne regresije, uključujući test-debug-privacy.php, lint i git diff --check. Ponovi ciljane provere iz čistog checkouta završnog commita.
+Koristi izolovani lokalni WordPress i privremenu MariaDB po uzoru na tools/account/run.sh. Koristi samo sintetičke podatke, po dva naloga kandidata i poslodavaca, gosta i administratora. Proveri dozvoljene i odbijene radnje iz tabele kroz postojeće obrade, uključujući tuđi profil, oglas i prijavu, kao i aktivno, odsutno i isteklo pravo na bazu kandidata prema postojećem modelu. Za odbijene radnje potvrdi odsustvo privatnih podataka u odgovoru i nepromenjeno poslovno stanje. Za dozvoljene potvrdi rezultat i tačan obuhvat promene. Testiraj serverska pravila nezavisno od vidljivosti menija.
 
-Ako neka integracija nije dostupna lokalno, dovrši nezavisni rad i precizno razdvoji simulirane provere od stvarnih WordPress rezultata. Ne prijavljuj neizvršene tokove kao PASS.
+Pokreni relevantne regresije iz 2.72.1 i 2.72.2, PHP lint i git diff --check. Ponovi ciljane provere iz čistog checkouta finalnog commita. Razdvoji stvarne integracije od zamenskih implementacija. Prijavi PARTIAL ako ključna prava nisu proverena. Bez stvarne pošte, plaćanja, tajni, SSH-a, staginga, produkcije, merge-a ili deploya. Ne ponavljaj kompletan inventar.
 
-## Objava
-
-Pushuj novu feature granu, potvrdi udaljeni SHA i objavi jedan sanitizovan izveštaj pod ID-em 2.72.2 na codex-reports. Navedi početni i završni SHA, izmene, tabelu rezultata po toku i ulozi, ograničenja i direktan link. Bez stvarnih podataka, tajni, SSH-a, staginga, produkcije, merge-a ili deploya. Ne ponavljaj kompletan inventar. Otvorene stavke 2.71 ostaju uslovi za lansiranje.
+Pushuj novu feature granu i potvrdi udaljeni SHA. Na codex-reports objavi jedan sanitizovan izveštaj sa ID-em 2.72.3, početnim i završnim SHA, izmenama, rezultatima po ulozi i radnji, ograničenjima i direktnim linkom. Otvoreni uslovi 2.71 ostaju za lansiranje.
