@@ -6,7 +6,7 @@ require $root . '/tools/data-readiness/privacy.php';
 require $root . '/wp-content/plugins/raspitajse-communications/tests/private-message-notifications-harness.php';
 function sanitize_email($value) { return $value; }
 function wp_json_encode($value, $flags) { return json_encode($value, $flags | JSON_THROW_ON_ERROR); }
-function get_the_title($id) { return 'TITLE_FIXTURE_81'; }
+function get_the_title($id) { return 22 === $id ? 'EMPLOYER_FIXTURE' : 'TITLE_FIXTURE_81'; }
 function get_the_date($format, $id) { return '2030-01-01'; }
 function ensure_privacy($ok, $label) {
     if (!$ok) { fwrite(STDERR, "Unexpected result: $label\n"); exit(1); }
@@ -15,8 +15,17 @@ function capture_privacy($callback) {
     $path = tempnam(sys_get_temp_dir(), 'dp-');
     ensure_privacy($path && ini_set('error_log', $path) !== false, 'private capture');
     try {
+        ensure_privacy(error_log("CAPTURE_START"), "capture start");
         $callback();
-        return file_get_contents($path);
+        ensure_privacy(error_log("CAPTURE_END"), "capture end");
+        $raw = file_get_contents($path);
+        ensure_privacy(is_string($raw), "capture read");
+        $lines = explode("\n", str_replace("\r\n", "\n", $raw));
+        ensure_privacy(array_pop($lines) === "", "complete record");
+        $lines = preg_replace("/^\\[[0-9]{2}-[A-Za-z]{3}-[0-9]{4} [0-9:]{8} [A-Za-z_+0-9\\/:-]+\\] /", "", $lines);
+        ensure_privacy(array_shift($lines) === "CAPTURE_START" && array_pop($lines) === "CAPTURE_END", "capture controls");
+        ensure_privacy(!in_array('', $lines, true), 'unexpected blank record');
+        return implode("\n", $lines);
     } finally {
         ini_restore('error_log');
         unlink($path);
@@ -43,46 +52,65 @@ foreach ($markers as $marker) {
 echo "PASS fixture rejection and private-message observation\n";
 define('SMTP_HOST', $markers['password']);
 $diagnostic = capture_privacy(fn() => Raspitajse_Communications_Transport::configure_phpmailer((object)$markers));
-ensure_privacy(str_contains($diagnostic, 'SMTP transport skipped: missing SMTP_PORT.'), 'SMTP positive control');
+ensure_privacy($diagnostic === '[Raspitajse Communications] SMTP transport skipped: missing SMTP_PORT.', 'SMTP positive control');
 require $root . '/wp-content/mu-plugins/raspitajse-staging-mail-safety.php';
 $mail = ['to' => $markers['mail'], 'subject' => 'fixture', 'message' => $markers['payload'],
     'headers' => ['Authorization: Bearer '.$markers['auth'], 'Cookie: sid='.$markers['cookie'],
         'X-Phone: '.$markers['phone'], 'X-Secret: '.$markers['password']]];
 $blocked = capture_privacy(fn() => ensure_privacy(apply_filters('pre_wp_mail', null, $mail) === false, 'block'));
-ensure_privacy(str_contains($blocked, 'Email blocked:'), 'block positive control');
+ensure_privacy($blocked === '[Raspitajse staging mail safety] Email blocked: RASPITAJSE_STAGING_MAIL_TO is missing or invalid.', 'block positive control');
 foreach ($markers as $marker) {
     ensure_privacy(!str_contains($diagnostic.$blocked, $marker), 'constant diagnostics');
 }
 echo "PASS missing SMTP setting and missing staging recipient diagnostics\n";
 define('RASPITAJSE_STAGING_MAIL_TO', 'sink@example.test');
-$redirect = capture_privacy(function () use ($mail) {
+$mail['attachments'] = ['ATTACHMENT_FIXTURE'];
+$expectedHeaders = $mail['headers'];
+$mail['headers'] = array_merge($expectedHeaders, ['To: to@example.test', 'Cc: cc@example.test', 'Bcc: bcc@example.test']);
+$failures = [];
+ob_start();
+$redirect = capture_privacy(function () use ($mail, $expectedHeaders) {
     $GLOBALS['test_hooks']['wp_mail'][PHP_INT_MIN][0][0]($mail);
-    $rewritten = $GLOBALS['test_hooks']['wp_mail'][PHP_INT_MAX][0][0]($mail);
-    ensure_privacy($rewritten['to'] === RASPITAJSE_STAGING_MAIL_TO, 'redirect');
+    $rewritten = $GLOBALS['test_hooks']['wp_mail'][PHP_INT_MAX][0][0](['subject' => 'changed']);
+    ensure_privacy($rewritten['to'] === RASPITAJSE_STAGING_MAIL_TO
+        && $rewritten['subject'] === '[STAGING] fixture'
+        && $rewritten['headers'] === $expectedHeaders
+        && $rewritten['message'] === $mail['message']
+        && $rewritten['attachments'] === $mail['attachments'], 'redirect behavior');
 });
-ensure_privacy(str_contains($redirect, 'Redirecting email.'), 'redirect positive control');
-foreach ($markers as $key => $marker) {
-    echo 'MU redirect ', $key, str_contains($redirect, $marker) ? " EXPOSED\n" : " ABSENT\n";
+if (ob_get_clean() !== '' || $redirect !== '[Raspitajse staging mail safety] Redirecting email.') {
+    $failures[] = 'redirect';
 }
-// Load only the tracked admin callback, never theme bootstrap or transport settings.
-$lines = file($root . '/wp-content/themes/superio-child/functions.php');
-$fragment = implode('', array_slice($lines, 53, 60));
-ensure_privacy(str_starts_with($fragment, 'function my_custom_page_callback() {')
-    && str_ends_with(trim($fragment), '}'), 'callback boundary');
-$tmp = tempnam(sys_get_temp_dir(), 'callback-');
-try {
-    file_put_contents($tmp, "<?php\n".$fragment);
-    require $tmp;
-} finally { unlink($tmp); }
+// Extract the named declaration only. Inline HTML and interpolated strings are tokens.
+$tokens = token_get_all(file_get_contents($root . '/wp-content/themes/superio-child/functions.php'));
+$fragment = '';
+$depth = 0;
+foreach ($tokens as $i => $token) {
+    if ($fragment === '') {
+        if (!is_array($token) || $token[0] !== T_FUNCTION
+            || ($tokens[$i+2][1] ?? '') !== 'my_custom_page_callback') { continue; }
+    }
+    $fragment .= is_array($token) ? $token[1] : $token;
+    if ($token === '{' || (is_array($token) && in_array($token[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) { ++$depth; }
+    if ($token === '}' && --$depth === 0) { break; }
+}
+ensure_privacy($fragment !== '' && $depth === 0, 'callback boundary');
+eval($fragment);
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST = ['job_id' => '701'];
-$GLOBALS['test_meta'][701] = ['_job_apply_email' => $markers['mail'], '_job_address' => $markers['phone'],
-    '_job_salary' => $markers['payload'], '_job_employer_posted_by' => 22];
-ob_start();
-$theme = capture_privacy('my_custom_page_callback');
-ob_end_clean();
-ensure_privacy(str_contains($theme, 'Job ID from POST: 701'), 'theme positive control');
-foreach (['mail', 'phone', 'payload'] as $key) {
-    echo 'Theme ', $key, str_contains($theme, $markers[$key]) ? " EXPOSED\n" : " ABSENT\n";
+foreach (['with_employer' => 22, 'without_employer' => 0] as $case => $employer) {
+    $GLOBALS['test_meta'][701] = ['_job_apply_email' => $markers['mail'], '_job_address' => $markers['phone'],
+        '_job_salary' => $markers['payload'], '_job_expiry_date' => '2031-01-01', '_job_employer_posted_by' => $employer];
+    ob_start();
+    $theme = capture_privacy('my_custom_page_callback');
+    $html = ob_get_clean();
+    $expected = ($employer ? '<p>Employer Name: EMPLOYER_FIXTURE</p>' : '')
+        . '<p>Job Title: TITLE_FIXTURE_81</p><p>Employer Name: ' . ($employer ? 'EMPLOYER_FIXTURE' : '') . '</p>';
+    $form = strpos($html, '<form method="POST">');
+    if ($theme !== '' || $form === false || trim(substr($html, 0, $form)) !== $expected) {
+        $failures[] = $case;
+    }
 }
-echo "Diagnostic complete. EXPOSED is a privacy finding, never a redaction pass.\n";
+foreach ($failures as $case) { fwrite(STDERR, "FAIL privacy $case\n"); }
+ensure_privacy(!$failures, 'privacy regressions');
+echo "PASS fixed redirect and both job branches\n";

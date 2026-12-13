@@ -55,9 +55,6 @@ function my_custom_page_callback() {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($_POST['job_id']) && is_numeric($_POST['job_id'])) {
             $job_id = intval($_POST['job_id']);
-            
-            // Log the Job ID from POST
-            error_log("Job ID from POST: " . print_r($job_id, true));
 
             // Retrieve job data
             $job_title = get_the_title($job_id);
@@ -67,34 +64,17 @@ function my_custom_page_callback() {
             $job_apply_email = get_post_meta($job_id, '_job_apply_email', true);
             $location = get_post_meta($job_id, '_job_address', true);
             $salary = get_post_meta($job_id, '_job_salary', true);
-            
-            // Log each value
-            error_log("Job Title: " . $job_title);
-            error_log("Job URL: " . $job_url);
-            error_log("Job Publish Date: " . $job_publish_date);
-            error_log("Job Expiry Date: " . $job_expiry_date);
-            error_log("Job Apply Email: " . $job_apply_email);
-            error_log("Location: " . $location);
-            error_log("Salary: " . $salary);
 
 			// Fetch the employer ID from the job post
 			$employer_id = get_post_meta($job_id, '_job_employer_posted_by', true);
-			// Log employer name
-			error_log("Employer ID: " . $employer_id); // Log the employer ID to check if it's correct
-			
+			$employer_name = '';
 			if ($employer_id) {
 				// Get the title of the employer
 				$employer_name = get_the_title($employer_id);
 
-				// Log employer name
-				error_log("Employer Name: " . $employer_name);
 				echo "<p>Employer Name: $employer_name</p>"; // Display employer name
-			} else {
-				error_log("No employer ID found for job ID: $job_id");
 			}
 
-// 			error_log("Employer Name: " . $employer_name); // Log the employer name
-            
             // Provide user feedback
             echo "<p>Job Title: $job_title</p>";
             echo "<p>Employer Name: $employer_name</p>";

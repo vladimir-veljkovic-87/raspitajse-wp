@@ -158,20 +158,10 @@ add_filter(
             }
         }
 
-        $original_to      = isset( $original['to'] ) ? $original['to'] : ( isset( $atts['to'] ) ? $atts['to'] : array() );
         $original_headers = isset( $original['headers'] ) ? $original['headers'] : ( isset( $atts['headers'] ) ? $atts['headers'] : array() );
         $original_subject = isset( $original['subject'] ) ? (string) $original['subject'] : ( isset( $atts['subject'] ) ? (string) $atts['subject'] : '' );
 
-        error_log(
-            '[Raspitajse staging mail safety] Redirecting email. Original recipients: ' .
-            wp_json_encode(
-                array(
-                    'to'      => $original_to,
-                    'headers' => $original_headers,
-                ),
-                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-            )
-        );
+        error_log( '[Raspitajse staging mail safety] Redirecting email.' );
 
         $atts['to']      = $recipient;
         $atts['subject'] = raspitajse_staging_mail_safety_subject( $original_subject );
