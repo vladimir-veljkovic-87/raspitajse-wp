@@ -4,6 +4,85 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / 'docs/parity'
+PIN = 'b0e3201cdde0fc83c733ad2ca6703f3fbf7b3332'
+CURRENT = ('candidate.json', 'runtime-2.71.6.1-r3-derived.json',
+           'decisions-2.71.6.2.json', 'runtime-2.71.6.1-r3-b.json')
+
+
+def indexed(rows):
+    result = {}
+    for row in rows:
+        if row['id'] in result:
+            raise ValueError('DUPLICATE_COMPONENT')
+        result[row['id']] = row
+    return result
+
+
+def normalized(record):
+    # Component order carries no authority. Preserve every other field.
+    container = record.get('inventory', record)
+    return canonical(dict(record, **({'inventory': dict(container, components=indexed(container['components']))}
+                                     if 'inventory' in record else {'components': indexed(container['components'])})))
+
+
+def compare_current(candidate, evidence, decisions, raw):
+    for name, record in zip(CURRENT, (candidate, evidence, decisions, raw)):
+        blob = subprocess.check_output(['git', 'show', PIN + ':docs/parity/' + name],
+                                       cwd=ROOT, stderr=subprocess.DEVNULL)
+        if normalized(record) != normalized(json.loads(blob, object_pairs_hook=no_duplicates)):
+            raise ValueError('UNSUPPORTED_OR_CHANGED_RECORD')
+    known = indexed(candidate['components'])
+    actual = indexed(raw['inventory']['components'])
+    matrix = indexed(decisions['components'])
+    if (len(actual) != 39 or set(actual) != set(matrix) or not known.keys() <= actual.keys()
+            or actual != indexed(evidence['inventory']['components'])):
+        raise ValueError('COMPONENT_COVERAGE')
+    gates = indexed(decisions['gates'])
+    rows = []
+    for ident, item in sorted(matrix.items()):
+        source = item['installed_source']
+        identity = source['value']
+        for side, component in [('candidate', known.get(ident, {})), ('deployed', actual[ident])]:
+            if (identity[side + '_sha256'] != component.get('fingerprint', 'ABSENT')
+                    or identity[side + '_version'] != component.get('version', 'ABSENT')):
+                raise ValueError('IDENTITY_MISMATCH')
+        owner = item['deployment_ownership']['value']
+        disposition = item['release_disposition']['value']
+        activation = item['configured_activation']['value']
+        if (owner not in ('SITE', 'HOST_MANAGED') or not source['evidence_ref']
+                or activation != evidence['activation'][ident] or not item['gates']
+                or disposition not in ('STAGING_CHANGE_PROPOSED', 'COMPATIBILITY_TEST_REQUIRED',
+                                       'EVIDENCE_CONFIRMED_NO_CHANGE', 'FUNCTIONAL_RUNTIME_VERIFICATION_REQUIRED')):
+            raise ValueError('UNSUPPORTED_CLASSIFICATION')
+        for key in item['gates']:
+            gate = gates[key]
+            targets = [t for t in gate['targets'] if t['component_id'] == ident]
+            if len(targets) != 1 or not gate['owner'] or any(
+                    targets[0][k] != identity[k] for k in ('candidate_sha256', 'deployed_sha256')):
+                raise ValueError('GATE_TARGET_MISMATCH')
+        rows.append(dict(id=ident, status='CLASSIFIED', owner=owner, activation=activation,
+                         action=disposition, evidence_ref=source['evidence_ref'], gates=item['gates'],
+                         candidate_sha256=identity['candidate_sha256'], deployed_sha256=identity['deployed_sha256'],
+                         decision_acceptance='PENDING', launch='BLOCKED'))
+    # This immutable package contains no operator approvals or historical resolution.
+    errors = ['PENDING:' + key for key in sorted(gates) if gates[key]['status'] == 'PENDING']
+    if decisions['historical_write']['value'] != 'RESOLVED':
+        errors.append('UNRESOLVED_OR_UNEXPECTED_WRITE')
+    models = raw['schema']['models']
+    if len(models) != 17 or any(m['data_readiness_status'] != 'DATA_READINESS_CONFIRMED'
+                                for m in models.values()):
+        errors.append('SCHEMA_GAP')
+    if not (raw['component_fingerprint_unchanged'] and raw['marker_git_protections_unchanged']):
+        errors.append('TOCTOU_OR_STATE_DRIFT')
+    if not errors:
+        raise ValueError('NO_APPROVAL_CONTRACT_FOR_ARCHIVED_PACKAGE')
+    return dict(result='FAIL', classification='CONFIRMED', classified=len(rows), unconfirmed=0,
+                decision_acceptance='PENDING', launch='BLOCKED', errors=errors, components=rows,
+                source_commit=PIN, decision_version=decisions['task'], inputs=list(CURRENT))
 
 CONFIG_FIELDS = {'environment', 'wp_version', 'db_core_version', 'db_runtime_version', 'php_version', 'db_engine_version', 'db_charset', 'db_collation', 'db_sql_mode',
                  'hpos_authority', 'wpforms_edition', 'debug', 'debug_log', 'cron_disabled', 'updates_disabled', 'http_blocked',
@@ -35,6 +114,8 @@ def safe(v, field='', activation_ids=frozenset()):
         return all(re.fullmatch(r'[A-Za-z0-9_]+', k) and not re.search(r'password|private_key|license_key|api_key|credential', k, re.I) and safe(x, k, activation_ids) for k, x in v.items())
     return False
 def compare(candidate, evidence, decisions):
+    if 'format' in decisions and decisions.get('task') == '2.71.6.2':
+        return compare_current(candidate, evidence, decisions, load(DOCS / CURRENT[3]))
     if not safe(candidate) or not safe(evidence.get('inventory', {})) or not safe(decisions):
         raise ValueError('SECRET_OR_UNSAFE_VALUE')
     activation_ids = {c['id'] for c in candidate['components']} | {c['id'] for c in evidence['inventory']['components']}
@@ -105,6 +186,14 @@ def markdown(result):
     rows += ['', 'Errors:'] + ['- ' + e for e in result['errors']]
     return '\n'.join(rows) + '\n'
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--current']:
+        try:
+            result = compare_current(*(load(DOCS / name) for name in CURRENT))
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.SubprocessError):
+            print('CLASSIFICATION_REJECTED LAUNCH_BLOCKED')
+            sys.exit(2)
+        print(json.dumps(result, sort_keys=True, indent=2))
+        sys.exit(1)
     result = compare(load(sys.argv[1]), load(sys.argv[2]), load(sys.argv[3]))
     Path(sys.argv[4] + '.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
     Path(sys.argv[4] + '.md').write_text(markdown(result))

@@ -46,3 +46,14 @@ decisions.json output-prefix` returns nonzero when acceptance evidence is incomp
 The offline literal analyzer always leaves `diagnostic_allowed=false`; a separate
 explicit review of its sanitized call identifiers and risks must bind any diagnostic
 decision to the same inventory fingerprint. Component names are not trust evidence.
+### Current component comparison
+
+Run `python3 tools/parity/drift.py --current` in a checkout containing commit
+`b0e3201cdde0fc83c733ad2ca6703f3fbf7b3332`. The JSON joins the candidate,
+raw R3 B, derived activation and 2.71.6.2 decisions by ID, version and fingerprint.
+The four deployed-only components require an explicit absent candidate identity.
+Ownership identifies responsibility and does not prove operator confirmation.
+Exit 1 means the archived package still blocks launch. Exit 2 rejects the inputs.
+This version has no approval path. Use the positional CLI with historical
+decisions only to reproduce prior results. Run `python3 tools/parity/test-current-drift.py`
+for the focused offline regressions.
