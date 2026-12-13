@@ -127,11 +127,21 @@ final class Raspitajse_Communications_Candidate_Application_Tracking {
         if ( is_wp_error( $context ) ) {
             return false;
         }
+        if ( ! $user_id ) {
+            return false;
+        }
+        if ( class_exists( 'Raspitajse_Account_Access' ) ) {
+            return (int) $user_id === get_current_user_id()
+                && Raspitajse_Account_Access::profile( 'candidate' ) === $context['candidate_id'];
+        }
         $candidate_id = absint( WP_Job_Board_Pro_User::get_candidate_by_user_id( absint( $user_id ) ) );
         return $candidate_id > 0 && $candidate_id === $context['candidate_id'];
     }
 
     public static function actor_can_manage( $actor_id, $application_id, $context = null ) {
+        if ( class_exists( 'Raspitajse_Account_Access' ) && ( ! $actor_id || (int) $actor_id !== get_current_user_id() ) ) {
+            return false;
+        }
         if ( ! class_exists( 'WP_Job_Board_Pro_User' ) || ! class_exists( 'WP_Job_Board_Pro_Job_Listing' ) ) {
             return false;
         }
@@ -152,6 +162,10 @@ final class Raspitajse_Communications_Candidate_Application_Tracking {
             return false;
         }
         if ( absint( $actor_id ) === $canonical_actor ) {
+            if ( class_exists( 'Raspitajse_Account_Access' ) ) {
+                return $canonical_actor === get_current_user_id()
+                    && Raspitajse_Account_Access::job( true, $context['job_id'] );
+            }
             return WP_Job_Board_Pro_User::is_employer( $canonical_actor );
         }
         return WP_Job_Board_Pro_User::is_employee( $actor_id )

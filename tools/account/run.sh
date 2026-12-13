@@ -22,8 +22,9 @@ for role in candidate employer; do
         echo "PASS $role $case"
     done
 done
+php -d sendmail_path=/bin/false tools/account/access.php
 php -n tools/parity/test-debug-privacy.php
 php -n wp-content/plugins/raspitajse-communications/tests/candidate-application-tracking-harness.php
 php -n wp-content/plugins/raspitajse-communications/tests/private-message-notifications-harness.php
-for f in tools/account/check.php wp-content/mu-plugins/raspitajse-account-auth.php; do php -l "$f"; done
+for f in tools/account/access.php wp-content/mu-plugins/raspitajse-account-access.php tools/account/check.php wp-content/mu-plugins/raspitajse-account-auth.php; do php -l "$f"; done
 bash -n tools/account/run.sh
