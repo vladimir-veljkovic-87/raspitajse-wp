@@ -1,27 +1,31 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.71.6.5 — DEBUG_PRIVACY: lokalni predlog i provere
-- Task ID: 2.71.6.5
-- Result: PARTIAL
-- Recorded at (UTC): 2026-12-13T13:20:06Z
-- Source branch: feature/task-2.71.6-vendor-configuration-parity
-- Source HEAD: 4482fa676ed1039dc477fff242fc7346851eedf5
+- Task: Zadatak 2.72.1 — Zaštita privatnosti u logovima pošte i oglasa
+- Task ID: 2.72.1
+- Result: PASS
+- Recorded at (UTC): 2026-12-13T13:33:49Z
+- Source branch: feature/task-2.72.1-log-privacy
+- Source HEAD: 2a2e195fc0a1cbdc034cee477403cdb92585a784
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
 ## Task report
 
-Lokalni pregled i predlog završeni. DEBUG_PRIVACY PENDING, redakcija nije prošla na dva mesta. Parent 2.71.6 PARTIAL. Nema novih launch uslova.
-Baseline 11b82b5ffbf1de76bde042302383335abd87b533 bio je čist HEAD i potvrđen predak. Finalni lokalni i remote feature SHA 4482fa676ed1039dc477fff242fc7346851eedf5. Samo docs/parity/debug-privacy-2.71.6.5.md i tools/parity/test-debug-privacy.php. Runtime, arhiva, konfiguracija i reporting helper u repozitorijumu nepromenjeni.
+## Dve lokalne ispravke — PASS
 
-PHP 8.3 CLI -n, Docker --network none, read-only i privremeni tmpfs. Radni checkout i svež izdvojeni checkout potrebnih fajlova finalnog commita dali iste rezultate. Bez WordPress bootstrapa, DB/cache konekcija ili stvarnih logova. PHP lint i git diff --check PASS. candidate-application-tracking-harness.php i private-message-notifications-harness.php PASS. rs2715_privacy odbija sintetički email i Authorization kao fixture validator. Failure hook privatnih poruka emituje samo kind/result. Status prijave emituje application_id/result, ne prosleđivati ID u log. Nedostajući SMTP parametar i blokada bez inboxa emituju samo fiksnu dijagnostiku bez sentinela.
+Specifikacija 1dff9b23dfc71ff0d007878a0a5be3c8d230314c. Prethodni nalaz 2.71.6.5 na e8fc386fd0e762ab0eade606709348170c809b70.
+Polazna grana feature/task-2.71.6-vendor-configuration-parity ostala je na 4482fa676ed1039dc477fff242fc7346851eedf5. Novi feature/task-2.72.1-log-privacy i udaljeni HEAD potvrđeni na 2a2e195fc0a1cbdc034cee477403cdb92585a784. Čisto radno stablo.
 
-Direktan privremeni PHP error_log capture — nalazi
-- wp-content/mu-plugins/raspitajse-staging-mail-safety.php:165–174 izlaže email i zaglavlja sa sintetičkim telefonom, Authorization, Cookie i tajnom. Telo odsutno. JSON enkodiranje nije redakcija. Zameniti dinamički izlaz fiksnim statusom.
-- wp-content/themes/superio-child/functions.php my_custom_page_callback:60,72–78,83,90,93 beleži ID i sirove podatke oglasa/poslodavca. Izolovani callback potvrđuje email, telefon u adresi i payload u metapodatku zarade. Ukloniti dinamičke pozive. Nema runtime izmena.
+- wp-content/mu-plugins/raspitajse-staging-mail-safety.php — stara proba otkriva primaoca, telefon, Authorization, Cookie i tajnu iz zaglavlja. Telo nije bilo u logu. Sada se beleži samo fiksni status. Uklonjena je samo promenljiva namenjena logovanju. Originalna zaglavlja ostaju za oporavak. Prioriteti su sačuvani.
+- wp-content/themes/superio-child/functions.php — stari callback beleži ID i podatke oglasa i poslodavca. Proba potvrđuje kontakt i sintetički sadržaj metapodataka. Uklonjeni su dinamički ispisi i njihovi komentari. Inicijalizacija praznog imena sprečava upozorenje bez poslodavca uz isti prazan prikaz.
+- tools/parity/test-debug-privacy.php — stvarni callback izdvojen PHP tokenima bez fiksnih linija. Dve kontrolne poruke u privatnom privremenom fajlu potvrđuju uspešno hvatanje. Provereni su naslov i prikaz poslodavca u obe grane i odsustvo dijagnostike. Za poštu se proveravaju blokada bez inboxa, jedini bezbedni primalac, filtriranje To/Cc/Bcc, oporavak zaglavlja, naslova, tela i priloga i tačan fiksni status.
 
-PROPOSED — SITE_OPERATOR da odobri režim i imenovane čitaoce. Na stagingu sva tri WP debug flag-a false, PHP prikaz isključen. Samo odobrena sintetička dijagnostika do 30 minuta uz WP_DEBUG true, DISPLAY false i WP_DEBUG_LOG kao privatnu apsolutnu putanju van web root-a, uz filtriranje pre upisa. Produkcija nezavisno sva tri false. Direktorijum 0700, fajl 0600, namenska prava i evidentiran privremeni pristup. Rotacija dnevno ili na 5 MiB, aktivni plus tri arhive, ukupno do 20 MiB i do 72 h sa kopijama. Samo fiksni statusi bez PII, tela, zaglavlja, tajni ili SQL vrednosti. Ako cilj nije bezbedan obustaviti dijagnostiku bez javnog fallback-a.
+## Rezultati
 
-R3 WP_DEBUG i WP_DEBUG_LOG enabled su arhivirani SHORTINIT podaci. Normalni runtime, PHP/vendor greške, downstream sinkovi i hosting kontrole NOT_VERIFIED. Posle odobrenih ispravki ponoviti sentinele. Posebno odobrena buduća staging provera treba da potvrdi web/CLI režim, odbijanje HTTP i neovlašćenog čitanja, opoziv, rotaciju, istek i nedostupan target. Pri neuspehu vratiti samo izolovanu izmenu na bezbedno stanje pod postojećim lock protokolom, bez širokog brisanja. Sada rollback nije potreban.
-SSH 0. Staging access 0. Deploy NO. Production access 0. Production touched: NO.
+Pre izmena pokrenuta originalna proba. Konačni test na starom aplikacionom kodu vraća 1 uz tri detekcije (redirect, sa poslodavcem, bez poslodavca). Na izmenjenom kodu sve tri prolaze. Prošlo u radnom i čistom lokalnom sparse checkoutu potrebnih fajlova tačnog commita uz PHP 8.3 CLI -n, Docker --network none, read-only i tmpfs. Prošli su i provere sintetičkog validatora, SMTP dijagnostike i blokade, private-message-notifications-harness.php, candidate-application-tracking-harness.php, PHP lint sva tri fajla i git diff --check. Bez stvarne pošte, logova, DB, tajni, WordPress bootstrapa ili ponovnog inventara.
+
+## Granice
+
+Faza 2.71 ostaje otvorena za lansiranje. Politika logovanja, pristup, rotacija, zadržavanje i serverske kontrole čekaju odluku i zasebnu proveru. Pre budućeg deploya obavezno ponovo pregledati izmenjeni MU fajl, verifikovati novi otisak i zaštitno ponašanje. Istorijski dokazi i zaštitni otisci nisu menjani. Nema merge-a, SSH-a, staginga ili hosting promena. Deploy NO. Production touched: NO.
+Objava preko privremene kopije standardnog helpera prilagođene lokalnoj putanji i numeraciji.
