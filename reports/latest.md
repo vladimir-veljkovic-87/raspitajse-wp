@@ -1,31 +1,41 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.72.1 — Zaštita privatnosti u logovima pošte i oglasa
-- Task ID: 2.72.1
+- Task: Zadatak 2.72.2 — Registracija, prijava i resetovanje lozinke
+- Task ID: 2.72.2
 - Result: PASS
-- Recorded at (UTC): 2026-12-13T13:33:49Z
-- Source branch: feature/task-2.72.1-log-privacy
-- Source HEAD: 2a2e195fc0a1cbdc034cee477403cdb92585a784
+- Recorded at (UTC): 2026-12-13T13:46:03Z
+- Source branch: feature/task-2.72.2-account-auth
+- Source HEAD: 537bae94603caba0d5c961a1f7f1fb0833b95084
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
 ## Task report
 
-## Dve lokalne ispravke — PASS
+## Lokalni rezultat
+PASS za lokalni obim iz codex-tasks f403faa408ecf30bccca2189e0787da81f517b19.
+Grana feature/task-2.72.2-account-auth polazi od 2a2e195fc0a1cbdc034cee477403cdb92585a784 na feature/task-2.72.1-log-privacy.
+[Potvrđen udaljeni commit 537bae94603caba0d5c961a1f7f1fb0833b95084](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/537bae94603caba0d5c961a1f7f1fb0833b95084). Čist checkout.
 
-Specifikacija 1dff9b23dfc71ff0d007878a0a5be3c8d230314c. Prethodni nalaz 2.71.6.5 na e8fc386fd0e762ab0eade606709348170c809b70.
-Polazna grana feature/task-2.71.6-vendor-configuration-parity ostala je na 4482fa676ed1039dc477fff242fc7346851eedf5. Novi feature/task-2.72.1-log-privacy i udaljeni HEAD potvrđeni na 2a2e195fc0a1cbdc034cee477403cdb92585a784. Čisto radno stablo.
+- wp-content/mu-plugins/raspitajse-account-auth.php proverava javne forme pre WPJB upisa, koristi wp_signon i retrieve_password i ograničava odredišta na lokalni sajt. Postojeća obrada profila ostaje u WPJB.
+- tools/account/check.php proverava odgovore i stanje baze po zahtevu.
+- tools/account/run.sh izoluje privremenu MariaDB i pokreće regresije.
 
-- wp-content/mu-plugins/raspitajse-staging-mail-safety.php — stara proba otkriva primaoca, telefon, Authorization, Cookie i tajnu iz zaglavlja. Telo nije bilo u logu. Sada se beleži samo fiksni status. Uklonjena je samo promenljiva namenjena logovanju. Originalna zaglavlja ostaju za oporavak. Prioriteti su sačuvani.
-- wp-content/themes/superio-child/functions.php — stari callback beleži ID i podatke oglasa i poslodavca. Proba potvrđuje kontakt i sintetički sadržaj metapodataka. Uklonjeni su dinamički ispisi i njihovi komentari. Inicijalizacija praznog imena sprečava upozorenje bez poslodavca uz isti prazan prikaz.
-- tools/parity/test-debug-privacy.php — stvarni callback izdvojen PHP tokenima bez fiksnih linija. Dve kontrolne poruke u privatnom privremenom fajlu potvrđuju uspešno hvatanje. Provereni su naslov i prikaz poslodavca u obe grane i odsustvo dijagnostike. Za poštu se proveravaju blokada bez inboxa, jedini bezbedni primalac, filtriranje To/Cc/Bcc, oporavak zaglavlja, naslova, tela i priloga i tačan fiksni status.
+## Dokazi
+| Tok | Kandidat | Poslodavac | Pre i posle |
+|---|---|---|---|
+| Registracija | PASS | PASS | Ranije je nepodržana uloga postajala kandidat. Sada se odbija bez novog korisnika ili profila. Obe forme upisuju tačnu ulogu i povezan profil. |
+| Validacija | PASS | PASS | Odbijeni duplikat, izostavljeno polje, nevažeći oblik polja, nepodudaranje lozinki, izostavljen nonce, neispravan telefon, konflikt uloge i tipa i nepoznat tip. Broj korisnika i profila ostao isti. |
+| Aktivacija | PASS | PASS | Odobren nalog dobija redirect. Administrativno odobravanje ostavlja pending bez redirecta. |
+| Prijava | PASS | PASS | Ranije je poruka otkrivala denied. Sada pending, denied, nepoznat nalog i pogrešna lozinka daju isti neuspeh. Uspeh potvrđen identitetom i ulogom posle promene lozinke. Lokalni URL očuvan, spoljni i prazan vraćaju početnu stranu. |
+| Oporavak | PASS | PASS | Ranije je sam zahtev promenio lozinku. Sada javni odgovor ostaje isti za poznat, nepoznat i neodobren nalog. Samo odobren dobija presretnutu poruku. Lozinka ostaje do potvrde. |
+| Ključ | PASS | PASS | Core odbija neispravan, istekao i iskorišćen ključ. Važeći omogućava promenu, stara lozinka prestaje da važi. |
 
-## Rezultati
+Docker bez mreže, sintetički nalozi, lokalni socket. Svež klon završnog SHA prošao 34/34 scenarija uključujući reprodukciju starog ponašanja bez novog dodatka. PASS za test-debug-privacy.php, candidate-application-tracking-harness.php, private-message-notifications-harness.php, PHP lint, bash -n i git diff --check prema roditelju.
 
-Pre izmena pokrenuta originalna proba. Konačni test na starom aplikacionom kodu vraća 1 uz tri detekcije (redirect, sa poslodavcem, bez poslodavca). Na izmenjenom kodu sve tri prolaze. Prošlo u radnom i čistom lokalnom sparse checkoutu potrebnih fajlova tačnog commita uz PHP 8.3 CLI -n, Docker --network none, read-only i tmpfs. Prošli su i provere sintetičkog validatora, SMTP dijagnostike i blokade, private-message-notifications-harness.php, candidate-application-tracking-harness.php, PHP lint sva tri fajla i git diff --check. Bez stvarne pošte, logova, DB, tajni, WordPress bootstrapa ili ponovnog inventara.
+## Granice provere
+Stvarni WordPress, WPJB class-user, AJAX hookovi, nonce, korisnici, profili i provera ključa. Istek simuliran filterom vremena važenja. CMB polja, podešavanja, jezičko mapiranje i WPJB šabloni pošte zamenjeni testnim implementacijama. CAPTCHA isključena. Core pošta presretnuta lokalno. Odredišta proverena na filterima. Browser, stvarna isporuka, aktivna CAPTCHA i kompletna instalacija sa svim dodacima nisu provereni. Nema izmene core, vendora ili zaštite pošte.
+Privremena kopija codex-report.sh prilagođena lokalnoj putanji i trodelnom ID-u.
+Bez SSH, staginga, kompletnog inventara, merge-a ili deploya. Rollback nije potreban. Otvoreni uslovi 2.71 ostaju obavezni za lansiranje.
 
-## Granice
-
-Faza 2.71 ostaje otvorena za lansiranje. Politika logovanja, pristup, rotacija, zadržavanje i serverske kontrole čekaju odluku i zasebnu proveru. Pre budućeg deploya obavezno ponovo pregledati izmenjeni MU fajl, verifikovati novi otisak i zaštitno ponašanje. Istorijski dokazi i zaštitni otisci nisu menjani. Nema merge-a, SSH-a, staginga ili hosting promena. Deploy NO. Production touched: NO.
-Objava preko privremene kopije standardnog helpera prilagođene lokalnoj putanji i numeraciji.
+Production touched: NO
