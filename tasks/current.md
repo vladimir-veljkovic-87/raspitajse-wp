@@ -1,106 +1,97 @@
-# Zadatak 2.71.6.4 — TEST_EXPORT: izuzimanje MU testova iz deploy paketa
+# Zadatak 2.71.6.5 — DEBUG_PRIVACY: lokalni predlog politike i provera repo logovanja
 
 Status: READY
 Parent: 2.71.6 — Vendor pluginovi i configuration parity
 Feature branch: `feature/task-2.71.6-vendor-configuration-parity`
-Accepted base HEAD: `3e58bdcf4f098b9b7563679b25c303a4f3aa6a6b`
-Scope: lokalna implementacija, lokalne provere, commit/push i objava izveštaja.
-SSH / staging pristup / WordPress bootstrap / deploy / production access: FORBIDDEN.
+Accepted base HEAD: `11b82b5ffbf1de76bde042302383335abd87b533`
+Scope: lokalni source pregled, predlog politike, postojeće sanitizer/logger provere i objava.
+SSH / staging pristup / deploy / production access: FORBIDDEN.
 
-## Cilj i kontekst
+## Cilj
 
-Implementiraj TEST_EXPORT od početka do kraja. Na prihvaćenom baseline-u ova
-izmena još nije implementirana; nema izgubljenog commita koji treba tražiti.
-Prethodni nastavak je potvrdio 39/39 klasifikacija, ne i prihvatanje za lansiranje.
-Izveštaj: codex-reports, reports/20261213T101321Z-zadatak-2_71_6.md,
-commit a9ef84e9b1d273ab9780a011e72a4b77249dfb83.
+Pripremi konkretan, reviewable lokalni rezultat za postojeći DEBUG_PRIVACY uslov:
+predlog staging debug/log politike sa pristupom, retention granicama i
+sentinel-redaction dokazima nad postojećim repo-owned loggerima.
+Ne gradi novi logging sistem i ne audituj sve vendor/hosting zavisnosti.
+Predlog nije odobrena niti primenjena serverska politika.
 
-Budući deploy paket treba da izostavlja samo testni poddirektorijum
-`wp-content/mu-plugins/tests/`, uz zadržavanje testova u repozitorijumu
-i potrebnih runtime MU fajlova u paketu. Postojeći serverski fajlovi
-se ovim zadatkom ne brišu.
+## Prihvaćen prethodni rad
 
-Ovaj zadatak zamenjuje stari current pointer 2.71.6.3 kao aktivnu instrukciju.
-Ne nastavljaj historical-write dijagnostiku, SQL guard ili audit LiteSpeed/Hostinger
-zavisnosti. Njihove otvorene stavke ostaju otvorene.
+TEST_EXPORT lokalno prolazi na accepted base HEAD-u.
+Izveštaj na codex-reports commit 8e87979fc48a8c48d653e6fb7e1ebbea871929fb,
+reports/latest.md u tom commitu. Report koristi parent ID 2.71.6;
+sadržajno je rezultat zadatka 2.71.6.4. Ne prepisuj stari report.
+Iz paketa izostaje samo MU test harness; pet runtime MU fajlova ostaje.
+Postojeći serverski testovi nisu uklonjeni. Ne ponavljaj implementaciju.
+
+Klasifikacija 39/39 i arhivirani R3 schema 17/17 ostaju prihvaćeni u njihovom
+opsegu. Parent i operator/launch uslovi ostaju otvoreni.
 
 ## Izvori i početak
 
-Pročitaj original tasks/2.71.6.md i tasks/2.71.6.2.md sa codex-tasks,
-postojeći docs/parity/release-plan-2.71.6.2.md, relevantne export/deployment
-skripte, allowliste, snapshot/rollback ugovore i njihove testove na feature grani.
-Prihvati postojeći inventar, R3 schema dokaze i klasifikaciju 39 komponenti.
-Ne ponavljaj kompletan inventar, collector ili pune data fixture suite.
+Pročitaj tasks/2.71.6.md, tasks/2.71.6.2.md sa codex-tasks i postojeće
+docs/parity/release-plan-2.71.6.2.md, operator-decisions.md i DEBUG_PRIVACY
+zapis. Koristi arhivirana sanitizovana debug opažanja; ne proglašavaj ih svežim.
 
-Potvrdi lokalni i udaljeni feature HEAD. Accepted base mora biti prisutan kao
-predak. Sačuvaj zatečene izmene bez reset/rebase/amend ili prepisivanja istorije.
-Ako već postoji implementacija ovog istog zadatka, proveri je i dovrši samo
-nedostajući rad; ne pretpostavljaj njen nastanak na osnovu poruke „gotovo”.
+Potvrdi HEAD i ancestor baseline-a. Sačuvaj zatečene izmene bez reset/rebase/amend.
+Pregledaj postojeće logging/privacy smernice i repo-owned log/sanitizer
+putanje kroz ciljanu lokalnu source pretragu. Ne čitaj wp-config.php, .env,
+stvarne logove, credentials ili podatke korisnika.
 
-## Implementacija
+## Rad
 
-1. Utvrdi stvarni put kojim se formira deploy paket i manifest.
-   Implementiraj najmanju izmenu na tom putu koja izostavlja navedeni
-   direktorijum i njegove potomke. Ne izuzimaj sve MU fajlove, druge tests
-   direktorijume niti slične prefikse.
-2. Testne fajlove zadrži u Git-u. Runtime MU entrypoint-i ostaju u exportu.
-   Ne menjaj core/vendor source, aplikacionu funkcionalnost, host komponente
-   ili stare raw evidence pakete.
-3. Pregledaj delete opcije i odnos source exclusion/destination protection.
-   Izuzimanje ne sme uvesti brisanje postojećih serverskih test fajlova pri
-   budućem deployu. Ako treba, dodaj usku zaštitu u postojeći postupak.
-   Ne uklanjaj legitimne delete operacije van ovog opsega.
-4. Proizvedi stvarni lokalni export/paket i manifest i uporedi sadržaj pre/posle.
-   Razlika payload-a mora biti ograničena na ciljani testni direktorijum.
-   Ako izvezeni deployment metapodaci takođe menjaju sadržaj zbog same izmene,
-   eksplicitno ih navedi i obrazloži. Bez nenamernih izmena ostalog payload-a.
-5. Ponašanje delete zaštite proveri nad disposable lokalnim destination-om,
-   uključujući već prisutan testni fajl i runtime MU fajlove. Nijedna provera
-   ne sme koristiti stvarni staging target ili SSH.
+1. Utvrdi samo relevantne repo-owned log putanje: šta beleže, koji postojeći
+   sanitizer koriste i koje lokalne provere već postoje. Ne skeniraj kompletan
+   inventar pluginova. Razdvoji aplikacioni logger od PHP/WP debug/error izlaza:
+   test sanitizera ne dokazuje sanitizaciju proizvoljnih PHP/vendor grešaka.
 
-## Provere i prihvatanje
+2. Napiši jedan jasan predlog politike sa preporučenim konkretnim granicama:
+   - WP_DEBUG, WP_DEBUG_DISPLAY i WP_DEBUG_LOG ponašanje za staging;
+   - odvojena produkciona politika (bez primene na produkciju);
+   - privatno odredište van javnog web root-a, ovlašćeni pristup i potrebne dozvole;
+   - predloženi maksimalni retention, veličina i rotacija, sa ownerom;
+   - bez request/response payload-a, tokena, lozinki, SQL vrednosti i PII;
+   - bezbedno ponašanje ako privatni log target nije dostupan;
+   - konkretna buduća provera pristupa/retention-a i rollback,
+     bez izvršavanja server komandi u ovom zadatku.
+   Vrednosti koje nisu ranije odobrene jasno označi PROPOSED.
+   Ne tvrdi da je hosting podrška za ove kontrole potvrđena.
 
-Pokreni ciljane provere stvarnog export puta i relevantne postojeće
-export/deployment/snapshot regresije koje izmena dotiče. Koristi izolovane
-lokalne fixture-e; ne pokreći produkcioni launcher.
+3. Upotrebi postojeće relevantne logger/sanitizer testove sa sintetičkim
+   sentinelima za tajne, email, telefon, authorization/cookie i payload vrednosti.
+   Dopuni ih samo tamo gde nedostaje meaningful coverage stvarnog postojećeg puta.
+   Proveri stvarni emitovani izlaz, ne samo tekst pravila.
+   Ako otkriješ konkretan propust u repo-owned loggeru, dokumentuj tačan
+   source/callsite i minimalan predlog ispravke; runtime source ne menjaj u
+   ovom zadatku. Nepostojeći logger ne konstruiši radi testa.
+   Ako odgovarajući put nije lokalno testabilan, navedi NOT_VERIFIED i razlog,
+   bez zamene simulacije dokazom stvarnog logovanja.
 
-Potvrdi:
-- testni direktorijum i njegov sadržaj nisu u budućem paketu/manifestu;
-- testovi ostaju u repozitorijumu;
-- svi potrebni runtime MU fajlovi ostaju izvezeni;
-- susedne putanje nisu nenamerno izuzete;
-- postojeći destination testni fajlovi ostaju sačuvani pod novim pravilom;
-- ostale postojeće delete/rollback garancije nisu oslabljene;
-- relevantne syntax i diff provere prolaze.
+4. Sažmi šta je dokazano lokalno, šta traži operatorovu odluku i šta zahteva
+   buduću staging proveru. Ne menjaj arhivirane odluke/evidence da bi gate prošao.
+   DEBUG_PRIVACY ostaje otvoren dok politika nije prihvaćena i potrebne kontrole
+   nisu proverene. Ne uvodi nove nezavisne launch uslove.
 
-Relevantne provere ponovi iz svežeg checkouta tačnog finalnog commita,
-bez stvarne DB/cache konekcije ili WordPress bootstrapa. Ne dodaj testove
-koji samo proveravaju tekst pravila umesto njegovog stvarnog ponašanja.
+## Provere, objava i STOP
 
-## Granice i izveštaj
+Pokreni relevantne postojeće/dopunjene lokalne testove i syntax/diff provere.
+Relevantne testove potvrdi iz svežeg checkouta finalnog commita, bez mreže,
+DB/cache konekcija i WordPress bootstrapa. Ne ponavljaj export/fixture/full
+parity suite bez promene koja to zahteva.
 
-Dozvoljene su lokalne izmene potrebnih export/deployment pravila, direktnih
-testova i pripadajuće dokumentacije. Ne proširuj posao na druge launch uslove.
-Ne čitaj tajne, wp-config.php, .env ili stvarne logove.
-Bez SSH-a, staging pristupa ili mutacija, host panel promena, deploya,
-produkcijskog pristupa ili slanja poruka.
+Dozvoljene izmene: povezana dokumentacija i direktni testovi postojećih
+logger/sanitizer putanja. Bez novog deploy hook-a, cron/logrotate instalacije,
+server konfiguracije, host/vendor audita ili SQL guard proširenja.
 
-Po prolazu provera commituj/pushuj postojeću feature granu.
-Potvrdi remote SHA i stanje radnog stabla. Objavi tačno jedan konačni izveštaj
-postojećim reporting workflow-om na codex-reports:
+Commit/push na istoj feature grani. Potvrdi remote SHA i working tree.
+Objavi tačno jedan izveštaj na codex-reports:
+`Zadatak 2.71.6.5 — DEBUG_PRIVACY: lokalni predlog i provere`.
+Koristi ovaj task ID; ako reporting helper traži prilagodbu dotted ID-a,
+primeni postojeći task-private postupak bez nepotrebne izmene helpera.
 
-`Zadatak 2.71.6.4 — TEST_EXPORT: izuzimanje MU testova iz deploy paketa`
-
-Izveštaj: baseline/final SHA, changed files, korišćeni export put, razlika
-manifesta/payload-a, lokalni dokaz delete zaštite, stvarni rezultati provera,
-status lokalnog TEST_EXPORT dela i preostale granice.
-Ako helper ne podržava dotted ID, koristi već dokumentovanu task-private
-prilagodbu numeracije/putanje bez nepotrebne promene tracked helpera.
-Ne objavljuj tajne ili sirove privatne podatke.
-
-Uspešan ishod: PASS: TEST_EXPORT_LOCAL_IMPLEMENTED_AND_VERIFIED.
-To ne potvrđuje uklanjanje postojećih testova sa staginga, aktuelno stanje
-servera, kompletan TEST_EXPORT launch uslov niti parent 2.71.6 PASS.
-Sačuvaj otvorene uslove i istorijske evidence; ne pretvaraj ih u odobrenja.
-SSH: 0. WordPress bootstrap: 0. Deploy: NO. Production access: 0.
-Posle objave izveštaja i potvrde remote HEAD — STOP.
+Navedi baseline/final SHA, changed files, stvarne rezultate testova, predložene
+granice politike, eventualne nalaze i preostale odluke. Ne prijavljuj kao
+PASS neproverenu zaštitu. Lokalni pregled može biti završen uz precizno
+otvorene uslove; parent 2.71.6 ostaje PARTIAL.
+SSH 0. Staging access 0. Deploy NO. Production access 0.
+Posle izveštaja i potvrde objave — STOP.
