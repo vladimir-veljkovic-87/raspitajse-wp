@@ -1,38 +1,50 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.72.3 - Account access
-- Task ID: 2.72.3
-- Result: PASS
-- Recorded at (UTC): 2026-12-13T14:06:29Z
-- Source branch: feature/task-2.72.3-account-access
-- Source HEAD: d70f8faefe0f8181585fc3cfcdf88feb94ce4225
+- Task: Zadatak 2.72.4 — Privatnost CV dokumenata, priloga i privatnih poruka
+- Task ID: 2.72.4
+- Result: PARTIAL
+- Recorded at (UTC): 2026-12-13T21:05:23Z
+- Source branch: feature/task-2.72.4-private-files-messages
+- Source HEAD: 00bebcf6ba0785192439a6a4653bca239615f3ef
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.72.3](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261213T140629Z-zadatak-2_72_3.md)
+## Task report
 
-## 2.72.3 — PASS za lokalni obuhvat
+## Rezultat
+PARTIAL prema codex-tasks bbde0d32911e55a8a344c51d12350665da297d17. Lokalni paket je prošao. Puna integracija učitavanja kroz forme ostaje otvorena.
 
-Početak 537bae94603caba0d5c961a1f7f1fb0833b95084 na feature/task-2.72.2-account-auth.
-Kraj [d70f8faefe0f8181585fc3cfcdf88feb94ce4225](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/d70f8faefe0f8181585fc3cfcdf88feb94ce4225) na feature/task-2.72.3-account-access. Udaljeni SHA potvrđen preko git ls-remote.
+Grana feature/task-2.72.4-private-files-messages polazi od d70f8faefe0f8181585fc3cfcdf88feb94ce4225 na feature/task-2.72.3-account-access.
+[Potvrđen udaljeni commit 00bebcf6ba0785192439a6a4653bca239615f3ef](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/00bebcf6ba0785192439a6a4653bca239615f3ef).
 
-MU raspitajse-account-access usklađuje privatne stranice, kratke kodove, upite, meni i prava uređivanja sa prijavljenim nalogom i WPJB vezama. U class-candidate-application-tracking pooštrena je provera promene statusa prijave. tools/account/access.php i run.sh pokrivaju sledeće lokalne rezultate. Javni oglasi dostupni su svim ulogama.
+- wp-content/mu-plugins/raspitajse-private.php proverava učesnike, vlasništvo i vezu sa objektom, odvaja skladište od javnog direktorijuma i vraća dokument uz private/no-store. Postojeće pokretanje razgovora ostaje u dodatku.
+- tools/account/private.php proverava prava i bajtove dokumenata.
+- tools/account/thread.php izvršava odvojene AJAX obrade razgovora.
+- tools/account/run.sh povezuje ove testove sa prethodnim regresijama.
 
-| Uloga | Panel i profil | Oglasi i prijave | Baza kandidata |
-|---|---|---|---|
-| Gost | PASS odbijen privatni pristup | PASS bez upravljanja | PASS odbijeno |
-| Kandidati 1 i 2 | PASS panel i sopstveni profil, tuđi odbijen | PASS sopstvene prijave, bez uređivanja oglasa ili statusa | PASS odbijeno |
-| Poslodavci 1 i 2 bez prava | PASS panel i sopstveni profil, tuđi odbijen | PASS sopstveni oglasi i njihove prijave, tuđi odbijeni | PASS odbijeno |
-| Poslodavac sa pravom | Ista pravila vlasništva | Paket ne daje prava nad tuđim oglasom | PASS aktivno dozvoljeno, isteklo odbijeno |
-| Ovlašćeni administrator | PASS namenski izbor korisnika u panelu | PASS uređivanje oglasa i status prijave uz ovlašćenje | PASS dozvoljeno |
+## Rezultati iz svežeg klona završnog SHA
+Docker bez mreže, sintetički podaci, lokalni WordPress i privremena MariaDB, pošta presretnuta lokalno. Čisto Git stanje pre i posle.
 
-Provereni su tačni odgovori i identifikatori, odsustvo privatnog sadržaja u odbijenim testiranim odgovorima i očuvanje poslovnog stanja. Provere profila uključuju nesaglasnu vezu i nevažeći nonce. AJAX statusa proverava vlasnika, administratora, pokušaj zamene identiteta, nonce i obuhvat promene. Serverske provere rade nezavisno od menija. Sintetička stavka 2186 prati pravo pristupa bazi. Prijavljeni bez prava vraćaju se na /user-dashboard/ bez petlje. Stvarni cilj stavke u živoj bazi nije potvrđen.
+| Uloga | Proverena radnja | Rezultat |
+|---|---|---|
+| Gost | Nema liste, preuzimanja ili izmene tuđeg razgovora | PASS |
+| Kandidat 1 | Sopstveni CV, prijava, pripadajući razgovor i prilog, odbijen pogrešan kontekst poruke | PASS |
+| Kandidat 2 | Odvojena lista, odbijeni tuđi CV, izbor dokumenta i pristup prvoj prepisci | PASS |
+| Poslodavac 1 | Prilog prijave za svoj oglas, odbijen pogrešan objekat, pristup sopstvenom razgovoru | PASS |
+| Poslodavac 2 | Odbijena tuđa prijava i poruka, aktivan paket daje CV uz kvotu, istekao odbijen | PASS |
+| Administrator | Odbijen opšti pristup, namenska radnja za prijavu sa nonce i ovlašćenjem vraća očekivane bajtove | PASS |
+| Učesnici | Izbor, odgovor i brisanje preko stvarnih obrada dodatka. Drugi razgovor ostaje. Potvrđeno brisanje odgovora u bazi | PASS |
 
-Postojeći besplatni režim svodi ograničenje paketa na ulogu poslodavca i odvaja plaćene callbackove. Za bazu je prema zadatku dodatno primenjena postojeća WPJB provera get_cv_packages_by_user sa vlasništvom, vrstom cv_package, rokom i kvotom, uz zadržavanje ograničenja privatnosti. Prijave na sopstveni oglas ostaju zasebne. Bez promena cena, paketa, obračuna, core ili vendor koda.
+Odbijanja proverena poređenjem postova i metapodataka, izlaza i broja presretnutih poruka. Prvi test brisanja imao je zastareo keš zbog testnog bootstrapa. Posle uključivanja invalidacije potvrđeno je stanje i direktno u testnoj bazi.
+PASS za nedostupno skladište, ograničenje tipa i veličine, čitanje bajtova, odsustvo kopije na testiranim javnim lokacijama i neizmenjeno usmeravanje javne slike. PASS za 34 slučaja naloga, regresije pristupa iz 2.72.3, test-debug-privacy.php, praćenje prijava, privatna obaveštenja, PHP lint, bash -n i git diff --check.
 
-## Dokazi i granice
+## Preostali posao
+Testovi koriste upload prefilter i WordPress sideload. Za prijavu je priprema fajla pozvana direktno. Događaj uspešne prijave e-poštom, prikaz teme, oznaka čitanja i deo konfiguracije su simulirani. Provereno je usmeravanje PDF keša, bez generisanja PDF-a.
+Potrebno je povezati i proveriti kontrolu priloga u interfejsu poruka, stvarne multipart forme za CV i prijave, dozvoljene formate, preuzimanje preko HTTP, zaglavlja i javne slike. Potvrditi granicu skladišta RASPITAJSE_PRIVATE_DIR izvan svih javnih korena i aliasa. Server i CDN nisu provereni. Bez konfigurisanog skladišta preuzimanje se odbija. Nije spremno za deploy.
 
-PASS bash tools/account/run.sh u izolovanom WordPressu i privremenoj MariaDB bez mreže, ponovljeno na čistom sparse checkoutu završnog commita. Svih 32 scenarija naloga (registracija, prijava, oporavak i životni ciklus), šest identiteta, izmene profila, oglasi, AJAX, paketi i meni prošli. PASS debug privacy, praćenje prijava, obaveštenja privatnih poruka, PHP lint izmenjenih PHP fajlova, bash -n i git diff --check prema početnom SHA. Čista kopija ostala čista.
+## Migracija i povratak
+Stari statički URL-ovi nisu dokazano zaštićeni. Pre prelaska napraviti zaštićenu rezervnu kopiju i mapu vlasnika, prijava, razgovora i otisaka. Odvojiti javne slike, izdvojiti nejasne veze za pregled, kopirati privatne fajlove van javnih korena, potvrditi otiske i kontrolisane veze, zatim blokirati stare URL-ove i očistiti keš. Proveriti direktne i autorizovane zahteve. Pri neuspehu zaustaviti prelazak i vratiti prethodno mapiranje i podatke iz kopije uz zadržanu zabranu javnog čitanja. Nema promena stvarnih dokumenata.
 
-Stvarni su WordPress, upiti nad sintetičkim zapisima, WPJB User, Edit_Form, Job_Listing, Candidate, obrade panela, profila, mojih oglasa i prijava, Paid Listings Mixes i projektni AJAX. Zamene pokrivaju CMB čuvanje polja i naziv nonce polja, opcije i jezičko mapiranje, prikaz šablona sa identifikatorima i markerima za jobs i candidates. Pošta presretnuta. Nisu provereni kompletan prikaz u pregledaču, stvarna konfiguracija sajta, plaćanje ili slanje pošte. Bez SSH, staginga, produkcije, merge-a i deploya. Posebna obrada CV fajlova, priloga i privatnih poruka ostaje za 2.72.4. Uslovi 2.71 ostaju otvoreni.
+Bez SSH, staginga, merge-a, deploya ili ponavljanja inventara. Otvoreni uslovi 2.71 ostaju. Korišćena privremena kopija codex-report.sh prilagođena lokalnoj putanji i trodelnom ID-u.
+Production touched: NO
