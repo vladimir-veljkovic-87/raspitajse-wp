@@ -22,7 +22,12 @@ for role in candidate employer; do
         echo "PASS $role $case"
     done
 done
-php -d sendmail_path=/bin/false tools/account/access.php
+# Includes the access suite and reuses its disposable linked accounts.
+php -d sendmail_path=/bin/false tools/account/private.php
+for op in choose_message reply_message delete_message; do
+    php -d sendmail_path=/bin/false tools/account/thread.php "$op"
+done
+for f in tools/account/private.php tools/account/thread.php wp-content/mu-plugins/raspitajse-private.php; do php -l "$f"; done
 php -n tools/parity/test-debug-privacy.php
 php -n wp-content/plugins/raspitajse-communications/tests/candidate-application-tracking-harness.php
 php -n wp-content/plugins/raspitajse-communications/tests/private-message-notifications-harness.php
