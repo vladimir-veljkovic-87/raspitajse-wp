@@ -1,30 +1,24 @@
-# Zadatak 2.72.1 — Zaštita privatnosti u logovima pošte i oglasa
+# Zadatak 2.72.2 — Registracija, prijava i resetovanje lozinke
 
 Status READY • Faza 2.72 — Security, Privacy & Account Lifecycle
 
-## Cilj i polazna tačka
+Kreiraj granu `feature/task-2.72.2-account-auth` iz commita `2a2e195fc0a1cbdc034cee477403cdb92585a784` na `feature/task-2.72.1-log-privacy`. Ako grana već postoji, proveri poreklo i nastavi uz očuvanje zatečenog rada. Prethodni lokalni PASS je u `reports/latest.md` na codex-reports commitu `af39202ab41c7a5584923c9ada2e21398f897446`.
 
-Ispravi oba nalaza iz 2.71.6.5, dokaži ispravke regresionim testovima i objavi kod i izveštaj u ovom zadatku.
+## Cilj
 
-- Polazna grana `feature/task-2.71.6-vendor-configuration-parity`, commit `4482fa676ed1039dc477fff242fc7346851eedf5`.
-- Nova grana `feature/task-2.72.1-log-privacy`. Kreiraj je iz navedenog commita. Ako već postoji, proveri poreklo i nastavi bez gubitka izmena. Sačuvaj zatečeni rad i prethodnu granu.
-- Pročitaj `docs/parity/debug-privacy-2.71.6.5.md`, `tools/parity/test-debug-privacy.php` i izveštaj `reports/latest.md` na commitu `e8fc386fd0e762ab0eade606709348170c809b70` grane codex-reports.
+U jednom zadatku sprovedi lokalnu implementaciju i regresione provere za korisničke tokove kandidata i poslodavaca. Osloni se na postojeće WordPress mehanizme i projektne integracije. Prati samo relevantne forme, njihove serverske obrade i povratne poruke. Zadrži ispravno postojeće ponašanje i dopuni kontrole gde nedostaju. Izmene drži u kodu projekta, kroz postojeće hookove, pluginove ili child temu. Ne menjaj core ili vendor pakete.
 
-## Ispravke
+1. Registracija — na serveru validiraj obavezna polja u odgovarajućem koraku i podržane tipove naloga. Dozvoli samo postojeće javne uloge kandidata i poslodavca. Sačuvaj odvojene tokove registracije i dopune profila, postojeću validaciju telefona, prevode i pravila aktivacije. Odbijena prijava za registraciju ne sme napraviti korisnika ili nepotpun profil. Proveri ponašanje kod duplikata.
+2. Prijava — koristi postojeću WordPress autentifikaciju i pravila statusa naloga. Sačuvaj ispravna lokalna preusmerenja za obe uloge i bezbednu podrazumevanu destinaciju. Ne izlaži detalje naloga u javnim porukama o neuspešnoj prijavi.
+3. Oporavak lozinke — koristi postojeći WordPress postupak za proveru i poništavanje ključa. Javni odgovor na zahtev za oporavak ne otkriva postojanje naloga. Zadrži ispravan tok za važeći zahtev i prevedene poruke. Lozinke, ključevi i kompletni linkovi za oporavak ne pripadaju logovima ili izveštaju.
+4. Očuvaj provere zahteva na prilagođenim formama i serversku validaciju pre izmene stanja. Zadrži zaštitu pošte i obe ispravke iz 2.72.1. Ne uvodi novi sistem naloga, poslovna pravila paketa ili izmene hostinga.
 
-1. U `wp-content/mu-plugins/raspitajse-staging-mail-safety.php` zameni beleženje primalaca i zaglavlja pri preusmeravanju fiksnom statusnom porukom. Ukloni samo podatke i promenljive koji su služili isključivo logovanju. Očuvaj prioritete filtera, blokadu bez bezbednog primaoca, preusmeravanje, obradu zaglavlja i naslova, telo i priloge.
-2. U `wp-content/themes/superio-child/functions.php`, u `my_custom_page_callback`, ukloni dinamičke debug ispise u svim granama, uključujući slučaj bez poslodavca. Ukloni zastarele komentare o logovanju. Sačuvaj postojeću funkcionalnost, prikaz i podatke potrebne za rad stranice.
-3. Ne premeštaj osetljive podatke u druge logove. Ne uvodi novi logger niti menjaj globalni PHP režim da bi test prošao.
+## Lokalna verifikacija
 
-## Dokaz prihvatanja
+Koristi sintetičke naloge u izdvojenom lokalnom okruženju. Dozvoljen je lokalni WordPress sa zasebnom privremenom bazom i test konfiguracijom, bez pristupa spoljnim servisima. Presretni poštu lokalno bez slanja. Testiraj stvarne projektne obrade za obe uloge, uspešan i odbijen tok registracije i prijave, postojeći i nepostojeći nalog pri oporavku, uspešnu promenu lozinke i odbijanje nevažećeg, isteklog i već iskorišćenog ključa. Proveri odgovore, uloge, stanje naloga i preusmerenja. Za izmenjene kontrole pokaži razliku pre i posle. Pokreni relevantne regresije, uključujući test-debug-privacy.php, lint i git diff --check. Ponovi ciljane provere iz čistog checkouta završnog commita.
 
-- Pokreni postojeću lokalnu probu sa sintetičkim podacima pre izmene. Dokumentuj nalaze bez sirovog sadržaja loga.
-- Pretvori `tools/parity/test-debug-privacy.php` u regresioni test koji vraća neuspeh pri svakom nedozvoljenom ispisu. Zameni proveru koja sada očekuje ispis ID-a oglasa i ukloni oslanjanje na fiksne brojeve linija. Testiraj stvarni callback, bez kopiranja poslovne logike u test.
-- Dokaži da se testirana grana zaista izvršila kroz očekivani rezultat preusmeravanja ili prikaza. Proveri oglas sa i bez poslodavca. Ne prihvataj neuspešan capture kao prazan log. Za preusmeravanje dozvoli samo fiksni status bez korisničkih vrednosti. Proveri da nema originalnih primalaca, zaglavlja, sadržaja poruke, identifikatora i podataka oglasa ili poslodavca u relevantnim dijagnostičkim ispisima.
-- Dokaži da nove provere detektuju oba problema na starom kodu i prolaze sa ispravkama. Pokreni povezane postojeće provere mail zaštite, privatnih poruka i praćenja prijava, PHP lint i git diff --check. Ponovi relevantne provere iz čistog checkouta finalnog commita. Koristi privremene lokalne fajlove i sintetičke podatke bez mreže tokom testiranja. Bez stvarnog slanja pošte, WordPress bootstrapa ili pristupa stvarnim logovima, bazi i tajnama.
+Ako neka integracija nije dostupna lokalno, dovrši nezavisni rad i precizno razdvoji simulirane provere od stvarnih WordPress rezultata. Ne prijavljuj neizvršene tokove kao PASS.
 
 ## Objava
 
-Posle uspešnih provera pushuj novu feature granu i proveri udaljeni SHA. Objavi jedan izveštaj sa ID-em 2.72.1 na codex-reports postojećim workflow-om. Navedi početni i završni SHA, promenjene fajlove, rezultate pre i posle za oba nalaza, regresije i ograničenja. Vrati direktan link do izveštaja. Ako nešto nije prošlo, navedi konkretan razlog i stvarni status.
-
-PASS važi za dve lokalno potvrđene ispravke. Faza 2.71 ostaje otvorena za lansiranje, uključujući odluku o politici logovanja i proveru serverskih kontrola. Ne menjaj istorijske dokaze ili zaštitne otiske da bi provere prošle. Evidentiraj potrebu za ponovnom proverom izmenjenog MU fajla pre budućeg deploya. Ne ponavljaj kompletan inventar. Bez SSH-a, staginga, produkcije, izmene hosting konfiguracije, merge-a ili deploya.
+Pushuj novu feature granu, potvrdi udaljeni SHA i objavi jedan sanitizovan izveštaj pod ID-em 2.72.2 na codex-reports. Navedi početni i završni SHA, izmene, tabelu rezultata po toku i ulozi, ograničenja i direktan link. Bez stvarnih podataka, tajni, SSH-a, staginga, produkcije, merge-a ili deploya. Ne ponavljaj kompletan inventar. Otvorene stavke 2.71 ostaju uslovi za lansiranje.
