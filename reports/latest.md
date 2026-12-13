@@ -1,31 +1,27 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.71.6 — TEST_EXPORT lokalna provera paketa
-- Task ID: 2.71.6
-- Result: PASS
-- Recorded at (UTC): 2026-12-13T13:10:08Z
+- Task: Zadatak 2.71.6.5 — DEBUG_PRIVACY: lokalni predlog i provere
+- Task ID: 2.71.6.5
+- Result: PARTIAL
+- Recorded at (UTC): 2026-12-13T13:20:06Z
 - Source branch: feature/task-2.71.6-vendor-configuration-parity
-- Source HEAD: 11b82b5ffbf1de76bde042302383335abd87b533
+- Source HEAD: 4482fa676ed1039dc477fff242fc7346851eedf5
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
 ## Task report
 
-## TEST_EXPORT — lokalni kriterijum ispunjen
+Lokalni pregled i predlog završeni. DEBUG_PRIVACY PENDING, redakcija nije prošla na dva mesta. Parent 2.71.6 PARTIAL. Nema novih launch uslova.
+Baseline 11b82b5ffbf1de76bde042302383335abd87b533 bio je čist HEAD i potvrđen predak. Finalni lokalni i remote feature SHA 4482fa676ed1039dc477fff242fc7346851eedf5. Samo docs/parity/debug-privacy-2.71.6.5.md i tools/parity/test-debug-privacy.php. Runtime, arhiva, konfiguracija i reporting helper u repozitorijumu nepromenjeni.
 
-Baseline 3e58bdcf4f098b9b7563679b25c303a4f3aa6a6b. Feature commit 11b82b5ffbf1de76bde042302383335abd87b533 potvrđen na origin. Parent 2.71.6 ostaje PARTIAL. Ostali uslovi i odluke ostaju otvoreni. Ovaj rezultat zatvara samo lokalni deo TEST_EXPORT.
+PHP 8.3 CLI -n, Docker --network none, read-only i privremeni tmpfs. Radni checkout i svež izdvojeni checkout potrebnih fajlova finalnog commita dali iste rezultate. Bez WordPress bootstrapa, DB/cache konekcija ili stvarnih logova. PHP lint i git diff --check PASS. candidate-application-tracking-harness.php i private-message-notifications-harness.php PASS. rs2715_privacy odbija sintetički email i Authorization kao fixture validator. Failure hook privatnih poruka emituje samo kind/result. Status prijave emituje application_id/result, ne prosleđivati ID u log. Nedostajući SMTP parametar i blokada bez inboxa emituju samo fiksnu dijagnostiku bez sentinela.
 
-## Razlika manifesta
+Direktan privremeni PHP error_log capture — nalazi
+- wp-content/mu-plugins/raspitajse-staging-mail-safety.php:165–174 izlaže email i zaglavlja sa sintetičkim telefonom, Authorization, Cookie i tajnom. Telo odsutno. JSON enkodiranje nije redakcija. Zameniti dinamički izlaz fiksnim statusom.
+- wp-content/themes/superio-child/functions.php my_custom_page_callback:60,72–78,83,90,93 beleži ID i sirove podatke oglasa/poslodavca. Izolovani callback potvrđuje email, telefon u adresi i payload u metapodatku zarade. Ukloniti dinamičke pozive. Nema runtime izmena.
 
-U Dockeru bez mreže iz istog Git sadržaja dozvoljenih putanja generisana su dva lokalna stabla funkcijom full_deploy iz baseline-a i izmenjenog skripta sa privatnim ciljevima. Izmenjena su samo četiri fajla pod deployment/, van izvoznog skupa. Sortirani SHA-256 manifest regularnih fajlova i rekurzivno poređenje stabala pokazuju 13.143 pre i 13.142 posle. Nema dodatih ili promenjenih fajlova. Jedina izostavljena putanja je wp-content/mu-plugins/tests/candidate-desired-positions-harness.php (913cf8b08d4ca443cfb1f683ec6b313f749f58d11351262da2b117bc9d557826). Test ostaje u Gitu. Svih pet runtime MU fajlova ostaje bajt-identično.
+PROPOSED — SITE_OPERATOR da odobri režim i imenovane čitaoce. Na stagingu sva tri WP debug flag-a false, PHP prikaz isključen. Samo odobrena sintetička dijagnostika do 30 minuta uz WP_DEBUG true, DISPLAY false i WP_DEBUG_LOG kao privatnu apsolutnu putanju van web root-a, uz filtriranje pre upisa. Produkcija nezavisno sva tri false. Direktorijum 0700, fajl 0600, namenska prava i evidentiran privremeni pristup. Rotacija dnevno ili na 5 MiB, aktivni plus tri arhive, ukupno do 20 MiB i do 72 h sa kopijama. Samo fiksni statusi bez PII, tela, zaglavlja, tajni ili SQL vrednosti. Ako cilj nije bezbedan obustaviti dijagnostiku bez javnog fallback-a.
 
-- before.sha256 — 0253ff50b912aabdec3998091fa09a4ea11c98c74dfb4c375b74e10225f2a488
-- after.sha256 — 3c378bcacc6d20987ba5fef95cd9d330d7522daf69868a4ce5e7aa5b792fadc4
-- Lokalni package.tar.gz — 2d659945b905e851ac1061aaaad66400262768908f62853d7f10ca4a2cdd96e0
-
-## Provere i granice
-
-PASS bash -n i git diff --check. PASS immutable-package-snapshots-harness, transactional-release-rollback-harness i verify-staging-release-harness. Svi testovi koriste lokalne fixture-e. Full rsync samo za MU koren dobija --exclude=/tests, uz --delete-delay bez --delete-excluded. Potvrđeni su prazan cilj, očuvanje postojećih testova i fajla prisutnog samo na cilju, i redovno uklanjanje zastarelog fajla van izuzeća. Changed izuzima istu putanju iz oba Git diff spiska pre rsync i rm. Proverene su izmene, dodavanja, brisanja, tests-extra i nested/tests. Rollback plan izuzima isti podskup. Verifier prihvata odsustvo testova i odbija pogrešan runtime sadržaj.
-
-Postojeći serverski testovi ostaju izvan opsega uklanjanja. SSH 0, staging pristup 0, WordPress bootstrap 0. Deploy NO. Production touched NO. Lokalna kopija standardnog report helpera koristi lokalni repo, precizniju oznaku i isključenu runtime proveru.
+R3 WP_DEBUG i WP_DEBUG_LOG enabled su arhivirani SHORTINIT podaci. Normalni runtime, PHP/vendor greške, downstream sinkovi i hosting kontrole NOT_VERIFIED. Posle odobrenih ispravki ponoviti sentinele. Posebno odobrena buduća staging provera treba da potvrdi web/CLI režim, odbijanje HTTP i neovlašćenog čitanja, opoziv, rotaciju, istek i nedostupan target. Pri neuspehu vratiti samo izolovanu izmenu na bezbedno stanje pod postojećim lock protokolom, bez širokog brisanja. Sada rollback nije potreban.
+SSH 0. Staging access 0. Deploy NO. Production access 0. Production touched: NO.
