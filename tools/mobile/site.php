@@ -12,6 +12,7 @@ define('DISALLOW_FILE_MODS',true);
 $_SERVER['HTTP_HOST'] = '127.0.0.1:18731';
 $_SERVER['DOCUMENT_ROOT'] = '/tmp/rs-www';
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
+if ($uri==='/wp-admin/admin-ajax.php') define('DOING_AJAX',true);
 if (preg_match('~^/(wp-includes|wp-content/(plugins|themes|mu-plugins|uploads))/[a-zA-Z0-9_./-]+\.(js|css|woff2?|ttf|svg|png|jpg|gif|webp)$~i',$uri,$m) && !str_contains($uri,'..')) {
     $file = ABSPATH.ltrim($uri,'/');
     if (str_starts_with($uri,'/wp-content/')) $file = WP_CONTENT_DIR.substr($uri,11);
@@ -24,7 +25,7 @@ function fixture_filter($hook,$fn,$n=1) {
 }
 fixture_filter('pre_option_template',fn()=>'superio');
 fixture_filter('pre_option_stylesheet',fn()=>'superio-child');
-fixture_filter('pre_option_active_plugins',fn()=>['cmb2/init.php','wp-job-board-pro/wp-job-board-pro.php']);
+fixture_filter('pre_option_active_plugins',fn()=>['cmb2/init.php','wp-job-board-pro/wp-job-board-pro.php','wp-private-message/wp-private-message.php']);
 fixture_filter('pre_http_request',fn()=>new WP_Error('offline'));
 fixture_filter('pre_wp_mail',function(){file_put_contents('/tmp/mail-count','1',FILE_APPEND);return true;});
 fixture_filter('pre_schedule_event',fn()=>false);
@@ -34,17 +35,33 @@ fixture_filter('wp_job_board_pro_get_settings',fn()=>['cv_file_types'=>['pdf'],'
     'location_multiple_fields'=>'no','candidate_apply_job_cv_required'=>'on','number_jobs_per_page'=>12]);
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 require ABSPATH.'wp-settings.php';
+require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';
+require_once ABSPATH.'wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php';
 if (PHP_SAPI==='cli') {
     WP_Job_Board_Pro_User::add_user_roles();
     remove_action('user_register',['WP_Job_Board_Pro_User','registration_save'],10);
     remove_action('save_post',['WP_Job_Board_Pro_User','auto_generate_user'],100);
-    foreach (['employer','candidate','candidate'] as $i=>$type) {
-        $uid = wp_insert_user(['user_login'=>'fixture'.$i,'user_email'=>'fixture'.$i.'@example.invalid',
+    foreach (['employer','candidate','candidate','employer'] as $i=>$type) {
+        $name = $type==='candidate' ? 'Kandidat '.$i.' '.str_repeat('Test',14) : 'Studio '.$i;
+        $uid = wp_insert_user(['display_name'=>$name,'user_login'=>'fixture'.$i,'user_email'=>'fixture'.$i.'@example.invalid',
             'role'=>'wp_job_board_pro_'.$type,'user_pass'=>wp_generate_password()]);
-        $profile = wp_insert_post(['post_title'=>'Studio '.$i,'post_type'=>$type,'post_status'=>'publish',
+        $profile = wp_insert_post(['post_title'=>$name,'post_type'=>$type,'post_status'=>'publish',
             'post_author'=>$uid,'meta_input'=>['_'.$type.'_user_id'=>$uid]]);
         update_user_meta($uid,$type.'_id',$profile);
         $users[] = [$uid,$profile];
+    }
+    foreach ([1,2] as $index) {
+        wp_set_current_user($users[$index][0]);
+        $_POST=['subject'=>'Razgovor '.$index,'message'=>'Pozdrav '.$index];
+        WP_Private_Message_Message::insert_message($users[$index][0],$users[0][0]);
+    }
+    $_POST=[];
+    wp_set_current_user(0);
+    $pages=['user-dashboard'=>'wp_job_board_pro_user_dashboard','prijave'=>'wp_job_board_pro_job_applicants','poruke'=>'wp_private_message_dashboard'];
+    foreach ($pages as $slug=>$tag) {
+        $nav='<nav><a href="/?pagename=prijave">Prijave</a> · <a href="/?pagename=poruke">Poruke</a></nav>';
+        wp_insert_post(['post_type'=>'page','post_name'=>$slug,'post_title'=>ucfirst($slug),'post_status'=>'publish',
+            'post_content'=>$nav."\n\n[".$tag."]"]);
     }
     for ($i=0;$i<10;$i++) {
         $title = ($i<2?'Inženjer':'Projektant').' '.($i%2?'Novi Sad':'Beograd').' '.$i.' '.str_repeat('Razvoj',12);
@@ -63,7 +80,15 @@ if (PHP_SAPI==='cli') {
 $users = json_decode(file_get_contents('/tmp/mobile-users'),true);
 if ($uri==='/session') {
     $idx = (int)($_GET['actor'] ?? 0);
-    if (in_array($idx,[1,2])) wp_set_auth_cookie($users[$idx][0]);
+    if (in_array($idx,[1,2,3,4])) wp_set_auth_cookie($users[$idx===4?0:$idx][0]);
+    exit;
+}
+if ($uri==='/wp-admin/admin-ajax.php') {
+    $action=$_POST['action']??'';
+    if (!is_user_logged_in() || !in_array($action,['wp_private_message_choose_message','wp_private_message_reply_message'],true)) {
+        http_response_code(403); exit;
+    }
+    do_action('wp_ajax_'.$action);
     exit;
 }
 if ($uri==='/verify') {

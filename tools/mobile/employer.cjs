@@ -1,0 +1,113 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const hash=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
+module.exports=async function test(open,base,out,phase,candidates={}) {
+    const guest=await open(390), other=await open(390);
+    await other.goto(base+'/session?actor=3');
+    for(const w of [360,390,768,1440]){
+        const i=w===1440?2:1, full=w===390||w===1440;
+        const p=await open(w,w===390);
+        const shot=(name,page=p)=>page.screenshot({path:out+'/'+name+'-'+w+'.png'});
+        const fit=async page=>{
+            await page.waitForTimeout(450);
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        };
+        const go=async el=>{
+            await el.waitFor({state:'visible'});
+            await el.scrollIntoViewIfNeeded();
+            assert(await el.evaluate(e=>e.getBoundingClientRect().left>=0&&e.getBoundingClientRect().right<=innerWidth+1));
+            if(w===390) return el.tap();
+            await el.focus();
+            await el.press('Enter');
+        };
+        const nav=name=>go(p.locator('nav a[href="/?pagename='+name+'"]'));
+        async function download(page,link,expected){
+            const url=await link.getAttribute('href');
+            assert(url.startsWith(base+'/'));
+            const [file]=await Promise.all([page.waitForEvent('download'),go(link)]);
+            assert.equal(hash(fs.readFileSync(await file.path())),hash(expected));
+            for(const denied of [guest,other]){
+                const res=await denied.request.get(url,{maxRedirects:0});
+                assert.equal(res.status(),403);
+            }
+        }
+        console.log('employer',w);
+        try {
+            await p.goto(base+'/session?actor=4');
+            await p.goto(base+'/?pagename=user-dashboard');
+            await fit(p);
+            await nav('prijave');
+            await fit(p);
+            const card=p.locator('.rs-review').filter({hasText:'Kandidat '+i});
+            const button=card.locator('.rs-review-open');
+            await button.scrollIntoViewIfNeeded();
+            await shot('applications');
+            await go(button);
+            const dialog=card.locator('dialog');
+            await dialog.waitFor();
+            assert.match(await dialog.innerText(),/Inženjer Beograd 0/);
+            assert.match(await dialog.innerText(),/Test\b/);
+            assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
+            await shot('review');
+            if(full){
+                await download(p,dialog.locator('a'),Buffer.from('%PDF-1.4\n% fixture '+w+'\n%%EOF\n'));
+                console.log('CV digest and denials PASS');
+            }
+            if(w===390) await go(dialog.locator('button')); else await p.keyboard.press('Escape');
+            await dialog.waitFor({state:'hidden'});
+            assert(await button.evaluate(e=>e===document.activeElement));
+            if(!full) continue;
+            const job=await p.locator('[data-job_id]').first().getAttribute('data-job_id');
+            assert.match(job,/^\d+$/);
+            for(const denied of [guest,other]){
+                await denied.goto(base+'/?pagename=prijave&job_id='+job);
+                assert.equal(await denied.locator('.rs-review,.job-applicant-wrapper').count(),0);
+                assert(!(await denied.content()).includes('Kandidat '+i));
+            }
+            await nav('poruke');
+            await fit(p);
+            const toggle=p.locator('.toggle-message-btn');
+            if(await toggle.isVisible()) await go(toggle);
+            const thread=p.locator('a.message-item').filter({hasText:'Razgovor '+i});
+            await go(thread);
+            const id=await thread.getAttribute('data-id');
+            const form=p.locator('.reply-message-form');
+            await p.locator('.reply-message-form input[name=parent][value="'+id+'"]').waitFor({state:'attached'});
+            await p.waitForTimeout(450);
+            const file=form.locator('input[type=file]');
+            await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('test')});
+            await form.locator('[role=alert]').waitFor();
+            assert.match(await form.locator('[role=alert]').innerText(),/PDF/i);
+            await shot('error');
+            const buf=Buffer.from('%PDF-1.4\n% reply '+w+'\n%%EOF\n');
+            await file.setInputFiles({name:'reply.pdf',mimeType:'application/pdf',buffer:buf});
+            const suffix=phase==='after'?'':Date.now().toString().slice(-6);
+            const a='Prilog '+w+suffix,b='Odgovor '+w+suffix;
+            const row=(page,text)=>page.locator('.list-replies li').filter({hasText:text});
+            for(const text of [a,b]){
+                await form.locator('textarea').fill(text);
+                await go(form.locator('button[type=submit]'));
+                await row(p,text).waitFor();
+                assert.equal(await file.evaluate(e=>e.files.length),0);
+            }
+            await fit(p);
+            const c=candidates[i]||await open(w);
+            if(!candidates[i]) await c.goto(base+'/session?actor='+i);
+            await c.goto(base+'/?pagename=poruke');
+            await fit(c);
+            await row(c,b).waitFor();
+            for(const text of [a,b]) assert.equal(await row(c,text).count(),1);
+            assert.equal(await row(c,b).locator('a').count(),0);
+            await row(c,a).scrollIntoViewIfNeeded();
+            await shot('received',c);
+            await download(c,row(c,a).locator('a'),buf);
+            for(const denied of [guest,other]){
+                await denied.goto(base+'/?pagename=poruke&id='+id);
+                assert(!(await denied.content()).includes(a));
+                assert.equal(await denied.locator('.message-item[data-id="'+id+'"]').count(),0);
+            }
+            console.log('PASS messages, attachment digest and denials',w);
+        } catch(e){await p.screenshot({path:out+'/debug.png'});throw e;}
+        finally {await p.context().close();}
+    }
+}

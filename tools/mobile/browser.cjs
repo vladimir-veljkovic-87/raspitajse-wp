@@ -24,8 +24,8 @@ async function run(){
     const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     console.log(browser.version());
     try {
-        async function open(width){
-            const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+        async function open(width,touch=false){
+            const context=await browser.newContext({viewport:{width,height:844},hasTouch:touch,serviceWorkers:'block'});
             await context.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
             const p=await context.newPage();
             p.setDefaultTimeout(5000);
@@ -42,10 +42,12 @@ async function run(){
         await p.waitForTimeout(700);
         await p.screenshot({path:out+'/'+phase+'-detail.png'});
         console.log(await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelectorAll('.btn-apply').length,typeof wp_job_board_pro_opts]));
-        if(phase==='after'){
-            await require('./flow.cjs')(open,list,base,out,detail);
-            await require('./metrics.cjs')(open,list,detail);
+        let candidates;
+        if(phase==='after'||phase==='seed'){
+            candidates=await require('./flow.cjs')(open,list,base,out,detail);
         }
+        if(phase==='after') await require('./metrics.cjs')(open,list,detail);
+        await require('./employer.cjs')(open,base,out,phase,candidates);
     } finally {await browser.close();}
 }
 run().catch(e=>{console.error(e.name,e.stack.split('\n').filter(l=>l.includes('.cjs:')).slice(-3));process.exitCode=1}).finally(()=>{relay.kill();server.closeAllConnections();server.close()});

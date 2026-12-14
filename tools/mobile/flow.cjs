@@ -1,13 +1,14 @@
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 module.exports=async function test(open,list,base,out,detail) {
+    const candidates={};
     const widths=[360,390,768,1440];
     async function fit(p){
         await p.waitForTimeout(400);
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     for(const w of widths){
-        const p=await open(w);
+        const p=await open(w,w===390);
         console.log('width',w);
         const actor=w===390?1:w===1440?2:0;
         if(actor) await p.goto(base+'/session?actor='+actor);
@@ -93,6 +94,7 @@ module.exports=async function test(open,list,base,out,detail) {
             await p.screenshot({path:out+'/applied-'+w+'.png'});
         }
         console.log('PASS',w,actor?'candidate':'guest');
-        await p.context().close();
+        if(actor) candidates[actor]=p; else await p.context().close();
     }
+    return candidates;
 }

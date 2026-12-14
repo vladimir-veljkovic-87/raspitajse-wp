@@ -6,9 +6,10 @@ sed -n '4,/^php tools\/data-readiness\/cli.php install/p' tools/account/run.sh >
 source /tmp/setup.sh
 mkdir /tmp/rs-www /tmp/rs-documents /tmp/rs2715-content/mu-plugins
 ln -s /fresh/wp-content/{plugins,themes} /tmp/rs2715-content/
-for f in account-access private private-forms account-auth; do
-    ln -s /fresh/wp-content/mu-plugins/raspitajse-$f.php /tmp/rs2715-content/mu-plugins/
+for f in account-access private private-forms account-auth applicant-view; do
+    cp /fresh/wp-content/mu-plugins/raspitajse-$f.php /tmp/rs2715-content/mu-plugins/
 done
+cp wp-content/mu-plugins/rs-private-reply.js /tmp/rs2715-content/mu-plugins/
 sed -e "s/PHP_SAPI !== 'cli'/!in_array(PHP_SAPI,['cli','cli-server'],true)/" \
     -e "s@dirname(__DIR__, 2) . '/'@'/fresh/'@" \
     -e 's@http://example.invalid/content@http://127.0.0.1:18731/wp-content@g;s@http://example.invalid@http://127.0.0.1:18731@g' \

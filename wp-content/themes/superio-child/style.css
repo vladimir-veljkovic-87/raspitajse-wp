@@ -849,6 +849,30 @@ dialog.rs-job-filters {
     display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
 }
 .rs-job-filters input:focus-visible + label { outline: 3px solid #084ca5; }
+.box-dashboard-wrapper .job-title, .job-applicant-wrapper, .rs-review,
+.message-section-wrapper :is(.user-name,.name-reply,.post-content,.message-title) {
+    overflow-wrap: anywhere; white-space: normal;
+}
+.job-applicant-wrapper :is(.candidate-info,.candidate-info-content,.candidate-title,.candidate-title a,.title-wrapper,.job-metas),
+.message-section-wrapper :is(.content,.message-item,.reply-content,.user-name,.name-reply,.recipient-info) {
+    min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.rs-review { margin: 0 0 18px; }
+.rs-review dialog { width: min(480px, 94vw); border: 0; border-radius: 14px; padding: 22px; max-height: 85vh; }
+.rs-review dialog::backdrop { background: rgba(20,33,55,.48); }
+.rs-review :focus-visible, .message-section-wrapper :focus-visible,
+.toggle-message-btn:focus-visible, .job-applicant-wrapper :focus-visible {
+    outline: 3px solid #084ca5 !important; outline-offset: 2px;
+}
+.message-section-wrapper input[type=file] { max-width: 100%; }
+@media(max-width: 767px) {
+    .job-applicants .heading .inner-result, .job-applicant-wrapper .applicant-action-button {
+        flex-wrap: wrap; gap: 6px;
+    }
+    .job-applicants .heading .inner-result > div { min-width: fit-content; }
+    .box-dashboard-wrapper .search-applicants-form .flex-middle { flex-wrap: wrap; }
+    .box-dashboard-wrapper .search-applicants-form .select2 { max-width: 100%; }
+}
 .single-job_listing .job-apply-internal-form .upload-file-btn-wrapper input[type="file"] {
     display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
 }

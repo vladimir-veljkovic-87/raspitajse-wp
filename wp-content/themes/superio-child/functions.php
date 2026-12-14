@@ -2,6 +2,13 @@
 
 function superio_child_enqueue_styles() {
 	wp_enqueue_style( 'superio-child-style', get_stylesheet_uri() );
+	if ( is_user_logged_in() && is_page() ) {
+		wp_enqueue_script('rs-review', get_stylesheet_directory_uri().'/assets/js/review.js', [], '2.73.2', true);
+		wp_localize_script('rs-review','rsReviewLabels',[
+			'file'=>__('Izaberite PDF, DOC ili DOCX dokument.', 'superio-child'),
+			'message'=>__('Poruka', 'superio-child'),
+		]);
+	}
 	if ( is_post_type_archive('job_listing') || is_singular('job_listing') ) {
 		wp_enqueue_script('rs-job-ui', get_stylesheet_directory_uri().'/assets/js/job-ui.js', ['jquery'], '2.73.1', true);
 		wp_localize_script('rs-job-ui','rsJobLabels',[
