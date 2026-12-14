@@ -126,6 +126,9 @@ do_action('wjbp_ajax_wp_job_board_pro_ajax_download_resume_cv');
 check_access(str_starts_with(WP_Job_Board_Pro_Mpdf::mpdf_getcachedir(),RASPITAJSE_PRIVATE_DIR.'/'),'private PDF cache');
 echo "PASS resume routing, profile URL and foreign CV rejection\n";
 file_put_contents('/tmp/rs-thread.json',wp_json_encode([$message,$other,$users['employer1'],$users['candidate1']]));
+$httpJob = fixture_post('job_listing',$users['employer1'],['_job_employer_posted_by'=>$profiles['employer1']]);
+$httpThread = fixture_post('private_message',$users['candidate1'],['_sender'=>$users['candidate1'],'_recipient'=>$users['employer1']]);
+file_put_contents('/tmp/rs-http.json',wp_json_encode([$users,$profiles,$httpJob,$httpThread]));
 ob_end_flush();
 wp_set_current_user($users['admin']);
 if (!defined('WP_ADMIN')) { define('WP_ADMIN',true); }

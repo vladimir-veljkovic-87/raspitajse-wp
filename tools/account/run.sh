@@ -33,3 +33,4 @@ php -n wp-content/plugins/raspitajse-communications/tests/candidate-application-
 php -n wp-content/plugins/raspitajse-communications/tests/private-message-notifications-harness.php
 for f in tools/account/access.php wp-content/mu-plugins/raspitajse-account-access.php tools/account/check.php wp-content/mu-plugins/raspitajse-account-auth.php; do php -l "$f"; done
 bash -n tools/account/run.sh
+bash tools/account/http.sh
