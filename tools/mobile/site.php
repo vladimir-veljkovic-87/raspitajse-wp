@@ -43,6 +43,11 @@ add_filter('wp_private_message_get_option_message_dashboard_page_id',fn()=>get_p
 require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';
 require_once ABSPATH.'wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php';
 if (PHP_SAPI==='cli') {
+    if (in_array($argv[1]??'',['draft','publish'],true)) {
+        $ids=get_posts(['post_type'=>'job_package','post_status'=>['draft','publish'],'fields'=>'ids']);
+        if (count($ids)!==1) exit(1);
+        exit(wp_update_post(['ID'=>$ids[0],'post_status'=>$argv[1]])?0:1);
+    }
     if (($argv[1]??'')==='package') {
         $uid=json_decode(file_get_contents('/tmp/mobile-users'),true)[0][0];
         $pkg=wp_insert_post(['post_type'=>'job_package','post_title'=>'Fixture','post_status'=>'publish',

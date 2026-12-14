@@ -17,8 +17,9 @@ module.exports=async function test(open,base,out,candidates) {
     assert.equal(await owner.locator('.rs-review').count(),2);
     assert.equal(await owner.locator('.rs-compose').count(),0);
     await owner.context().close();
-    require('node:child_process').execFileSync('docker',['exec','-e','RS2715_DISPOSABLE=yes','-e','WP_ENVIRONMENT_TYPE=local',
-        '-e','RS2715_DB=rs2715',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php','package'],{stdio:'ignore'});
+    const fixture=op=>require('node:child_process').execFileSync('docker',['exec','-e','RS2715_DISPOSABLE=yes','-e','WP_ENVIRONMENT_TYPE=local',
+        '-e','RS2715_DB=rs2715',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php',op],{stdio:'ignore'});
+    fixture('package');
     for(const w of [360,768,390,1440]){
         const i=w===1440?2:1, full=w===390||w===1440;
         const p=await open(w,w===390);
@@ -79,6 +80,9 @@ module.exports=async function test(open,base,out,candidates) {
                 const data=await compose.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));
                 const before=await counts();
                 const ajax=base+'/wp-admin/admin-ajax.php';
+                fixture('draft');
+                assert.equal((await p.request.post(ajax,{form:data})).status(),403);
+                fixture('publish');
                 for(const denied of [guest,other,outsider,p]){
                     const form=denied===p?{...data,recipient:'0'}:data;
                     assert.equal((await denied.request.post(ajax,{form})).status(),403);
@@ -99,7 +103,7 @@ module.exports=async function test(open,base,out,candidates) {
                 await compose.locator('textarea').focus();
                 assert(await compose.locator('textarea').evaluate(el=>el===document.activeElement));
             }
-            if(w===390) await go(dialog.locator('button')); else await p.keyboard.press('Escape');
+            if(w===390) await go(dialog.locator('form[method=dialog] button')); else await p.keyboard.press('Escape');
             await dialog.waitFor({state:'hidden'});
             assert(await button.evaluate(e=>e===document.activeElement));
             if(!full) continue;
