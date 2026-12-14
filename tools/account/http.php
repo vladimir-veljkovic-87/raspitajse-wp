@@ -35,19 +35,18 @@ class WP_Job_Board_Pro_Mixes {
     static function get_full_current_url() { return home_url('/cv'); }
 }
 class WP_Job_Board_Pro_Recaptcha { static function is_recaptcha_enabled() { return false; } }
-class WP_Job_Board_Pro_User_Notification { static function add_notification($args) {} }
 class WP_Job_Board_Pro_Email {
     static function render_email_vars($args,...$rest) { return $args['cv_file_url'] ?? 'fixture'; }
     static function wp_mail($to,$subject,$body,...$rest) { return wp_mail($to,$subject,$body); }
 }
 $plugins = ABSPATH.'wp-content/plugins/';
-foreach (['user','job_listing','candidate','image','ajax','applicant','employer'] as $class) {
+foreach (['user','job_listing','candidate','image','ajax','applicant','employer','user-notification'] as $class) {
     require $plugins.'wp-job-board-pro/includes/class-'.$class.'.php';
 }
 require $plugins.'wp-job-board-pro-wc-paid-listings/inc/class-mixes.php';
 require $plugins.'raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';
 foreach (['private-message','mixes','template-loader'] as $class) require WP_PRIVATE_MESSAGE_PLUGIN_DIR.'includes/class-'.$class.'.php';
-foreach (['account-access','private','private-forms'] as $mu) require ABSPATH.'wp-content/mu-plugins/raspitajse-'.$mu.'.php';
+foreach (['account-access','private','private-forms','account-privacy'] as $mu) require ABSPATH.'wp-content/mu-plugins/raspitajse-'.$mu.'.php';
 add_filter('template_directory',static fn()=>ABSPATH.'wp-content/themes/superio');
 add_filter('stylesheet_directory',static fn()=>ABSPATH.'wp-content/themes/superio-child');
 add_filter('upload_size_limit',static fn()=>65536);
@@ -69,6 +68,11 @@ if ($path === '/session' && isset($users[$_POST['fixture'] ?? ''])) {
 wp_set_current_user(wp_validate_auth_cookie($_COOKIE[LOGGED_IN_COOKIE] ?? '', 'logged_in') ?: 0);
 if (isset($_GET['rs_document'])) { do_action('template_redirect'); exit; }
 if (!is_user_logged_in()) { http_response_code(403); exit; }
+if (str_starts_with($path,'/privacy')) {
+    define('RS_PRIVACY_FIXTURE',true);
+    require __DIR__.'/privacy-http.php';
+    exit;
+}
 switch ($path) {
     case '/fixture-package':
         if (get_current_user_id() !== $users['employer2']) exit;
