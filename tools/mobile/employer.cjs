@@ -9,7 +9,7 @@ module.exports=async function test(open,base,out,candidates) {
     const counts=async()=> (await guest.request.get(base+'/counts')).json();
     async function check(threads,messages){
         const state=await counts();
-        console.log('contact',state);
+        console.log('contact',state.threads,state.messages,state.notices,state.mail,state.quota);
         assert.deepEqual([state.threads,state.messages,state.quota],[threads,messages,0]);
     }
     await check(0,0);
@@ -130,7 +130,7 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.deepEqual(await counts(),before);
                 await go(compose.locator('button'));
                 await compose.locator('.alert-info').waitFor();
-                await check(i,(i-1)*4+1);
+                await check(i,(i-1)*8+1);
                 const sent=await counts();
                 const replay=await p.request.post(ajax,{form:data});
                 assert.equal((await replay.json()).status,false);
@@ -142,7 +142,7 @@ module.exports=async function test(open,base,out,candidates) {
                 await go(c.locator('.reply-message-btn'));
                 await replies.getByText(reply,{exact:true}).waitFor();
                 await shot('answer',c);
-                await check(i,(i-1)*4+2);
+                await check(i,(i-1)*8+2);
             } else {
                 await compose.locator('textarea').focus();
                 assert(await compose.locator('textarea').evaluate(el=>el===document.activeElement));
@@ -175,7 +175,7 @@ module.exports=async function test(open,base,out,candidates) {
             await p.reload();
             await fit(p);
             await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
-            await check(i,(i-1)*4+2);
+            await check(i,(i-1)*8+2);
             const form=p.locator('.reply-message-form');
             await p.locator('.reply-message-form input[name=parent][value="'+id+'"]').waitFor({state:'attached'});
             await p.waitForTimeout(450);
@@ -194,6 +194,7 @@ module.exports=async function test(open,base,out,candidates) {
                 await go(form.locator('button[type=submit]'));
                 await row(p,text).waitFor();
                 assert.equal(await file.evaluate(e=>e.files.length),0);
+                await check(i,(i-1)*8+(text===a?3:4));
             }
             await fit(p);
             const c=candidates[i];
@@ -216,7 +217,22 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.equal(res.status(),403);
             }
             assert.deepEqual(await counts(),stable);
-            await check(i,i*4);
+            await check(i,(i-1)*8+4);
+            let total=(i-1)*8+4;
+            for(const kind of ['none','job','contact','expired']){
+                fixture(kind);
+                await p.reload();
+                await fit(p);
+                const text='Nastavak '+kind+' '+w;
+                await form.locator('textarea').fill(text);
+                await go(form.locator('button[type=submit]'));
+                await row(p,text).waitFor();
+                await check(i,++total);
+                await c.reload();
+                await row(c,text).waitFor();
+                console.log('PASS existing reply',kind,w);
+            }
+            fixture('package');
             console.log('PASS messages, attachment digest and denials',w);
         } catch(e){await p.screenshot({path:out+'/debug.png'});throw e;}
         finally {await p.context().close();}

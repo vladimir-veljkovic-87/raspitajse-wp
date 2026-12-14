@@ -33,5 +33,8 @@ if ($op==='publish') {
     file_put_contents('/tmp/current-grant',(string)$id);
 }
 if ((bool)Raspitajse_Account_Access::directory()!==in_array($op,['publish','package'],true)) exit(8);
+if ($op==='contact' && !Paid::get_contact_packages_by_user($uid,true)) exit(9);
+if ($op==='job' && !Paid::get_packages_by_user($uid,true)) exit(10);
+if (wp_job_board_pro_get_option('candidate_restrict_contact_info')!=='register_employer') exit(11);
 echo "verified $op\n";
 exit;
