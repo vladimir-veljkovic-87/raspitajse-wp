@@ -43,11 +43,11 @@ async function run(){
         await p.screenshot({path:out+'/'+phase+'-detail.png'});
         console.log(await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelectorAll('.btn-apply').length,typeof wp_job_board_pro_opts]));
         let candidates;
-        if(phase==='after'||phase==='seed'){
+        if(phase==='after'){
             candidates=await require('./flow.cjs')(open,list,base,out,detail);
         }
         if(phase==='after') await require('./metrics.cjs')(open,list,detail);
-        await require('./employer.cjs')(open,base,out,phase,candidates);
+        if(phase==='after') await require('./employer.cjs')(open,base,out,candidates);
     } finally {await browser.close();}
 }
 run().catch(e=>{console.error(e.name,e.stack.split('\n').filter(l=>l.includes('.cjs:')).slice(-3));process.exitCode=1}).finally(()=>{relay.kill();server.closeAllConnections();server.close()});

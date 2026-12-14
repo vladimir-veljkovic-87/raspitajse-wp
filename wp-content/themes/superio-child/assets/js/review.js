@@ -7,7 +7,7 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('change', event => {
     const file = event.target;
-    if (!file.matches('form[data-rs-private] input[type=file]')) return;
+    if (!file.matches('form.reply-message-form[data-rs-private] input[type=file]')) return;
     const output = file.form.querySelector('[role=alert]');
     if (!output) return;
     const invalid = file.files.length && !/\.(pdf|docx?)$/i.test(file.files[0].name);

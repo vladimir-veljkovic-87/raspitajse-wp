@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const hash=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
-module.exports=async function test(open,base,out,phase,candidates={}) {
+module.exports=async function test(open,base,out,candidates) {
     const guest=await open(390), other=await open(390);
     await other.goto(base+'/session?actor=3');
     for(const w of [360,390,768,1440]){
@@ -57,7 +57,7 @@ module.exports=async function test(open,base,out,phase,candidates={}) {
             await dialog.waitFor({state:'hidden'});
             assert(await button.evaluate(e=>e===document.activeElement));
             if(!full) continue;
-            const job=await p.locator('[data-job_id]').first().getAttribute('data-job_id');
+            const job=await p.locator('.job-applicants').filter({has:card}).locator('.total-applicants').getAttribute('data-job_id');
             assert.match(job,/^\d+$/);
             for(const denied of [guest,other]){
                 await denied.goto(base+'/?pagename=prijave&job_id='+job);
@@ -78,11 +78,11 @@ module.exports=async function test(open,base,out,phase,candidates={}) {
             await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('test')});
             await form.locator('[role=alert]').waitFor();
             assert.match(await form.locator('[role=alert]').innerText(),/PDF/i);
+            await form.locator('[role=alert]').scrollIntoViewIfNeeded();
             await shot('error');
             const buf=Buffer.from('%PDF-1.4\n% reply '+w+'\n%%EOF\n');
             await file.setInputFiles({name:'reply.pdf',mimeType:'application/pdf',buffer:buf});
-            const suffix=phase==='after'?'':Date.now().toString().slice(-6);
-            const a='Prilog '+w+suffix,b='Odgovor '+w+suffix;
+            const a='Prilog '+w,b='Odgovor '+w;
             const row=(page,text)=>page.locator('.list-replies li').filter({hasText:text});
             for(const text of [a,b]){
                 await form.locator('textarea').fill(text);
@@ -91,8 +91,7 @@ module.exports=async function test(open,base,out,phase,candidates={}) {
                 assert.equal(await file.evaluate(e=>e.files.length),0);
             }
             await fit(p);
-            const c=candidates[i]||await open(w);
-            if(!candidates[i]) await c.goto(base+'/session?actor='+i);
+            const c=candidates[i];
             await c.goto(base+'/?pagename=poruke');
             await fit(c);
             await row(c,b).waitFor();
