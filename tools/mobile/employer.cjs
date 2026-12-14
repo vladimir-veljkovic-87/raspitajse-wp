@@ -17,7 +17,8 @@ module.exports=async function test(open,base,out,candidates) {
     assert.equal(await owner.locator('.rs-review').count(),2);
     assert.equal(await owner.locator('.rs-compose').count(),0);
     await owner.context().close();
-    require('node:child_process').execFileSync('docker',['exec',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php','package'],{stdio:'ignore'});
+    require('node:child_process').execFileSync('docker',['exec','-e','RS2715_DISPOSABLE=yes','-e','WP_ENVIRONMENT_TYPE=local',
+        '-e','RS2715_DB=rs2715',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php','package'],{stdio:'ignore'});
     for(const w of [360,768,390,1440]){
         const i=w===1440?2:1, full=w===390||w===1440;
         const p=await open(w,w===390);
