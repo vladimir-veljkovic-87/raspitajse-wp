@@ -47,6 +47,7 @@ add_action('wp_job_board_pro_after_applicant_content',static function ($id) {
                 $url = wp_get_attachment_url((int)$file);
                 if ($url) printf('<a class="btn btn-theme" href="%s">%s</a>',esc_url(add_query_arg('object',$id,$url)),esc_html__('Preuzmi CV','raspitajse'));
             } ?>
+            <?php do_action('rs_application_contact',$id); ?>
         </dialog>
     </div>
     <?php

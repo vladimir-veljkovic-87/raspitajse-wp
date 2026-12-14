@@ -4,7 +4,21 @@ const hash=b=>require('node:crypto').createHash('sha256').update(b).digest('hex'
 module.exports=async function test(open,base,out,candidates) {
     const guest=await open(390), other=await open(390);
     await other.goto(base+'/session?actor=3');
-    for(const w of [360,390,768,1440]){
+    const counts=async()=> (await guest.request.get(base+'/counts')).json();
+    async function check(threads,messages){
+        const state=await counts();
+        console.log('contact',state);
+        assert.deepEqual([state.threads,state.messages,state.quota],[threads,messages,0]);
+    }
+    await check(0,0);
+    const owner=await open(390);
+    await owner.goto(base+'/session?actor=4');
+    await owner.goto(base+'/?pagename=prijave');
+    assert.equal(await owner.locator('.rs-review').count(),2);
+    assert.equal(await owner.locator('.rs-compose').count(),0);
+    await owner.context().close();
+    require('node:child_process').execFileSync('docker',['exec',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php','package'],{stdio:'ignore'});
+    for(const w of [360,768,390,1440]){
         const i=w===1440?2:1, full=w===390||w===1440;
         const p=await open(w,w===390);
         const shot=(name,page=p)=>page.screenshot({path:out+'/'+name+'-'+w+'.png'});
@@ -49,9 +63,40 @@ module.exports=async function test(open,base,out,candidates) {
             assert.match(await dialog.innerText(),/Test\b/);
             assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
             await shot('review');
+            const compose=dialog.locator('.rs-compose');
+            await go(compose.locator('summary'));
+            await compose.locator('textarea').waitFor();
+            assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
             if(full){
                 await download(p,dialog.locator('a'),Buffer.from('%PDF-1.4\n% fixture '+w+'\n%%EOF\n'));
                 console.log('CV digest and denials PASS');
+                const c=candidates[i], outsider=candidates[3-i];
+                const first='Pozdrav '+i, reply='Hvala '+i;
+                await compose.locator('[name=subject]').fill('Razgovor '+i);
+                await compose.locator('textarea').fill(first);
+                await shot('compose');
+                const data=await compose.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));
+                const before=await counts();
+                const ajax=base+'/wp-admin/admin-ajax.php';
+                for(const denied of [guest,other,outsider,p]){
+                    const form=denied===p?{...data,recipient:'0'}:data;
+                    assert.equal((await denied.request.post(ajax,{form})).status(),403);
+                }
+                assert.deepEqual(await counts(),before);
+                await go(compose.locator('button'));
+                await compose.locator('.alert-info').waitFor();
+                await check(i,(i-1)*4+1);
+                await c.goto(base+'/?pagename=poruke');
+                const replies=c.locator('.list-replies');
+                await replies.getByText(first,{exact:true}).waitFor();
+                await c.locator('.reply-message-form textarea').fill(reply);
+                await go(c.locator('.reply-message-btn'));
+                await replies.getByText(reply,{exact:true}).waitFor();
+                await shot('answer',c);
+                await check(i,(i-1)*4+2);
+            } else {
+                await compose.locator('textarea').focus();
+                assert(await compose.locator('textarea').evaluate(el=>el===document.activeElement));
             }
             if(w===390) await go(dialog.locator('button')); else await p.keyboard.press('Escape');
             await dialog.waitFor({state:'hidden'});
@@ -64,13 +109,22 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.equal(await denied.locator('.rs-review,.job-applicant-wrapper').count(),0);
                 assert(!(await denied.content()).includes('Kandidat '+i));
             }
-            await nav('poruke');
+            await p.reload();
+            await fit(p);
+            await go(button);
+            assert.equal(await compose.count(),0);
+            await go(dialog.locator('.rs-thread'));
             await fit(p);
             const toggle=p.locator('.toggle-message-btn');
             if(await toggle.isVisible()) await go(toggle);
             const thread=p.locator('a.message-item').filter({hasText:'Razgovor '+i});
             await go(thread);
             const id=await thread.getAttribute('data-id');
+            await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
+            await p.reload();
+            await fit(p);
+            await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
+            await check(i,(i-1)*4+2);
             const form=p.locator('.reply-message-form');
             await p.locator('.reply-message-form input[name=parent][value="'+id+'"]').waitFor({state:'attached'});
             await p.waitForTimeout(450);
@@ -100,11 +154,18 @@ module.exports=async function test(open,base,out,candidates) {
             await row(c,a).scrollIntoViewIfNeeded();
             await shot('received',c);
             await download(c,row(c,a).locator('a'),buf);
-            for(const denied of [guest,other]){
+            const stable=await counts();
+            for(const denied of [guest,other,candidates[3-i]]){
                 await denied.goto(base+'/?pagename=poruke&id='+id);
                 assert(!(await denied.content()).includes(a));
+                assert(!(await denied.content()).includes('Pozdrav '+i));
+                assert(!(await denied.content()).includes('Hvala '+i));
                 assert.equal(await denied.locator('.message-item[data-id="'+id+'"]').count(),0);
+                const res=await denied.request.post(base+'/wp-admin/admin-ajax.php',{form:{action:'wp_private_message_choose_message',message_id:id}});
+                assert.equal(res.status(),403);
             }
+            assert.deepEqual(await counts(),stable);
+            await check(i,i*4);
             console.log('PASS messages, attachment digest and denials',w);
         } catch(e){await p.screenshot({path:out+'/debug.png'});throw e;}
         finally {await p.context().close();}

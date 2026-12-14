@@ -6,7 +6,7 @@ sed -n '4,/^php tools\/data-readiness\/cli.php install/p' tools/account/run.sh >
 source /tmp/setup.sh
 mkdir /tmp/rs-www /tmp/rs-documents /tmp/rs2715-content/mu-plugins
 ln -s /fresh/wp-content/{plugins,themes} /tmp/rs2715-content/
-for f in account-access private private-forms account-auth applicant-view; do
+for f in account-access private private-forms account-auth applicant-view account-privacy first-contact; do
     cp /fresh/wp-content/mu-plugins/raspitajse-$f.php /tmp/rs2715-content/mu-plugins/
 done
 cp wp-content/mu-plugins/rs-private-reply.js /tmp/rs2715-content/mu-plugins/
