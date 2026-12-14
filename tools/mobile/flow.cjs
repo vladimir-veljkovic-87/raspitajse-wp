@@ -71,11 +71,12 @@ module.exports=async function test(open,list,base,out,detail) {
             assert(await apply.evaluate(el=>document.activeElement===el));
             await apply.click();
             const file=form.getByLabel('Priloži CV');
+            await p.waitForTimeout(500); // Let Magnific Popup finish its opening focus change.
             assert(await file.evaluate(el=>el.getClientRects().length>0));
             await file.focus();
             assert(await file.evaluate(el=>el===document.activeElement &&
                 getComputedStyle(el.closest('.upload-file-btn-wrapper')).outlineStyle!=='none'));
-            const [chooser]=await Promise.all([p.waitForEvent('filechooser'),p.keyboard.press('Enter')]);
+            const [chooser]=await Promise.all([p.waitForEvent('filechooser'),file.press('Enter')]);
             await chooser.setFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('invalid')});
             await form.locator('[role=alert]').waitFor();
             assert(await form.locator('[role=alert]').innerText());
