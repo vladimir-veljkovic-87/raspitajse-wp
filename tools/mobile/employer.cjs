@@ -4,6 +4,8 @@ const hash=b=>require('node:crypto').createHash('sha256').update(b).digest('hex'
 module.exports=async function test(open,base,out,candidates) {
     const guest=await open(390), other=await open(390);
     await other.goto(base+'/session?actor=3');
+    const nonApplicant=await open(390);
+    await nonApplicant.goto(base+'/session?actor=5');
     const counts=async()=> (await guest.request.get(base+'/counts')).json();
     async function check(threads,messages){
         const state=await counts();
@@ -64,6 +66,35 @@ module.exports=async function test(open,base,out,candidates) {
             }
             const card=p.locator('.rs-review').filter({hasText:'Kandidat '+i});
             const button=card.locator('.rs-review-open');
+            if(full){
+                const signed=await card.locator('.rs-compose form').evaluate(f=>Object.fromEntries(new FormData(f)));
+                signed.subject='Denied';
+                signed.message='Denied';
+                const ajax=base+'/wp-admin/admin-ajax.php';
+                const before=await counts();
+                assert.equal((await p.request.post(ajax,{form:{...signed,recipient:String(before.unrelated)}})).status(),403);
+                for(const kind of ['none','job','contact','expired']){
+                    fixture(kind);
+                    await p.reload();
+                    await fit(p);
+                    await go(button);
+                    const box=card.locator('dialog');
+                    await box.locator('.rs-contact-note').waitFor();
+                    assert.match(await box.innerText(),/pristup profilu/);
+                    assert.equal(await box.locator('.rs-compose,.rs-thread').count(),0);
+                    assert(await box.evaluate(el=>el.scrollWidth<=el.clientWidth));
+                    if(kind==='expired') await shot('denied');
+                    assert.deepEqual(await counts(),before);
+                    await download(p,box.locator('a'),Buffer.from('%PDF-1.4\n% fixture '+w+'\n%%EOF\n'));
+                    assert.deepEqual(await counts(),before);
+                    assert.equal((await p.request.post(ajax,{form:signed})).status(),403);
+                    assert.deepEqual(await counts(),before);
+                    console.log('PASS review, attachment, contact denied, unchanged counters',kind,w);
+                }
+                fixture('package');
+                await p.reload();
+                await fit(p);
+            }
             await button.scrollIntoViewIfNeeded();
             await shot('applications');
             await go(button);
@@ -92,7 +123,7 @@ module.exports=async function test(open,base,out,candidates) {
                 fixture('draft');
                 assert.equal((await p.request.post(ajax,{form:data})).status(),403);
                 fixture('publish');
-                for(const denied of [guest,other,outsider,p]){
+                for(const denied of [guest,other,outsider,nonApplicant,p]){
                     const form=denied===p?{...data,recipient:recipients[3-i]}:data;
                     assert.equal((await denied.request.post(ajax,{form})).status(),403);
                 }
@@ -175,7 +206,7 @@ module.exports=async function test(open,base,out,candidates) {
             await shot('received',c);
             await download(c,row(c,a).locator('a'),buf);
             const stable=await counts();
-            for(const denied of [guest,other,candidates[3-i]]){
+            for(const denied of [guest,other,candidates[3-i],nonApplicant]){
                 await denied.goto(base+'/?pagename=poruke&id='+id);
                 assert(!(await denied.content()).includes(a));
                 assert(!(await denied.content()).includes('Pozdrav '+i));

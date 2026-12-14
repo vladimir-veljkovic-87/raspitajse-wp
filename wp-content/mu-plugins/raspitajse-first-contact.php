@@ -52,7 +52,17 @@ function rs_contact_thread($to) {
 
 add_action('rs_application_contact',static function ($id) {
     $to = rs_contact_recipient($id);
-    if (!$to) return;
+    if (!$to) {
+        if (Access::profile('employer') && Tracking::actor_can_manage(get_current_user_id(),$id)) {
+            $app = Tracking::application_context($id);
+            if (is_wp_error($app) || (int)get_post_field('post_author',$app['job_id'])!==get_current_user_id()) return;
+            $reason = Access::directory($app['candidate_id'])
+                ? __('Prva poruka za ovu prijavu trenutno nije dostupna.', 'raspitajse')
+                : __('Za prvu poruku potreban je pristup profilu kandidata u bazi. Pregled ove prijave ostaje dostupan.', 'raspitajse');
+            printf('<p class="rs-contact-note" role="note">%s</p>',esc_html($reason));
+        }
+        return;
+    }
     $thread = rs_contact_thread($to);
     if ($thread) {
         $page = wp_private_message_get_option('message_dashboard_page_id');

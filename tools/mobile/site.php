@@ -25,10 +25,13 @@ function fixture_filter($hook,$fn,$n=1) {
 }
 fixture_filter('pre_option_template',fn()=>'superio');
 fixture_filter('pre_option_stylesheet',fn()=>'superio-child');
-fixture_filter('pre_option_active_plugins',fn()=>['cmb2/init.php','wp-job-board-pro/wp-job-board-pro.php','wp-private-message/wp-private-message.php']);
+fixture_filter('pre_option_active_plugins',fn()=>['cmb2/init.php','woocommerce/woocommerce.php',
+    'wp-job-board-pro/wp-job-board-pro.php','wp-private-message/wp-private-message.php',
+    'wp-job-board-pro-wc-paid-listings/wp-job-board-pro-wc-paid-listings.php']);
 fixture_filter('pre_http_request',fn()=>new WP_Error('offline'));
 fixture_filter('pre_wp_mail',function(){file_put_contents('/tmp/mail-count','1',FILE_APPEND);return true;});
 fixture_filter('pre_schedule_event',fn()=>false);
+if (PHP_SAPI==='cli' && !isset($argv[1])) fixture_filter('plugins_loaded',static function(){ WC_Install::create_tables(); });
 fixture_filter('superio_get_jobs_layout_sidebar',fn()=>'main');
 fixture_filter('superio_get_jobs_show_offcanvas_filter',fn()=>true);
 fixture_filter('wp_job_board_pro_get_settings',fn()=>['cv_file_types'=>['pdf'],'apply_job_with_percent_resume'=>0,
@@ -36,29 +39,16 @@ fixture_filter('wp_job_board_pro_get_settings',fn()=>['cv_file_types'=>['pdf'],'
     'location_multiple_fields'=>'no','candidate_apply_job_cv_required'=>'on','number_jobs_per_page'=>12]);
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 require ABSPATH.'wp-settings.php';
-define('WP_JOB_BOARD_PRO_WC_PAID_LISTINGS_PREFIX','_job_package_');
-require_once ABSPATH.'wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-mixes.php';
-require_once ABSPATH.'wp-content/plugins/wp-job-board-pro-wc-paid-listings/inc/class-contact-package.php';
 add_filter('wp_private_message_get_option_message_dashboard_page_id',fn()=>get_page_by_path('poruke')->ID);
 require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';
 require_once ABSPATH.'wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php';
+if (is_file('/tmp/mobile-users')) Raspitajse_Free_Job_Access_Policy::activate();
 if (PHP_SAPI==='cli') {
-    if (in_array($argv[1]??'',['draft','publish'],true)) {
-        $ids=get_posts(['post_type'=>'job_package','post_status'=>['draft','publish'],'fields'=>'ids']);
-        if (count($ids)!==1) exit(1);
-        exit(wp_update_post(['ID'=>$ids[0],'post_status'=>$argv[1]])?0:1);
-    }
-    if (($argv[1]??'')==='package') {
-        $uid=json_decode(file_get_contents('/tmp/mobile-users'),true)[0][0];
-        $pkg=wp_insert_post(['post_type'=>'job_package','post_title'=>'Fixture','post_status'=>'publish',
-            'post_author'=>$uid,'meta_input'=>['_job_package_user_id'=>$uid,'_job_package_package_type'=>'cv_package',
-                '_job_package_cv_number_of_cv'=>2,'_job_package_cv_package_expiry_time'=>5]]);
-        exit($pkg?0:1);
-    }
+    if (isset($argv[1])) require __DIR__.'/packages.php';
     WP_Job_Board_Pro_User::add_user_roles();
     remove_action('user_register',['WP_Job_Board_Pro_User','registration_save'],10);
     remove_action('save_post',['WP_Job_Board_Pro_User','auto_generate_user'],100);
-    foreach (['employer','candidate','candidate','employer'] as $i=>$type) {
+    foreach (['employer','candidate','candidate','employer','candidate'] as $i=>$type) {
         $name = $type==='candidate' ? 'Kandidat '.$i.' '.str_repeat('Test',14) : 'Studio '.$i;
         $uid = wp_insert_user(['display_name'=>$name,'user_login'=>'fixture'.$i,'user_email'=>'fixture'.$i.'@example.invalid',
             'role'=>'wp_job_board_pro_'.$type,'user_pass'=>wp_generate_password()]);
@@ -91,7 +81,7 @@ if (PHP_SAPI==='cli') {
 $users = json_decode(file_get_contents('/tmp/mobile-users'),true);
 if ($uri==='/session') {
     $idx = (int)($_GET['actor'] ?? 0);
-    if (in_array($idx,[1,2,3,4])) wp_set_auth_cookie($users[$idx===4?0:$idx][0]);
+    if (in_array($idx,[1,2,3,4,5])) wp_set_auth_cookie($users[$idx===4?0:($idx===5?4:$idx)][0]);
     exit;
 }
 if ($uri==='/wp-admin/admin-ajax.php') {
@@ -109,12 +99,13 @@ if ($uri==='/counts') {
     $messages=(int)$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts WHERE post_type='private_message'");
     $notices=0;
     foreach ($users as $i=>[$uid,$profile]) {
-        $items=get_post_meta($profile,in_array($i,[1,2])?'_candidate_notifications':'_employer_notifications',true);
+        $items=get_post_meta($profile,in_array($i,[1,2,4])?'_candidate_notifications':'_employer_notifications',true);
         if (is_array($items)) $notices+=count($items);
     }
-    $quota=(int)$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key IN ('_job_package_cv_viewed_count','_job_package_cv_viewed_count_nb','_job_package_contact_viewed_count')");
+    $quota=(int)$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key IN ('_job_package_cv_viewed_count','_job_package_cv_viewed_count_nb','_job_package_contact_viewed_count','_job_package_package_count') AND meta_value NOT IN ('','0')");
     $mail=is_file('/tmp/mail-count')?filesize('/tmp/mail-count'):0;
-    wp_send_json(compact('threads','messages','notices','mail','quota'));
+    $unrelated=$users[4][0];
+    wp_send_json(compact('threads','messages','notices','mail','quota','unrelated'));
 }
 if ($uri==='/verify') {
     $uid=get_current_user_id();
