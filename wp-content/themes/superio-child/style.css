@@ -849,6 +849,9 @@ dialog.rs-job-filters {
     display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
 }
 .rs-job-filters input:focus-visible + label { outline: 3px solid #084ca5; }
+.single-job_listing .job-apply-internal-form .upload-file-btn-wrapper input[type="file"] {
+    display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
+}
 .rs-job-filters .btn, .rs-filter-open { min-height: 44px; }
 .rs-job-filters :focus-visible, .rs-filter-open:focus-visible,
 .job-title a:focus-visible, .btn-apply:focus-visible,
