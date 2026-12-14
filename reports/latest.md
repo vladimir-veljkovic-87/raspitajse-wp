@@ -1,52 +1,49 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.72.5 — Izvoz podataka, brisanje naloga i anonimizacija
-- Task ID: 2.72.5
+- Task: Zadatak 2.72.6 — Uklanjanje zaposlenog iz firme uz očuvanje naloga
+- Task ID: 2.72.6
 - Result: PASS
-- Recorded at (UTC): 2026-12-14T08:12:15Z
-- Source branch: feature/task-2.72.5-account-privacy
-- Source HEAD: ec053349f2a505b6482005bb6322333e46183bd8
+- Recorded at (UTC): 2026-12-14T08:26:08Z
+- Source branch: feature/task-2.72.6-employee-access
+- Source HEAD: 258b05a8755c57c54b22f72f5ed5b996f580455d
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.72.5](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T081215Z-zadatak-2_72_5.md)
+[Izveštaj 2.72.6](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T082609Z-zadatak-2_72_6.md)
 
 ## Rezultat
-Lokalni PASS za potvrđeni izvoz i kontrolisano zatvaranje oba tipa naloga prema codex-tasks 7e9bc864ef4130387eff9657c92e6054bcc19288. Zatvaranje je logičko uklanjanje iz aktivne upotrebe uz delimičnu pseudonimizaciju. Trajno brisanje identiteta i povezanih zapisa ostaje zaustavljeno prema granicama iz docs/data/production-data-inventory.md.
-Grana feature/task-2.72.5-account-privacy od 625e16d4594cab501e0e522285a45b987a7c8ce6. [Potvrđen udaljeni commit ec053349f2a505b6482005bb6322333e46183bd8](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/ec053349f2a505b6482005bb6322333e46183bd8).
+Lokalni PASS prema codex-tasks a9c5dbe755da4f2225adb078f9982f7d5b15ee6e.
+Grana feature/task-2.72.6-employee-access od ec053349f2a505b6482005bb6322333e46183bd8. [Potvrđen udaljeni commit 258b05a8755c57c54b22f72f5ed5b996f580455d](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/258b05a8755c57c54b22f72f5ed5b996f580455d).
+[Prethodni izveštaj](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/5122dde0173010251b4ddcd200e7161078ac47ff/reports/20261214T081215Z-zadatak-2_72_5.md) ostaje sačuvan.
+
+## Politika i model
+WPJB class-shortcodes.php registruje wp_job_board_pro_employer_employees za poslodavce. Superio prikazuje misc/employer-employees i employees-styles/inner-list-team. Pojedinačna prava zavise od Employee Settings u admin/class-settings.php i provera raspitajse-account-access.php. Nije pronađena izričita zabrana timova. Nije dodata nova stranica niti promenjena opcija sajta.
+WPJB class-employer.php dodaje novog korisnika i vezu u _employer_employees i employee_employer_id. class-query.php i class-user.php koriste vezu prema firmi za izvođenje identiteta i prava. U pregledanom toku nema pozivnice sa tokenom za ponovno učlanjenje. Registraciona poruka ne obnavlja članstvo. Administrativno uređivanje članova ostaje zasebno. Stari wjbp_ajax_wp_job_board_pro_ajax_employer_remove_employee koji poziva wp_delete_user ostaje blokiran u raspitajse-account-privacy.php.
 
 ## Izmene
-- wp-content/mu-plugins/raspitajse-account-privacy.php zamenjuje izlaz WPJB shortcode-a za brisanje. Blokira staro direktno AJAX brisanje i WPJB uklanjanje zaposlenog koje direktno briše korisnika. Taj ulaz ostaje nedostupan dok se odvajanje zaposlenog od brisanja identiteta zasebno ne uredi.
-- tools/account/http.php, http.sh, http-test.py i privacy-http.php pokrivaju HTTP zahteve, lokalnu poštu, prekid i nastavak. Bez izmena core i vendor paketa.
-
-## Matrica
-| Grupa | Izvoz | Potvrđeno zatvaranje |
-|---|---|---|
-| Nalog i profil | Odabrana lična polja, uloga, datum, naslov i telefon | Opoziv sesija i lozinki aplikacija, zabrana prijave i oporavka, povlačenje profila, zamena prikazanog imena, nadimka, naslova i sluga. Interni korisnik, login, adresa i izvorna privatna polja ostaju za usaglašavanje. |
-| CV i prilozi | Datum, namena i MIME tip sopstvenih vezanih dokumenata, bez binarnih kopija i putanja | Pristup zatvorenog naloga ukinut. Privatne kopije ostaju zbog mogućih veza i nerešenog roka. |
-| Oglasi | Naslov i datum za vlasnika | Sopstveni aktivni oglasi prelaze u nacrt. Nesaglasno vlasništvo zaustavlja uspešan završetak. |
-| Prijave | Kandidatova veza i sopstvena poruka | Zadržavanje veze i prava druge strane |
-| Prepiska | Samo sopstveni unosi u razgovorima učesnika | Zadržavanje za drugog učesnika. Blokirane nove poruke zatvorenom nalogu i odgovori u zatvorenom razgovoru. |
-| Alarmi i obaveštenja | Naslovi i datumi alarma | Nacrti, blokada WPJB upisa novih obaveštenja i direktne WP pošte zatvorenom nalogu |
-| Paketi i narudžbine | Sopstveni tip paketa i osnovni podaci narudžbine preko WooCommerce API ili CPT veze | Bez izmene prava, istorije, iznosa ili veza |
+- wp-content/mu-plugins/raspitajse-team.php proverava aktivnu sesiju, vlasnika, status i autora firme, uloge, prava i obe veze. Nonce je vezan za identifikatore konkretnih redova. InnoDB transakcija ponavlja proveru pod zaključavanjem i uklanja samo dva reda članstva. Posle uspeha se osvežavaju WordPress keševi.
+- wp-content/themes/superio-child/template-jobs/employees-styles/inner-list-team.php prikazuje obrazac sa obaveznom potvrdom očuvanja naloga.
+- tools/account/http-test.py, http.php, http.sh i team-http.php proveravaju prikaz, HTTP obradu i stanje. Bez izmena core i vendor koda.
 
 ## Dokazi iz čistog klona
-Docker bez mreže, privremena MariaDB, sintetički nalozi, testni HTTP server na loopback-u. WordPress sesije, nonce, zahtev i heš ključa, kod iz lokalno presretnute poruke. Provera korisnika, adrese, vrste radnje i profila pre jednokratnog uslovnog preuzimanja zahteva. Izvoz je JSON odgovor private/no-store iz memorije. Nema trajnog URL-a ni privremene datoteke za naknadno čišćenje. Test potvrđuje nepromenjen spisak javnih datoteka, istek po WordPress filteru, obnovu i nevažnost starog koda.
+| Uloga ili slučaj | Rezultat |
+|---|---|
+| Vlasnik firme | PASS, dve prikazane kontrole, HTTP 200 posle potvrde, uklonjen samo izabrani par veza |
+| Izabrani zaposleni | PASS, ista sesija na sledećem zahtevu gubi pristup prijavama i izmeni oglasa. Ostaju čitanje, uloga i nezavisno učešće u razgovoru. Ponovna prijava preko wp_signon uspešna bez povratka pristupa. |
+| Drugi zaposleni | PASS, članstvo i izvedena prava ostaju |
+| Gost, druga firma, kandidat i članovi | PASS, HTTP 403 |
+| Vlasnik kao cilj, administrator, naknadno privilegovan zaposleni, pogrešna potvrda ili nonce | PASS, odbijeno bez promene |
+| Dve firme za istog zaposlenog ili dva vlasnika firme | PASS, odbijeno |
+| Direktni stari ulaz sa važećim vendor nonce | PASS, HTTP 403 |
+| Simulirani prekid drugog upisa | PASS, HTTP 409 i vraćena oba reda, uspešno ponavljanje |
+| Ponovljeni zahtev i stari obrazac nakon obnove članstva | PASS, HTTP 403 i obnovljena veza sačuvana |
+| Privatni dokument prijave | PASS, zaposleni dobija 403 i pre i posle. Pravila 2.72.4 već zahtevaju neposredni profil poslodavca. Vlasnik i dalje dobija 200. Nije uvedeno novo pravo. |
 
-| Provera | Kandidat | Poslodavac |
-|---|---|---|
-| Zahtev, potvrda i izvoz kroz stranice od 20 zapisa | PASS 23 alarma | PASS 23 alarma |
-| Gost, pogrešan nalog, pogrešna radnja, nonce i kod, istek i ponavljanje | PASS | PASS |
-| Simulirani neuspeh povlačenja alarma, HTTP 503, nastavak samo za administratora, odbijeno ponavljanje | PASS | PASS |
-| Profil objavljen pa nacrt, 23 aktivna alarma pa 0, jedna sesija pa 0, zabrana pošte i novih WPJB obaveštenja | PASS | PASS |
-| Stari linkovi prijave i poruke | Prvo 200 pa 403, isto za CV | Prvo 200 pa 403, pristup očuvan dok je zatvoren samo kandidat |
-| Oglas | Tuđ ostao objavljen | Sopstveni povučen |
-| Otisak kontrolnih naloga, paketa i finansijskih zapisa | Nepromenjen | Nepromenjen |
+Otisak korisnika, postova i metapodataka van veza i sesijskih tokena ostao je isti pri uklanjanju. Obuhvata sintetičke oglase, prijave, prepisku, pakete i finansijsku vezu. Članstva su poređena zasebno.
+PASS za tools/account/run.sh, naloge i pristup, 2.72.4 multipart i privatna preuzimanja, 2.72.5 izvoz i zatvaranje obe uloge, privatnost logova, obaveštenja, PHP lint, bash -n i git diff --check. Čisto stanje pre i posle.
 
-PASS za odbijanje administratorskog samouslužnog zahteva i starih ulaza. PASS za tools/account/run.sh, prethodna 34 scenarija, pristup, dokumente, multipart HTTP, kvote, test-debug-privacy.php, praćenje prijava i obaveštenja, PHP lint, bash -n i git diff --check. Čist checkout pre i posle.
-
-## Ograničenja i odluke
-Testni ruter šalje zahteve stvarnim WordPress hookovima bez kompletnog administratorskog interfejsa. Presretanje pošte, konfiguracija formi i opcija, CAPTCHA, prekid upisa i vreme isteka su lokalne simulacije. Finansijski dokazi su sintetički CPT zapisi. Živi WooCommerce, HPOS, spoljni transporti, stvarno plaćanje i prikaz u browseru nisu provereni. Izvoz je ograničen na opisana polja. Zasebno odobriti obim i rokove fizičkog uklanjanja identiteta, ličnih polja, dokumenata, prijava, prepiske i finansijskih veza pre trajne anonimizacije. Hosting, stari javni URL-ovi i 2.71 ostaju otvoreni.
-Bez ponavljanja inventara, masovnog čišćenja, SSH-a, staginga, produkcije, merge-a i deploya. Privremena kopija codex-report.sh prilagođena lokalnoj putanji, trodelnom ID-u i linku izveštaja.
+## Ograničenja
+Docker bez mreže, lokalni WordPress, privremena MariaDB i loopback HTTP. Testni ruter poziva stvarne WordPress hookove. Sintetička članstva i obnova napravljeni su direktno u testnoj bazi preko WordPress API-ja. Dozvole zaposlenog uključene su samo u testnoj konfiguraciji. Test koristi Superio mapiranje foldera, zamene za avatar i paginaciju i presretnutu poštu. Prekid simuliran odbijanjem drugog SQL upisa. Nisu testirani produkcijski keš, browser, stvarne narudžbine, hosting ili nezavisna ekstenzija za pozivnice. Potrebne su transakcione InnoDB tabele i dostupna provera tipa tabela.
+Bez kompletnog inventara, SSH-a, staginga, merge-a, deploya i izmene rokova ili politike brisanja. Privremena kopija codex-report.sh prilagođena lokalnoj putanji, trodelnom ID-u i linku.
 Production touched: NO
