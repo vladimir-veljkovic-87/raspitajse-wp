@@ -1,53 +1,44 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.73.3 — Prva poruka kandidatu nakon prijave za posao
-- Task ID: 2.73.3
-- Result: PASS
-- Recorded at (UTC): 2026-12-14T14:48:27Z
-- Source branch: feature/task-2.73.3-first-contact
-- Source HEAD: b25e9b6d7683850e7b050fa799ce9e22e1d29b9f
+- Task: Zadatak 2.73.4 — Prvi kontakt po paketu i prikaz prava poslodavcu
+- Task ID: 2.73.4
+- Result: PARTIAL
+- Recorded at (UTC): 2026-12-14T21:25:58Z
+- Source branch: feature/task-2.73.4-package-contact
+- Source HEAD: 15d1a4d7934599ec5924270d0937a9025097e593
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.73.3](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T144827Z-zadatak-2_73_3.md)
+[Izveštaj 2.73.4](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T212558Z-zadatak-2_73_4.md)
 
-## Lokalni PASS
+## PARTIAL — Nedostaje veza komercijalnih paketa sa pravima
 
-Dve browser prijave na isti oglas nisu otvorile razgovor. Poslodavac je poslao prvu poruku iz detalja prijave, kandidat je odgovorio iz izvorne sesije i poslodavac je ponovo otvorio odgovarajući razgovor.
+Početni SHA b25e9b6d7683850e7b050fa799ce9e22e1d29b9f. Potvrđen udaljeni HEAD 15d1a4d7934599ec5924270d0937a9025097e593 na feature/task-2.73.4-package-contact. Radno stablo čisto.
 
-- Zadatak iz codex-tasks 28ed30884f31138bf3a3b2c730cbb61d40dcf6a3
-- Početak 413e97fe94320f7fc7cf54f37997357d940da51d
-- feature/task-2.73.3-first-contact, potvrđen udaljeni HEAD b25e9b6d7683850e7b050fa799ce9e22e1d29b9f, čist working tree
-- [Izmene](https://github.com/vladimir-veljkovic-87/raspitajse-wp/compare/413e97fe94320f7fc7cf54f37997357d940da51d...b25e9b6d7683850e7b050fa799ce9e22e1d29b9f) · [Uputstvo](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b25e9b6d7683850e7b050fa799ce9e22e1d29b9f/tools/mobile/README.md) · [Snimci](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/b25e9b6d7683850e7b050fa799ce9e22e1d29b9f/tools/mobile/evidence/first-contact)
+[Matrica očekivano i izmereno, izvori i ograničenja](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/PACKAGE-CONTACT.md) · [Snimci](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/evidence/package-contact) · [Postupak](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/README.md) · [Izmene](https://github.com/vladimir-veljkovic-87/raspitajse-wp/compare/b25e9b6d7683850e7b050fa799ce9e22e1d29b9f...15d1a4d7934599ec5924270d0937a9025097e593)
 
-## Pristup i kvote
+U pregledanim verzionisanim izvorima nedostaje potvrđena mapa Basic Free, Gold i Platinum na WooCommerce proizvode, prava oglasa, CV baze i kontakta, rokove i limite. Za Diamond Custom potreban je konkretan ugovor. Vlasnik treba da potvrdi da li prva poruka prijavljenom kandidatu zahteva nezavisno pravo na bazu. Postojeća serverska autorizacija, komercijalna pravila i limiti ostali su nepromenjeni.
 
-Vlasnik je mogao da vidi prijave i bez CV paketa. U tom stanju nema nove akcije. Za kontakt raspitajse-first-contact.php proverava odobrene povezane profile, status zatvaranja naloga, vlasništvo objavljenog oglasa i vezu prijave sa kandidatom i primaocem. Primenjuje se stroži presek postojećih pravila za profil i kontakt. Raspitajse_Account_Access::directory i WPJB detalji zahtevaju pravo pregleda profila. Superio kontakt zahteva dostupan kontakt bez ispisa adrese. Paid Listings u testiranom režimu register_employer_contact_with_package prihvata prijavljenog kandidata preko candidate_only_applicants i bez kupljenog kontakt paketa.
+## Lokalni PASS po tehničkom slučaju
 
-Test koristi privremeni CV paket za dva pregleda. Nije otvaran profil iz baze niti preuziman CV iz baze. Prilog prijave ostaje zaseban. Broj zapisa kvote pregleda CV-a i kontakta ostao je nula. Pravila i limiti nisu menjani.
+Chrome 159.0.8154.58, 390 px dodirom i 1440 px tastaturom. U oba toka stvarna prijava bez prethodnog razgovora. WooCommerce proizvodi sa sintetičkim metapodacima dodeljeni preko Paid Listings create_user_package, create_user_contact_package i create_user_cv_package. Proverene veze proizvoda, tipa i poslodavca. Bez kupovine i naplate.
 
-Obrazac u dijalogu koristi JavaScript i AJAX slanje WP Private Message. Server ponavlja provere uz vezivanje prijave i primaoca za sesiju. Postojeći razgovor dobija link do Poruka. Druge vendor forme nisu menjane.
+| Dodela | Svoja prijava i njen CV | Prva poruka | Odgovor učesnika | Baza prema directory |
+|---|---|---|---|---|
+| Nema | DA | NE | DA | NE |
+| Oglas | DA | NE | DA | NE |
+| Kontakt | DA | NE | DA | NE |
+| Istekao CV | DA | NE | DA | NE |
+| Važeći CV | DA | DA | DA | DA |
 
-## Chrome 159.0.8154.58
+Prvi neuspešan uslov u četiri odbijena slučaja je Access::directory. Besplatni režim normalizovao je WPJB kontakt na register_employer. U raspitajse-first-contact.php ovlašćeni vlasnik sada vidi prevodivo objašnjenje bez privatnih podataka ili kupovne ponude. SHA-256 priloga odgovara prijavi.
 
-| Korak | Razgovori | Ukupno poruka | WPJB obaveštenja |
-|---|---:|---:|---:|
-| Dve prijave bez pripremljene prepiske |0|0|2|
-| 390 px dodir, prva poruka |1|1|3|
-| Kandidat 1 odgovorio, ponovno otvaranje i osvežavanje |1|2|3|
-| Dva odgovora iz 2.73.2 |1|4|3|
-| 1440 px tastatura, prva poruka drugom kandidatu |2|5|4|
-| Kandidat 2 odgovorio, ponovno otvaranje i osvežavanje |2|6|4|
-| Dva odgovora iz 2.73.2 |2|8|4|
+Broj razgovora i poruka pre prvog kontakta bio je 0 i 0. Posle mobilnog toka 1 i 8, posle desktop toka 2 i 16. Uključeni su ponovno otvaranje, odgovor kandidata, regresije sa prilogom i bez njega i četiri odgovora nakon promene prava po širini. WPJB obaveštenja 2, 3, 4. Presretnuta pošta ostala na 4. Odbijeni pokušaji nisu dodali zapise ni obaveštenja. Potrošnja kvota oglasa, CV i kontakta ostala je nula u svim merenjima. Pokriveni gost, druga firma, drugi prijavljeni kandidat i kandidat bez prijave.
 
-Na 360 i 768 px prošli su akcija, tastatura, fokus, duga imena i provera širine. Na 390 i 1440 prošao je ceo tok. Gost, druga firma i drugi kandidat nisu mogli da pošalju poruku preko prijave niti da otvore tuđu prepisku. Server je vratio 403 i za zamenu primaoca i za gubitak paketa posle otvaranja forme. Broj razgovora, poruka, obaveštenja, presretnutih mejlova i zapisa kvote nije porastao pri odbijanju. Ponovljeno slanje nakon uspeha odbijeno bez duplikata. Četiri presretnuta mejla posle prijava, isti broj do kraja.
+## Provere i granice
 
-## Verifikacija i ograničenja
+PASS tools/mobile/run.ps1 iz čistog klona 25a3eedd26706fd933bd6951a880769bc95ec3d3 sa regresijama 360, 390, 768 i 1440 px. Ranije merenje pre učitavanja stranice rešeno čekanjem navigacije. PASS tools/account/run.sh iz čistog klona 7f5d22ab251210f6e27eb7a954ed79fe7e18ea1a pre dopune čekanja u browser testu. PASS PHP lint, bash -n, node --check i git diff --check. Završni commit sadrži dokumentaciju i snimke. MariaDB upozorenje o MAC adresi u izolovanom kontejneru.
 
-Čisti klonovi cd9dcbf4b3e9562618bd21997fc52c65a7cade6a prošli su tools/mobile/run.ps1 sa regresijama 2.73.1 i 2.73.2 i tools/account/run.sh sa HTTP testovima. Završni commit dodaje samo tri snimka. PASS PHP lint, bash -n, node --check i git diff --check. Ispravljeni su prenos lokalnih oznaka izolacije CLI procesu i izbor dugmeta za zatvaranje. MariaDB je prijavila upozorenje o MAC adresi u izolovanom Dockeru.
-
-Privremena MariaDB, Docker bez mreže, samo loopback, blokirani spoljni resursi, presretnuta pošta. Stvarni lokalni WordPress, Superio child, WPJB i WP Private Message. Sintetičke sesije, navigacija, paket i podešavanja. Učitane su klase Mixes i Contact Package bez kupovine ili kompletne prodavnice. Lokalni ruter poziva stvarne AJAX handlere. Nisu testirani istovremeni zahtevi ili živa konfiguracija. Raniji uslovi ostaju otvoreni.
-
-Privremena kopija report helpera prilagođena lokalnoj putanji, numeraciji i linku. Bez kompletnog inventara, core/vendor izmena, SSH-a, staginga, merge-a ili deploya.
+Privremena MariaDB, Docker bez mreže, loopback i blokirani spoljni resursi. Testni oglasi pripremljeni pre aktivacije besplatne politike. Nisu provereni živi katalog, porudžbina ni prikaz profila u bazi. Privremena kopija helpera prilagođena lokalnoj putanji, numeraciji i linku. Bez inventara, SSH-a, staginga, core/vendor izmena, merge-a i deploya.
 Production touched: NO
