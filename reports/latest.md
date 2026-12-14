@@ -1,42 +1,52 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.72.4 — Revizija 2 — Slanje i preuzimanje privatnih dokumenata kroz stvarne forme
-- Task ID: 2.72.4
+- Task: Zadatak 2.72.5 — Izvoz podataka, brisanje naloga i anonimizacija
+- Task ID: 2.72.5
 - Result: PASS
-- Recorded at (UTC): 2026-12-14T07:39:14Z
-- Source branch: feature/task-2.72.4-private-files-messages
-- Source HEAD: 625e16d4594cab501e0e522285a45b987a7c8ce6
+- Recorded at (UTC): 2026-12-14T08:12:15Z
+- Source branch: feature/task-2.72.5-account-privacy
+- Source HEAD: ec053349f2a505b6482005bb6322333e46183bd8
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Revizija 2](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T073914Z-zadatak-2_72_4.md)
+[Izveštaj 2.72.5](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T081215Z-zadatak-2_72_5.md)
 
-## Lokalni rezultat
-PASS za Reviziju 2 prema codex-tasks ab22adc099f5888297d85785bc62ed68e87742fa.
-Grana feature/task-2.72.4-private-files-messages. Početak 00bebcf6ba0785192439a6a4653bca239615f3ef. [Potvrđen udaljeni commit 625e16d4594cab501e0e522285a45b987a7c8ce6](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/625e16d4594cab501e0e522285a45b987a7c8ce6).
-[Prethodni PARTIAL](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/faecc3ee6721f9571d2e0245961555415adfeb63/reports/20261213T210523Z-zadatak-2_72_4.md) ostaje sačuvan.
+## Rezultat
+Lokalni PASS za potvrđeni izvoz i kontrolisano zatvaranje oba tipa naloga prema codex-tasks 7e9bc864ef4130387eff9657c92e6054bcc19288. Zatvaranje je logičko uklanjanje iz aktivne upotrebe uz delimičnu pseudonimizaciju. Trajno brisanje identiteta i povezanih zapisa ostaje zaustavljeno prema granicama iz docs/data/production-data-inventory.md.
+Grana feature/task-2.72.5-account-privacy od 625e16d4594cab501e0e522285a45b987a7c8ce6. [Potvrđen udaljeni commit ec053349f2a505b6482005bb6322333e46183bd8](https://github.com/vladimir-veljkovic-87/raspitajse-wp/commit/ec053349f2a505b6482005bb6322333e46183bd8).
 
-## Integracija
-- wp-content/mu-plugins/raspitajse-private-forms.php koristi postojeće privatno skladište i provere vlasništva. Dodaje CV na strani biografije, proverava konačnu vezu prijave pre obaveštenja i vezuje dokument za sačuvani odgovor.
-- wp-content/themes/superio-child/wp-private-message/reply-message-form.php i reply-item.php prikazuju kontrolu i link. wp-content/mu-plugins/rs-private-reply.js prazni polje posle formiranja FormData da naredna poruka ne pošalje isti prilog.
-- tools/account/private.php i run.sh povezuju sintetičke objekte i regresije sa http.sh, http.php i http-test.py u istom direktorijumu. Core i vendor nisu menjani.
+## Izmene
+- wp-content/mu-plugins/raspitajse-account-privacy.php zamenjuje izlaz WPJB shortcode-a za brisanje. Blokira staro direktno AJAX brisanje i WPJB uklanjanje zaposlenog koje direktno briše korisnika. Taj ulaz ostaje nedostupan dok se odvajanje zaposlenog od brisanja identiteta zasebno ne uredi.
+- tools/account/http.php, http.sh, http-test.py i privacy-http.php pokrivaju HTTP zahteve, lokalnu poštu, prekid i nastavak. Bez izmena core i vendor paketa.
 
-## Rezultati iz čistog checkouta
-Docker bez mreže, samo loopback u kontejneru. Testni PHP server, lokalni WordPress, posebna privremena MariaDB, WordPress kolačići sesije i nonce iz prikazanih formi. Privatno skladište izvan javnih korena i aliasa.
+## Matrica
+| Grupa | Izvoz | Potvrđeno zatvaranje |
+|---|---|---|
+| Nalog i profil | Odabrana lična polja, uloga, datum, naslov i telefon | Opoziv sesija i lozinki aplikacija, zabrana prijave i oporavka, povlačenje profila, zamena prikazanog imena, nadimka, naslova i sluga. Interni korisnik, login, adresa i izvorna privatna polja ostaju za usaglašavanje. |
+| CV i prilozi | Datum, namena i MIME tip sopstvenih vezanih dokumenata, bez binarnih kopija i putanja | Pristup zatvorenog naloga ukinut. Privatne kopije ostaju zbog mogućih veza i nerešenog roka. |
+| Oglasi | Naslov i datum za vlasnika | Sopstveni aktivni oglasi prelaze u nacrt. Nesaglasno vlasništvo zaustavlja uspešan završetak. |
+| Prijave | Kandidatova veza i sopstvena poruka | Zadržavanje veze i prava druge strane |
+| Prepiska | Samo sopstveni unosi u razgovorima učesnika | Zadržavanje za drugog učesnika. Blokirane nove poruke zatvorenom nalogu i odgovori u zatvorenom razgovoru. |
+| Alarmi i obaveštenja | Naslovi i datumi alarma | Nacrti, blokada WPJB upisa novih obaveštenja i direktne WP pošte zatvorenom nalogu |
+| Paketi i narudžbine | Sopstveni tip paketa i osnovni podaci narudžbine preko WooCommerce API ili CPT veze | Bez izmene prava, istorije, iznosa ili veza |
 
-| Tok | Forma i multipart | Veza sa objektom | HTTP dozvoljen | HTTP odbijen |
-|---|---|---|---|---|
-| CV | PASS Superio resume i dodatna kontrola | PASS profil vlasnika i sačuvani link | PASS vlasnik i aktivni paket | PASS gost, drugi kandidat, poslodavci bez prava i istekli paket |
-| Interna prijava | PASS Superio forma i stvarni WPJB process_apply_internal | PASS kandidat, oglas i konačni job_applicant | PASS vlasnik i poslodavac oglasa preko linka iz obaveštenja | PASS gost, drugi kandidat, drugi poslodavac i pogrešan kontekst primaoca |
-| Odgovor u razgovoru | PASS child forma i stvarna obrada WP Private Message sa prilogom i bez njega | PASS odgovor, autor i odgovarajući razgovor | PASS oba učesnika preko linka iz prikaza | PASS gost, neučesnici i pogrešan kontekst |
+## Dokazi iz čistog klona
+Docker bez mreže, privremena MariaDB, sintetički nalozi, testni HTTP server na loopback-u. WordPress sesije, nonce, zahtev i heš ključa, kod iz lokalno presretnute poruke. Provera korisnika, adrese, vrste radnje i profila pre jednokratnog uslovnog preuzimanja zahteva. Izvoz je JSON odgovor private/no-store iz memorije. Nema trajnog URL-a ni privremene datoteke za naknadno čišćenje. Test potvrđuje nepromenjen spisak javnih datoteka, istek po WordPress filteru, obnovu i nevažnost starog koda.
 
-Za sva tri toka provereni su identični PDF bajtovi, application/octet-stream, bezbedno ime document.pdf, private/no-store i odbijanje bez sadržaja i privatne putanje. Odbijeni su pogrešan format, prekoračenje testnog limita, nebezbedno skladište i nedostajući nonce bez dodatnog privatnog fajla ili pošte. Dve poruke uspešne interne prijave presretnute lokalno. Nema javne kopije testiranih PDF dokumenata. PNG je javno dostupan sa istim bajtovima. Dodatni sintetički DOC i DOCX prošli kroz CV formu. Ponovljeno preuzimanje istog kandidata zadržava potrošnju na jednoj jedinici.
+| Provera | Kandidat | Poslodavac |
+|---|---|---|
+| Zahtev, potvrda i izvoz kroz stranice od 20 zapisa | PASS 23 alarma | PASS 23 alarma |
+| Gost, pogrešan nalog, pogrešna radnja, nonce i kod, istek i ponavljanje | PASS | PASS |
+| Simulirani neuspeh povlačenja alarma, HTTP 503, nastavak samo za administratora, odbijeno ponavljanje | PASS | PASS |
+| Profil objavljen pa nacrt, 23 aktivna alarma pa 0, jedna sesija pa 0, zabrana pošte i novih WPJB obaveštenja | PASS | PASS |
+| Stari linkovi prijave i poruke | Prvo 200 pa 403, isto za CV | Prvo 200 pa 403, pristup očuvan dok je zatvoren samo kandidat |
+| Oglas | Tuđ ostao objavljen | Sopstveni povučen |
+| Otisak kontrolnih naloga, paketa i finansijskih zapisa | Nepromenjen | Nepromenjen |
 
-PASS za tools/account/run.sh, 34 scenarija naloga, pristup, privatne dokumente i poruke, administratorsku radnju, test-debug-privacy.php, praćenje prijava, obaveštenja, PHP lint, bash -n, node --check i git diff --check. Čisto Git stanje pre i posle.
+PASS za odbijanje administratorskog samouslužnog zahteva i starih ulaza. PASS za tools/account/run.sh, prethodna 34 scenarija, pristup, dokumente, multipart HTTP, kvote, test-debug-privacy.php, praćenje prijava i obaveštenja, PHP lint, bash -n i git diff --check. Čist checkout pre i posle.
 
-## Ograničenja
-HTTP klijent čita HTML i šalje multipart bez izvršavanja JavaScripta u browseru. Testni ruter usmerava zahteve na projektne hookove i izdaje sintetičke sesije. Konfiguracija CMB polja, deo opcija i prikaza, CAPTCHA, šabloni pošte i pomoćne notifikacije zamenjeni su testnim implementacijama. Testirana je interna prijava, dok je zasebni tok prijave e-poštom proveren simulacijom događaja. Nema stvarne isporuke. Office uzorci proveravaju format prenosa, bez otvaranja u editoru.
-Pre deploya zasebno potvrditi hosting, privatni direktorijum i aliase, CDN i migraciju starih URL-ova prema prethodnom izveštaju. Zaštita starih URL-ova nije dokazana. Uslovi 2.71 ostaju otvoreni.
-Bez ponavljanja inventara, SSH-a, staginga, merge-a ili deploya. Privremena kopija codex-report.sh prilagođena lokalnoj putanji, trodelnom ID-u i linku izveštaja.
+## Ograničenja i odluke
+Testni ruter šalje zahteve stvarnim WordPress hookovima bez kompletnog administratorskog interfejsa. Presretanje pošte, konfiguracija formi i opcija, CAPTCHA, prekid upisa i vreme isteka su lokalne simulacije. Finansijski dokazi su sintetički CPT zapisi. Živi WooCommerce, HPOS, spoljni transporti, stvarno plaćanje i prikaz u browseru nisu provereni. Izvoz je ograničen na opisana polja. Zasebno odobriti obim i rokove fizičkog uklanjanja identiteta, ličnih polja, dokumenata, prijava, prepiske i finansijskih veza pre trajne anonimizacije. Hosting, stari javni URL-ovi i 2.71 ostaju otvoreni.
+Bez ponavljanja inventara, masovnog čišćenja, SSH-a, staginga, produkcije, merge-a i deploya. Privremena kopija codex-report.sh prilagođena lokalnoj putanji, trodelnom ID-u i linku izveštaja.
 Production touched: NO
