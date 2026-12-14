@@ -2,6 +2,15 @@
 
 function superio_child_enqueue_styles() {
 	wp_enqueue_style( 'superio-child-style', get_stylesheet_uri() );
+	if ( is_post_type_archive('job_listing') || is_singular('job_listing') ) {
+		wp_enqueue_script('rs-job-ui', get_stylesheet_directory_uri().'/assets/js/job-ui.js', ['jquery'], '2.73.1', true);
+		wp_localize_script('rs-job-ui','rsJobLabels',[
+			'filters'=>__('Filteri','superio-child'), 'close'=>__('Zatvori','superio-child'),
+			'reset'=>__('Poništi filtere','superio-child'), 'search'=>__('Pretraga oglasa','superio-child'),
+			'location'=>__('Lokacija','superio-child'), 'file'=>__('Priloži CV','superio-child'),
+			'message'=>__('Poruka','superio-child'),
+		]);
+	}
 }
 
 add_action( 'wp_enqueue_scripts', 'superio_child_enqueue_styles', 200 );
@@ -887,7 +896,7 @@ add_filter('woocommerce_product_tabs', function ($tabs) {
  * =========================================================
  */
 add_action( 'wp_footer', function () {
-    if ( ! is_checkout() ) return;
+    if ( ! function_exists('is_checkout') || ! is_checkout() ) return;
     ?>
     <script>
         jQuery(function ($) {

@@ -828,3 +828,30 @@ and (max-width : 767px) {
 		display: none!important;
 	}
 }
+
+/* Long job titles must shrink inside Superio's flex layouts. */
+.page-job-board .job-list-content,
+.single-job_listing .info-detail-job,
+.single-job_listing .info-detail-job > *,
+.page-job-board .title-wrapper { min-width: 0; max-width: 100%; }
+.page-job-board .job-title a,
+.single-job_listing .job-detail-title { overflow-wrap: anywhere; white-space: normal; }
+.rs-filter-open { margin-bottom: 16px; }
+dialog.rs-job-filters {
+    width: min(420px, 94vw); max-height: 90vh; overflow: auto;
+    padding: 22px; border: 0; border-radius: 14px; color: #202124;
+}
+.rs-job-filters::backdrop { background: rgba(20,33,55,.48); }
+.rs-job-filters .widget { margin: 12px 0; }
+.rs-job-filters .terms-list { list-style: none; padding: 0; }
+.rs-job-filters .terms-list label { padding: 9px; }
+.rs-job-filters .filter-listing-form .circle-check .list-item input[type="checkbox"] {
+    display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
+}
+.rs-job-filters input:focus-visible + label { outline: 3px solid #084ca5; }
+.rs-job-filters .btn, .rs-filter-open { min-height: 44px; }
+.rs-job-filters :focus-visible, .rs-filter-open:focus-visible,
+.job-title a:focus-visible, .btn-apply:focus-visible,
+.job-apply-internal-form :focus-visible, .upload-file-btn-wrapper:focus-within {
+    outline: 3px solid #084ca5 !important; outline-offset: 2px;
+}
