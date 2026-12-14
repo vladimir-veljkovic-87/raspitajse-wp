@@ -56,6 +56,7 @@ module.exports=async function test(open,base,out,candidates) {
             await p.goto(base+'/?pagename=user-dashboard');
             await fit(p);
             await nav('prijave');
+            await p.waitForURL(base+'/?pagename=prijave',{waitUntil:'load',timeout:15000});
             await fit(p);
             if(w===360){
                 for(const index of [1,2]){
@@ -163,6 +164,7 @@ module.exports=async function test(open,base,out,candidates) {
             await go(button);
             assert.equal(await compose.count(),0);
             await go(dialog.locator('.rs-thread'));
+            await p.waitForURL(url=>url.searchParams.has('id'),{waitUntil:'load',timeout:15000});
             await fit(p);
             await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
             await shot('reopened');
