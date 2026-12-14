@@ -1,21 +1,21 @@
-# Zadatak 2.72.5 — Izvoz podataka, brisanje naloga i anonimizacija
+# Zadatak 2.72.6 — Uklanjanje zaposlenog iz firme uz očuvanje naloga
 
 Status READY • Lokalna implementacija i integracioni testovi
 
-Kreni od potvrđenog commita 625e16d4594cab501e0e522285a45b987a7c8ce6 na feature/task-2.72.4-private-files-messages. Pročitaj reports/20261214T073914Z-zadatak-2_72_4.md na codex-reports. Napravi feature/task-2.72.5-account-privacy od tog commita ili nastavi postojeću granu ako ga sadrži. Sačuvaj tuđe izmene i istoriju. Bez ponavljanja kompletnog inventara.
+Počni od ec053349f2a505b6482005bb6322333e46183bd8 na feature/task-2.72.5-account-privacy. Pročitaj codex-reports/reports/20261214T081215Z-zadatak-2_72_5.md (grana codex-reports, putanja reports/20261214T081215Z-zadatak-2_72_5.md). Napravi feature/task-2.72.6-employee-access ili nastavi tu granu ako sadrži početni commit. Sačuvaj istoriju i postojeći rad.
 
-## Cilj
+## Ishod
 
-Omogući potvrđen izvoz sopstvenih podataka i kontrolisano uklanjanje naloga kandidata i poslodavca. Koristi postojeće WordPress privacy mehanizme i projektne hookove. Pregledaj samo relevantne tokove, uključujući postojeća dugmad za brisanje i alternativne ulaze. Bez izmena core i vendor koda.
+Ovlašćeni poslodavac može da ukine zaposlenom pristup svojoj firmi kroz postojeći interfejs. Nalog zaposlenog ostaje aktivan sa nezavisnim pravima. Stari WPJB postupak koji briše korisnika mora ostati nedostupan.
 
-1. Za profil, CV, oglase, prijave, poruke i priloge, alarme, pakete i narudžbine zabeleži šta se izvozi, uklanja, anonimizuje ili zadržava. Prati postojeću politiku projekta. Ne izmišljaj rokove. Sačuvaj finansijske evidencije i prava drugih učesnika. Za nerazjašnjene slučajeve zaustavi spornu radnju pre gubitka podataka i jasno navedi potrebnu odluku.
-2. Implementiraj izvoz sa proverom identiteta, vlasništva i potvrde zahteva. Pokrij više stranica rezultata. Izostavi tuđe privatne podatke, tajne i interne putanje. Zaštiti pristup rezultatu i proveri istek i uklanjanje privremene kopije.
-3. Veži brisanje za potvrđen zahtev i tačan nalog. Zaštiti privilegovane naloge. Spreči zaobilaženje potvrde kroz postojeće korisničke tokove. Opozovi sesije i pristup dokumentima, zaustavi alarme i buduća obaveštenja, ukloni javni profil i povuci aktivne oglase prema pravilima projekta. Obradi privatne fajlove i zajedničke zapise bez oštećenja tuđih podataka. Obezbedi bezbedan nastavak posle delimičnog neuspeha i ponovljenog zahteva. Ne prikazuj lažan uspeh.
+1. Ciljano proveri model članstva, pozivnice, provere prava i ulaze povezane sa wjbp_ajax_wp_job_board_pro_ajax_employer_remove_employee i raspitajse-account-privacy.php. Utvrdi da li projekat podržava timove i kako su omogućeni. Ne uključuj isključenu funkciju na sajtu. Ako je funkcija izričito isključena projektnom odlukom, zadrži blokadu, proveri da nema ponuđene neupotrebljive akcije i dokumentuj dokaz za N/A. Samo odsustvo opcije u testnoj bazi nije dokaz.
+2. Za podržan tok poveži postojeću kontrolu sa bezbednom projektnom obradom i jasnom potvrdom uklanjanja iz firme. Proveri aktivnu sesiju, nonce, ovlašćenje, firmu i trenutno članstvo na serveru. Zaštiti vlasnika i privilegovane naloge. Ne menjaj core ili vendor. Ne pozivaj brisanje korisnika, zatvaranje naloga iz 2.72.5 niti globalno uklanjanje uloga.
+3. Ukloni samo izabranu vezu i izvedena prava. Spreči povratak pristupa preko stare pozivnice ili keširanog ovlašćenja. Proveri pristup iz postojeće sesije zaposlenog već na sledećem zahtevu, uključujući privatne dokumente dostupne preko firme. Sačuvaj nezavisna prava, oglase, prijave, prepisku, pakete i finansijske veze. Ne dodeljuj nova prava. Dvosmisleno vlasništvo mora zaustaviti promenu. Obradi ponavljanje i prekid bez lažne potvrde i bez uklanjanja naknadno obnovljenog članstva.
 
-## Dokaz i objava
+## Dokazi i objava
 
-U izolovanom lokalnom WordPressu sa privremenom MariaDB i sintetičkim podacima testiraj oba tipa naloga kroz stvarne ulaze za zahtev, potvrdu, izvoz i brisanje. Poštu presretni lokalno. Dokaži stanje pre i posle, uključujući pristup starim linkovima iz 2.72.4, očuvanje drugog naloga i finansijskih zapisa. Pokrij gosta, tuđ zahtev, nevažeću i ponovljenu potvrdu, prekid i nastavak. Pokreni relevantne tools/account regresije, lint i git diff --check iz čistog checkouta. Ne objavljuj sadržaj izvoza, tokene ili lične podatke.
+Koristi samo izolovani lokalni WordPress, privremenu MariaDB i sintetičke naloge. Kroz prikazanu kontrolu i stvarnu HTTP obradu proveri uspešno uklanjanje, prijavu zaposlenog posle uklanjanja, gubitak prava stečenih članstvom, očuvanje nezavisnih prava i pristup drugog zaposlenog. Proveri gosta, drugu firmu, neovlašćenog člana, nevažeći nonce, vlasnika, ponavljanje, prekid i stari direktni ulaz. Uporedi relevantno stanje pre i posle. Za N/A traži dokaz politike, odsustva kontrole i odbijanja direktnog zahteva bez promene podataka.
 
-Samo privremeni lokalni testni podaci. Bez SSH-a, staginga, produkcije, spoljne pošte, stvarnih plaćanja, merge-a i deploya. Ne aktiviraj masovno brisanje ili zakazano čišćenje na stvarnim sistemima.
+Pokreni tools/account/run.sh, ciljane regresije 2.72.4 i 2.72.5, lint i git diff --check iz čistog checkouta. Bez kompletnog inventara, stvarnih podataka, spoljne pošte, SSH-a, staginga, produkcije, merge-a i deploya. Ne menjaj rokove čuvanja ni politiku trajnog brisanja.
 
-Commituj i pushuj feature granu, proveri udaljeni SHA i objavi novi izveštaj 2.72.5 i reports/latest.md na codex-reports uz očuvanje istorije. Navedi početni i završni SHA, matricu postupanja, dokaze po ulozi, simulacije, ograničenja i link. Lokalni PASS zahteva oba potvrđena toka za obe uloge i prolaz negativnih testova. Za nedovršene tokove prijavi PARTIAL sa konkretnim razlogom. Ranije provere za hosting, stare javne URL-ove, browser i 2.71 ostaju odvojene.
+Commituj i pushuj feature granu, potvrdi udaljeni SHA. Objavi izveštaj 2.72.6 i reports/latest.md na codex-reports uz očuvanje prethodnih izveštaja. Navedi početni i završni SHA, dokaze po ulozi, simulacije, ograničenja i link. PASS samo uz dokazan podržani tok. Za nepotpun dokaz prijavi PARTIAL sa konkretnim razlogom.
