@@ -20,6 +20,7 @@ module.exports=async function test(open,base,out,candidates) {
     const fixture=op=>require('node:child_process').execFileSync('docker',['exec','-e','RS2715_DISPOSABLE=yes','-e','WP_ENVIRONMENT_TYPE=local',
         '-e','RS2715_DB=rs2715',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php',op],{stdio:'ignore'});
     fixture('package');
+    const recipients={};
     for(const w of [360,768,390,1440]){
         const i=w===1440?2:1, full=w===390||w===1440;
         const p=await open(w,w===390);
@@ -54,6 +55,13 @@ module.exports=async function test(open,base,out,candidates) {
             await fit(p);
             await nav('prijave');
             await fit(p);
+            if(w===360){
+                for(const index of [1,2]){
+                    recipients[index]=await p.locator('.rs-review').filter({hasText:'Kandidat '+index})
+                        .locator('input[name=recipient]').inputValue();
+                }
+                assert(recipients[1]!==recipients[2]);
+            }
             const card=p.locator('.rs-review').filter({hasText:'Kandidat '+i});
             const button=card.locator('.rs-review-open');
             await button.scrollIntoViewIfNeeded();
@@ -76,6 +84,7 @@ module.exports=async function test(open,base,out,candidates) {
                 const first='Pozdrav '+i, reply='Hvala '+i;
                 await compose.locator('[name=subject]').fill('Razgovor '+i);
                 await compose.locator('textarea').fill(first);
+                await compose.locator('button').scrollIntoViewIfNeeded();
                 await shot('compose');
                 const data=await compose.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));
                 const before=await counts();
@@ -84,13 +93,17 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.equal((await p.request.post(ajax,{form:data})).status(),403);
                 fixture('publish');
                 for(const denied of [guest,other,outsider,p]){
-                    const form=denied===p?{...data,recipient:'0'}:data;
+                    const form=denied===p?{...data,recipient:recipients[3-i]}:data;
                     assert.equal((await denied.request.post(ajax,{form})).status(),403);
                 }
                 assert.deepEqual(await counts(),before);
                 await go(compose.locator('button'));
                 await compose.locator('.alert-info').waitFor();
                 await check(i,(i-1)*4+1);
+                const sent=await counts();
+                const replay=await p.request.post(ajax,{form:data});
+                assert.equal((await replay.json()).status,false);
+                assert.deepEqual(await counts(),sent);
                 await c.goto(base+'/?pagename=poruke');
                 const replies=c.locator('.list-replies');
                 await replies.getByText(first,{exact:true}).waitFor();
@@ -120,6 +133,8 @@ module.exports=async function test(open,base,out,candidates) {
             assert.equal(await compose.count(),0);
             await go(dialog.locator('.rs-thread'));
             await fit(p);
+            await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
+            await shot('reopened');
             const toggle=p.locator('.toggle-message-btn');
             if(await toggle.isVisible()) await go(toggle);
             const thread=p.locator('a.message-item').filter({hasText:'Razgovor '+i});

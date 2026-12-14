@@ -15,8 +15,18 @@ The browser prints three guest samples for list and detail (390 × 844, separate
 
 ## Employer review (2.73.2)
 
-The same command runs the employer suite after candidate submission. Use a fresh evidence directory. The fixture adds WP Private Message, project access and document controls, application tracking and the free job policy. Page links and two existing conversations are seeded locally. The AJAX router dispatches only authenticated selection and reply hooks. It does not simulate a successful reply. Starting a conversation, package purchases and candidate database access are outside this scenario.
+The same command runs the employer suite after candidate submission. Use a fresh evidence directory. The fixture adds WP Private Message, project access and document controls, application tracking and the free job policy. The original 2.73.2 fixture seeded conversations. The current runner creates them through first contact below and dispatches vendor AJAX hooks. No purchase or real candidate data is involved.
 
 At 360, 390, 768 and 1440 px the employer follows the local dashboard link, finds the application and checks the review dialog and focus return. At 390 (touch) and 1440 (keyboard), Chrome downloads the CV and sends two replies. The original candidate context checks both messages and downloads the separate attachment. SHA-256 must match the respective upload. A guest and unrelated employer must see neither the application nor the replies and must receive HTTP 403 for both documents.
 
 See [employer evidence](evidence/employer/) for the synthetic 390 px layout before fixes (seed), the application cards, review, validation and received replies. External avatars are blocked. No fixture PDF or browser state is committed.
+
+## First contact (2.73.3)
+
+Run the same PowerShell command on a clean checkout. No conversation or message is seeded. After two browser applications to the same job, the suite checks zero private messages and two application cards without a compose control. A disposable CLI fixture then supplies one synthetic two-view CV package. The suite uses the real Paid Listings Mixes and Contact Package classes with the WPJB contact-package restriction, no purchased contact package and its existing applicant fallback. This is a local configuration, not evidence of live settings.
+
+The employer must own the published job, manage the published application, have an approved linked employer profile and pass the project directory and WPJB detail, contact and package checks. The approved candidate must match the application author and profile in both directions and satisfy the Superio contact widget email condition. Closing accounts are excluded. No address is rendered. Opening a form does not display the CV directory or download a directory CV. The application attachment remains independently authorized.
+
+The application form uses the WP Private Message submit listener and send action. A separate session-bound nonce ties the application to its recipient. The server repeats authorization before insertion. An existing participant thread replaces the form with a dashboard link. Unrelated vendor forms keep their own policies. The regression covers sequential refresh and reopen, not concurrent submissions.
+
+The runner checks touch at 390 and keyboard at 1440, plus access, keyboard focus and fit at 360 and 768. It temporarily unpublishes only the disposable package to check revocation. Compare counts of roots, all private message posts, WPJB notices, intercepted mail and quota metadata before and after denials. The candidate replies in the original browser context, then the employer exercises the two reply cases from 2.73.2. See [synthetic screenshots](evidence/first-contact/).
