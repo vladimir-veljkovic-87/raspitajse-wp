@@ -159,6 +159,65 @@ for ext,mime,content in [
     assert request(url[len(base):],'guest')[0].status==403
     print('PASS synthetic upload and download',ext)
 
+def team_login(actor):
+    response,name = request('/team-login',fields={'actor':actor})
+    assert name
+    sessions[actor] = next(c.split(';')[0] for c in response.headers.get_all('Set-Cookie') if c.startswith(name.decode()+'='))
+
+def team_state(path='/team-state'):
+    return json.loads(request(path,'admin')[1])
+
+def access(actor):
+    return json.loads(request('/team-access',actor)[1])
+
+def team_test():
+    first,second,owner,admin = team_state('/team-seed')
+    team_login('first')
+    team_login('second')
+    markup = request('/team-form','employer1')[1].decode()
+    assert 'btn-employer-remove-employee' not in markup
+    forms = re.findall(r'<form[^>]*class="rs-team-remove".*?</form>',markup,re.S)
+    assert len(forms)==2,len(forms)
+    rows = [dict(re.findall(r'name="([^"]+)"[^>]*value="([^"]*)"',f)) for f in forms]
+    fields = next(row for row in rows if row['employee']==str(first))
+    assert fields['confirm']=='yes' and fields['action']=='rs_team_remove'
+    baseline = team_state()
+    assert all(access('first')) and access('second')==[True,True,True,True,False,True]
+    assert request(application_url,'first')[0].status==403
+    def remove(actor='employer1',**changes):
+        return request('/team-remove',actor,dict(fields,**changes))[0].status
+    for actor in ['guest','employer2','second','first','candidate1']:
+        assert remove(actor)==403
+    for changes in [dict(_wpnonce='bad'),dict(confirm='no'),dict(employee=owner),dict(employee=admin),dict(employee=second)]:
+        assert remove(**changes)==403
+    assert request('/team-old','employer1',{'employee_id':first})[0].status==403
+    assert team_state()==baseline
+    for setup,cleanup in [('conflict','resolve'),('protect','restore')]:
+        denied_state = team_state('/team-'+setup)
+        assert remove()==403 and team_state()==denied_state
+        assert team_state('/team-'+cleanup)==baseline
+    team_state('/team-ambiguous')
+    assert remove()==403
+    assert team_state('/team-fix')==baseline
+    (tmp/'rs-break').touch()
+    assert remove()==409 and (tmp/'rs-rollback').exists()
+    (tmp/'rs-break').unlink()
+    assert team_state()==baseline and all(access('first'))
+    assert remove()==200
+    revoked = [True,True,False,False,True,True]
+    assert access('first')==revoked and access('second')==[True,True,True,True,False,True]
+    assert request(application_url,'first')[0].status==403
+    assert request(application_url,'employer1')[0].status==200
+    assert team_state()==[baseline[0],[str(second)],[],baseline[3]]
+    assert remove()==403
+    team_login('first')
+    assert access('first')==revoked
+    renewed = team_state('/team-renew')
+    assert remove()==403 and team_state()==renewed and all(access('first'))
+    print('PASS team HTTP control, denials, rollback, existing session, login, preservation and renewed membership')
+
+team_test()
+
 def privacy_form(user,path='/privacy-form'):
     body = request(path,user)[1].decode()
     return dict(re.findall(r'name="([^"]+)"[^>]*?value="([^"]*)"',body))

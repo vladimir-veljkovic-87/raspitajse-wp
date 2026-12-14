@@ -12,5 +12,8 @@ php -d display_errors=0 -d log_errors=0 -d sendmail_path=/bin/false -S 127.0.0.1
 server=$!
 trap 'kill "$server" 2>/dev/null || true; wait "$server" || true' EXIT
 python3 tools/account/http-test.py
+php -l tools/account/team-http.php
+php -l wp-content/mu-plugins/raspitajse-team.php
+php -l wp-content/themes/superio-child/template-jobs/employees-styles/inner-list-team.php
 php -l tools/account/privacy-http.php
 php -l wp-content/mu-plugins/raspitajse-account-privacy.php

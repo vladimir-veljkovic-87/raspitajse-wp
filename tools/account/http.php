@@ -19,6 +19,7 @@ foreach (['candidate','employer','job_listing','applicant','wc_paid_listings'] a
 }
 [$users,$profiles,$job,$thread] = json_decode(file_get_contents('/tmp/rs-http.json'),true);
 function wp_job_board_pro_get_option($key,$default=false) {
+    if (in_array($key,['employee_view_dashboard','employee_view_applications','employee_edit_job'],true)) return 'on';
     return ['cv_file_types'=>['pdf','doc','docx'],'apply_job_with_percent_resume'=>0,'candidate_restrict_type'=>'view'][$key] ?? $default;
 }
 function wp_private_message_get_option($key,$default=false) { return $default; }
@@ -31,6 +32,7 @@ class WP_Job_Board_Pro_Candidate_Meta {
     function get_post_meta($key) { return get_post_meta($GLOBALS['profiles']['candidate1'],'_candidate_'.$key,true); }
 }
 class WP_Job_Board_Pro_Mixes {
+    static function custom_pagination2($args) {}
     static function get_lang_post_id($id) { return $id; }
     static function get_full_current_url() { return home_url('/cv'); }
 }
@@ -51,6 +53,12 @@ add_filter('template_directory',static fn()=>ABSPATH.'wp-content/themes/superio'
 add_filter('stylesheet_directory',static fn()=>ABSPATH.'wp-content/themes/superio-child');
 add_filter('upload_size_limit',static fn()=>65536);
 $path = wp_parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if (str_starts_with($path,'/team')) {
+    define('RS_TEAM_FIXTURE',true);
+    wp_set_current_user(wp_validate_auth_cookie('', 'logged_in') ?: 0);
+    require __DIR__.'/team-http.php';
+    exit;
+}
 if (str_starts_with($path,'/content/')) {
     $file = realpath(WP_CONTENT_DIR.substr($path,8));
     if ($file && str_starts_with($file,WP_CONTENT_DIR.'/uploads/') && is_file($file)) {
