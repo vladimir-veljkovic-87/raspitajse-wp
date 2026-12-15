@@ -6,6 +6,7 @@ require $plugins.'wp-private-message/includes/class-private-message.php';
 require $plugins.'wp-private-message/includes/class-mixes.php';
 require $plugins.'wp-job-board-pro/includes/class-image.php';
 require ABSPATH.'wp-content/mu-plugins/raspitajse-private.php';
+require __DIR__.'/applicant-contact.php';
 require_once ABSPATH.'wp-admin/includes/file.php';
 use Raspitajse_Private as Privacy;
 use WP_Private_Message_Message as Messages;
