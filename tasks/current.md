@@ -1,25 +1,20 @@
-# Zadatak 2.73.4 — Revizija 2 — Kontakt sa prijavljenim kandidatima
+# Zadatak 2.73.6 — Brzina i stabilnost mobilne pretrage i detalja oglasa
 
-Odobrena poslovna odluka vlasnika od 15.12.2026. Izvršiti posle 2.73.5, bez prekidanja SEO rada.
+Status READY • Lokalna implementacija i browser testovi
 
-| Pravo | Basic Free | Gold | Platinum | Diamond Custom |
-|---|---|---|---|---|
-| Pregled prijava na sopstveni oglas | Da | Da | Da | Da |
-| Preuzimanje CV-ja priloženog toj prijavi | Da | Da | Da | Da |
-| Prva poruka i razgovor sa kandidatom koji se dobrovoljno prijavio na taj oglas | Da | Da | Da | Da |
-| Pretraga baze kandidata | Ne | Ne | Da | Po ugovoru |
-| Kontakt sa kandidatima koji se nisu prijavili | Ne | Ne | Da | Po ugovoru |
+Počni od 8768939fa959820dad569b43b379658eff6be800 na feature/task-2.73.4-r2-applicant-contact. Kreiraj feature/task-2.73.6-mobile-performance ili nastavi postojeću ako sadrži početni commit. Sačuvaj istoriju. Pročitaj tools/mobile/README.md i na codex-reports izveštaje reports/20261214T123913Z-zadatak-2_73_1.md i reports/20261215T082021Z-zadatak-2_73_4.md.
 
-## Implementacija
+## Cilj
 
-Pođi od potvrđenog završnog feature SHA iz izveštaja 2.73.5 uz proveru da sadrži 15d1a4d7934599ec5924270d0937a9025097e593. Koristi feature/task-2.73.4-r2-applicant-contact. Pročitaj reports/20261214T212558Z-zadatak-2_73_4.md na codex-reports i tools/mobile/PACKAGE-CONTACT.md. Sačuvaj prethodne izmene.
+Utvrdi šta usporava listu i detalj oglasa ili pomera sadržaj dok se stranica učitava. Otkloni potvrđene uzroke bez promene dizajna, dostupnosti filtera, prijave sa CV-jem, SEO izlaza ili odobrenih prava komunikacije.
 
-U raspitajse-first-contact.php i povezanoj obradi odvoji kontakt iz sopstvene prijave od Access::directory i kupovine prava na bazu ili posebnog kontakta. Pravo proizlazi iz važeće dobrovoljne prijave i ovlašćenja za taj oglas. Ne troši kvotu pretrage baze. Pri prikazu i slanju proveri sesiju, nonce pri slanju, ovlašćenje, vezu oglasa, prijave i primaoca, aktivnost naloga i postojeće zabrane komunikacije. Sačuvaj privatnost profila, zasebna prava na dokumente, proveru učesnika i zaštitu od duplikata. Ne uklanjaj provere globalno.
+1. Proširi tools/mobile u izolovanom lokalnom WordPressu sa Superio child, WPJB, relevantnim dodacima, privremenom MariaDB i ponovljivim sintetičkim oglasima sa lokalnim slikama i dugim naslovima. Koristi stvarni HTML, CSS i JavaScript. Presretni poštu i blokiraj spoljni saobraćaj tokom testa.
+2. Na početnom i završnom kodu izmeri listu i detalj u istom Chrome-u na 390 × 844 px. Definiši ponovljiv mobilni profil sa usporenjem CPU 4×, latencijom 150 ms i protokom 1,6 Mbps preuzimanje i 750 kbps slanje. Primeni ograničenja pre navigacije i proveri da deluju. Koristi pet novih konteksta bez keša po stranici i verziji, isti zagrejan server i isti sadržaj. Prikaži uzorke i medijane LCP, CLS, TTFB, broja zahteva i prenetih bajtova. Odvojeno izmeri vreme od primene filtera do prikaza rezultata. Ne predstavljaj ga kao terenski INP. Ranija merenja bez usporenja nisu uporediva.
+3. Identifikuj LCP element, izvore pomeranja i najskuplje resurse. Prioritet daj najvećem izmerenom problemu. Proveri dimenzije i učitavanje slika, blokirajuće stilove i skripte i nepotrebne resurse samo na ovim prikazima. Zadrži izmene koje donose ponovljivo poboljšanje bez funkcionalne ili značajne merljive regresije. Ako nema opravdane izmene, sačuvaj testove i dokaze. Bez globalnog isključivanja dodataka, uklanjanja funkcija, menjanja core ili vendor koda ili podešavanja hostinga.
+4. Na 360, 390, 768 i 1440 px proveri prikaz, filtere, tastaturu i prijavu prema postojećim scenarijima. Ponovi relevantne browser regresije za privatne priloge, kontakt iz prijave i SEO 2.73.5. Proveri konzolu i neuspele lokalne zahteve. Sačuvaj sanitizovane snimke i tabelu pre i posle. Izostavi tajne, privatne URL-ove i sirove mrežne zapise.
 
-Za nezavisnu pretragu i kontakt primeni matricu kroz potvrđena prava proizvoda. Ne zaključuj prava iz naziva, cena ili proizvoljnih ID-jeva. Ne dodeljuj dodatna Diamond prava bez ugovora. Dokumentuj nedostajuću mapu proizvoda odvojeno od lokalnih provera. Ne menjaj cene, trajanja i limite.
+## Verifikacija i objava
 
-## Provera i objava
+Iz čistog checkouta ponovi merenja i regresije, lint izmenjenih fajlova i git diff --check. Dokumentuj komandu, verzije, ograničenja i razloge za prihvatanje ili odbacivanje izmena. Lokalni PASS zahteva ponovljive rezultate za obe stranice i prolaz regresija. Nepotpune dokaze označi PARTIAL. Ne pripisuj lokalne rezultate produkciji.
 
-Proširi tools/mobile testove na 390 i 1440 px i tools/account regresije. Za sva četiri paketa proveri prvi kontakt bez pripremljene prepiske, odgovor, CV i kvote. Pokrij Basic i Gold bez baze, Platinum i obe ugovorne varijante Diamond. Odvojeno proveri neprijavljenog kandidata, tuđ oglas, pogrešnog primaoca, gosta i zatvoren nalog. Potvrdi da odbijanja ne stvaraju poruke ili obaveštenja. Zadrži SEO regresije. Koristi izolovani lokalni WordPress, privremenu bazu, sintetičke podatke i presretnutu poštu. Bez stvarne naplate, spoljnog saobraćaja tokom provera, SSH-a, staginga, produkcije, merge-a ili deploya.
-
-Iz čistog checkouta pokreni testove i lint. Pushuj feature granu i potvrdi SHA. Objavi nov izveštaj 2.73.4 Revizija 2 i reports/latest.md na codex-reports uz očuvanje istorije. Prikaži očekivano i izmereno po paketu. Odvoji lokalni rezultat od potvrde kataloga. Nepotvrđeno povezivanje proizvoda ostaje otvoreno.
+Commituj i pushuj feature granu, potvrdi udaljeni SHA. Na codex-reports objavi izveštaj 2.73.6 i reports/latest.md uz očuvanje istorije. Navedi početni i završni SHA i linkove do dokaza. Bez ponavljanja inventara, SSH-a, staginga, produkcije, merge-a i deploya. Potvrda stvarnog kataloga i Diamond ugovora ostaje odvojena.
