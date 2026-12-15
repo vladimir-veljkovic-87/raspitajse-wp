@@ -17,11 +17,15 @@ module.exports=async function test(open,base,out,candidates) {
     await owner.goto(base+'/session?actor=4');
     await owner.goto(base+'/?pagename=prijave');
     assert.equal(await owner.locator('.rs-review').count(),2);
-    assert.equal(await owner.locator('.rs-compose').count(),0);
+    assert.equal(await owner.locator('.rs-compose').count(),2);
     await owner.context().close();
     const fixture=op=>require('node:child_process').execFileSync('docker',['exec','-e','RS2715_DISPOSABLE=yes','-e','WP_ENVIRONMENT_TYPE=local',
         '-e','RS2715_DB=rs2715',process.env.RS_CONTAINER,'php','-d','sendmail_path=/bin/false','tools/mobile/site.php',op],{stdio:'ignore'});
-    fixture('package');
+    const plan=process.env.RS_PLAN||'basic';
+    const extended=['platinum','diamond-extended'].includes(plan);
+    fixture(plan);
+    let direct;
+    const step=plan==='basic'?8:4;
     const recipients={};
     for(const w of [360,768,390,1440]){
         const i=w===1440?2:1, full=w===390||w===1440;
@@ -74,27 +78,7 @@ module.exports=async function test(open,base,out,candidates) {
                 const ajax=base+'/wp-admin/admin-ajax.php';
                 const before=await counts();
                 assert.equal((await p.request.post(ajax,{form:{...signed,recipient:String(before.unrelated)}})).status(),403);
-                for(const kind of ['none','job','contact','expired']){
-                    fixture(kind);
-                    await p.reload();
-                    await fit(p);
-                    await go(button);
-                    const box=card.locator('dialog');
-                    await box.locator('.rs-contact-note').waitFor();
-                    assert.match(await box.innerText(),/pristup profilu/);
-                    assert.equal(await box.locator('.rs-compose,.rs-thread').count(),0);
-                    assert(await box.evaluate(el=>el.scrollWidth<=el.clientWidth));
-                    if(kind==='expired') await shot('denied');
-                    assert.deepEqual(await counts(),before);
-                    await download(p,box.locator('a'),Buffer.from('%PDF-1.4\n% fixture '+w+'\n%%EOF\n'));
-                    assert.deepEqual(await counts(),before);
-                    assert.equal((await p.request.post(ajax,{form:signed})).status(),403);
-                    assert.deepEqual(await counts(),before);
-                    console.log('PASS review, attachment, contact denied, unchanged counters',kind,w);
-                }
-                fixture('package');
-                await p.reload();
-                await fit(p);
+                assert.deepEqual(await counts(),before);
             }
             await button.scrollIntoViewIfNeeded();
             await shot('applications');
@@ -121,9 +105,16 @@ module.exports=async function test(open,base,out,candidates) {
                 const data=await compose.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));
                 const before=await counts();
                 const ajax=base+'/wp-admin/admin-ajax.php';
-                fixture('draft');
+                direct={...data,recipient:String(before.unrelated)};
+                delete direct.rs_application;
+                delete direct.rs_binding;
+                if(!extended) assert.equal((await p.request.post(ajax,{form:direct})).status(),403);
+                for(const field of ['rs_binding','wp-private-message-send-message-nonce']){
+                    assert.equal((await p.request.post(ajax,{form:{...data,[field]:'invalid'}})).status(),403);
+                }
+                fixture('close'+i);
                 assert.equal((await p.request.post(ajax,{form:data})).status(),403);
-                fixture('publish');
+                fixture('restore'+i);
                 for(const denied of [guest,other,outsider,nonApplicant,p]){
                     const form=denied===p?{...data,recipient:recipients[3-i]}:data;
                     assert.equal((await denied.request.post(ajax,{form})).status(),403);
@@ -131,7 +122,7 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.deepEqual(await counts(),before);
                 await go(compose.locator('button'));
                 await compose.locator('.alert-info').waitFor();
-                await check(i,(i-1)*8+1);
+                await check(i,(i-1)*step+1);
                 const sent=await counts();
                 const replay=await p.request.post(ajax,{form:data});
                 assert.equal((await replay.json()).status,false);
@@ -143,7 +134,7 @@ module.exports=async function test(open,base,out,candidates) {
                 await go(c.locator('.reply-message-btn'));
                 await replies.getByText(reply,{exact:true}).waitFor();
                 await shot('answer',c);
-                await check(i,(i-1)*8+2);
+                await check(i,(i-1)*step+2);
             } else {
                 await compose.locator('textarea').focus();
                 assert(await compose.locator('textarea').evaluate(el=>el===document.activeElement));
@@ -177,7 +168,7 @@ module.exports=async function test(open,base,out,candidates) {
             await p.reload();
             await fit(p);
             await p.locator('.list-replies').getByText('Hvala '+i,{exact:true}).waitFor();
-            await check(i,(i-1)*8+2);
+            await check(i,(i-1)*step+2);
             const form=p.locator('.reply-message-form');
             await p.locator('.reply-message-form input[name=parent][value="'+id+'"]').waitFor({state:'attached'});
             await p.waitForTimeout(450);
@@ -196,7 +187,7 @@ module.exports=async function test(open,base,out,candidates) {
                 await go(form.locator('button[type=submit]'));
                 await row(p,text).waitFor();
                 assert.equal(await file.evaluate(e=>e.files.length),0);
-                await check(i,(i-1)*8+(text===a?3:4));
+                await check(i,(i-1)*step+(text===a?3:4));
             }
             await fit(p);
             const c=candidates[i];
@@ -219,9 +210,9 @@ module.exports=async function test(open,base,out,candidates) {
                 assert.equal(res.status(),403);
             }
             assert.deepEqual(await counts(),stable);
-            await check(i,(i-1)*8+4);
-            let total=(i-1)*8+4;
-            for(const kind of ['none','job','contact','expired']){
+            await check(i,(i-1)*step+4);
+            let total=(i-1)*step+4;
+            for(const kind of (plan==='basic'?['none','job','contact','expired']:[])){
                 fixture(kind);
                 await p.reload();
                 await fit(p);
@@ -234,7 +225,22 @@ module.exports=async function test(open,base,out,candidates) {
                 await row(c,text).waitFor();
                 console.log('PASS existing reply',kind,w);
             }
-            fixture('package');
+            if(plan==='basic') fixture(plan);
+            if(i===2){
+                const before=await counts();
+                const response=await p.request.post(base+'/wp-admin/admin-ajax.php',{form:direct});
+                if(extended){
+                    assert.equal(response.status(),200);
+                    assert.equal((await response.json()).status,true);
+                    await check(3,step*2+1);
+                    await nonApplicant.goto(base+'/?pagename=poruke');
+                    await nonApplicant.locator('.list-replies').getByText(direct.message,{exact:true}).waitFor();
+                } else {
+                    assert.equal(response.status(),403);
+                    assert.deepEqual(await counts(),before);
+                }
+                console.log('PASS independent contact',plan,extended);
+            }
             console.log('PASS messages, attachment digest and denials',w);
         } catch(e){await p.screenshot({path:out+'/debug.png'});throw e;}
         finally {await p.context().close();}

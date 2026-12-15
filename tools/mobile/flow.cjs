@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 module.exports=async function test(open,list,base,out,detail) {
     const candidates={};
-    const widths=[360,390,768,1440];
+    const widths=process.env.RS_PLAN!=='basic'?[390,1440]:[360,390,768,1440];
     async function fit(p){
         await p.waitForTimeout(400);
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

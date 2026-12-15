@@ -6,11 +6,12 @@ use Raspitajse_Account_Access as Access;
 use Raspitajse_Communications_Candidate_Application_Tracking as Tracking;
 use WP_Job_Board_Pro_Candidate as Candidate;
 use WP_Job_Board_Pro_Wc_Paid_Listings_Contact_Package as Contact;
+use WP_Job_Board_Pro_Wc_Paid_Listings_Mixes as Packages;
 
 function rs_contact_recipient($id) {
     $uid = get_current_user_id();
     if (!$uid || !$id || !class_exists(Tracking::class) || !class_exists('WP_Private_Message_Message')
-        || !class_exists(Contact::class) || !Access::profile('employer')
+        || !Access::profile('employer')
         || get_post_type($id)!=='job_applicant' || get_post_status($id)!=='publish'
         || !Tracking::actor_can_manage($uid,$id)) return 0;
     $app = Tracking::application_context($id);
@@ -25,8 +26,22 @@ function rs_contact_recipient($id) {
         || (int)WP_Job_Board_Pro_User::get_candidate_by_user_id($to)!==$profile->ID
         || WP_Job_Board_Pro_User::get_user_status($to)!=='approved'
         || !class_exists('Raspitajse_Account_Privacy')
-        || Raspitajse_Account_Privacy::closed($to) || Raspitajse_Account_Privacy::closed($uid)
-        || !Access::directory($profile->ID)) return 0;
+        || Raspitajse_Account_Privacy::closed($to) || Raspitajse_Account_Privacy::closed($uid)) return 0;
+    return $to;
+}
+
+// Direct outreach has no application binding. Require both actual grants and vendor privacy checks.
+function rs_directory_contact_allowed($to) {
+    $uid=get_current_user_id();
+    if (!$uid || !$to || !Access::profile('employer') || !class_exists(Contact::class)
+        || !class_exists(Packages::class) || !class_exists('Raspitajse_Account_Privacy')
+        || Raspitajse_Account_Privacy::closed($uid) || Raspitajse_Account_Privacy::closed($to)
+        || WP_Job_Board_Pro_User::get_user_status($to)!=='approved') return false;
+    $id=(int)WP_Job_Board_Pro_User::get_candidate_by_user_id($to);
+    if (!$id || !Access::directory($id) || !Packages::get_contact_packages_by_user($uid,true,$id)) return false;
+    $profile=get_post($id);
+    if (!$profile || $profile->post_type!=='candidate' || $profile->post_status!=='publish'
+        || (int)$profile->post_author!==$to || (int)WP_Job_Board_Pro_User::get_user_by_candidate_id($id)!==$to) return false;
 
     // WPJB reads the candidate from the global post when applying detail restrictions.
     global $post;
@@ -34,7 +49,7 @@ function rs_contact_recipient($id) {
     try {
         $post = $profile;
         return Candidate::check_view_candidate_detail() && Candidate::check_restrict_view_contact_info($profile)
-            && Candidate::get_display_email($profile) && Contact::check_user_can_contact_candidate($profile) ? $to : 0;
+            && Candidate::get_display_email($profile) && Contact::check_user_can_contact_candidate($profile);
     } finally {
         $post = $saved;
     }
@@ -56,9 +71,7 @@ add_action('rs_application_contact',static function ($id) {
         if (Access::profile('employer') && Tracking::actor_can_manage(get_current_user_id(),$id)) {
             $app = Tracking::application_context($id);
             if (is_wp_error($app) || (int)get_post_field('post_author',$app['job_id'])!==get_current_user_id()) return;
-            $reason = Access::directory($app['candidate_id'])
-                ? __('Prva poruka za ovu prijavu trenutno nije dostupna.', 'raspitajse')
-                : __('Za prvu poruku potreban je pristup profilu kandidata u bazi. Pregled ove prijave ostaje dostupan.', 'raspitajse');
+            $reason = __('Prva poruka za ovu prijavu trenutno nije dostupna.', 'raspitajse');
             printf('<p class="rs-contact-note" role="note">%s</p>',esc_html($reason));
         }
         return;
@@ -89,14 +102,29 @@ add_action('rs_application_contact',static function ($id) {
     <?php
 });
 
-// Leave unrelated vendor forms alone. Re-evaluate rights before the vendor inserts or notifies.
+add_action('wp-job-board-pro-before-process-send-contact',static function($type,$data){
+    if ($type!=='candidate') return;
+    $profile=(int)$data['post_id'];
+    $to=(int)WP_Job_Board_Pro_User::get_user_by_candidate_id($profile);
+    if (!rs_directory_contact_allowed($to) || (int)WP_Job_Board_Pro_User::get_candidate_by_user_id($to)!==$profile) Access::deny();
+},-110,2);
+
 foreach (['wp_ajax_', 'wp_ajax_nopriv_'] as $prefix) {
     add_action($prefix.'wp_private_message_send_message', static function () {
-        if (!isset($_POST['rs_application']) && !isset($_POST['rs_binding'])) return;
+        if (!isset($_POST['rs_application']) && !isset($_POST['rs_binding'])) {
+            $raw=$_POST['recipient']??'';
+            if (!is_string($raw) || (string)(int)$raw!==$raw || (int)$raw<1) Access::deny();
+            $to=(int)$raw;
+            if (class_exists('WP_Job_Board_Pro_User') && (WP_Job_Board_Pro_User::is_candidate($to)
+                || WP_Job_Board_Pro_User::get_candidate_by_user_id($to)) && !rs_directory_contact_allowed($to)) Access::deny();
+            return;
+        }
         $raw = $_POST['rs_application'] ?? '';
         $id = is_string($raw) && ctype_digit($raw) ? (int)$raw : 0;
         $to = rs_contact_recipient($id);
-        if (!$to || ($_POST['recipient'] ?? '')!==(string)$to || !is_string($_POST['rs_binding'] ?? null)
+        $nonce=$_POST['wp-private-message-send-message-nonce']??null;
+        if (!$to || !is_string($nonce) || !wp_verify_nonce($nonce,'wp-private-message-send-message')
+            || ($_POST['recipient'] ?? '')!==(string)$to || !is_string($_POST['rs_binding'] ?? null)
             || !wp_verify_nonce($_POST['rs_binding'],"rs-contact-$id-$to")) Access::deny();
         if (rs_contact_thread($to)) {
             wp_send_json(['status'=>false,'msg'=>__('Razgovor već postoji. Otvorite Poruke.','raspitajse')]);

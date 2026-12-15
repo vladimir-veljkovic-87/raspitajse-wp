@@ -1,9 +1,13 @@
-param([string]$Evidence = (Join-Path $env:TEMP ('rs2731-'+[guid]::NewGuid().ToString('N'))))
+param([string[]]$Plans=@('basic','gold','platinum','diamond-base','diamond-extended'),[string]$Evidence = (Join-Path $env:TEMP ('rs2731-'+[guid]::NewGuid().ToString('N'))))
 $ErrorActionPreference = 'Stop'
 $sha = git rev-parse HEAD
 if ($LASTEXITCODE -or (git status --porcelain)) { throw 'Run from a clean repository root' }
+foreach ($plan in $Plans) {
+if ($plan -notin @('basic','gold','platinum','diamond-base','diamond-extended')) { throw 'Unknown plan' }
+$env:RS_PLAN=$plan
+Write-Output "Testing $plan"
 $env:RS_CONTAINER = 'rs2731-'+[guid]::NewGuid().ToString('N')
-$command = 'set -eu; git config --global --add safe.directory /repo; git clone -q --shared /repo /fresh; cd /fresh; test "$(git rev-parse HEAD)" = '+$sha+'; git diff --check 15d1a4d7934599ec5924270d0937a9025097e593 HEAD; bash -n tools/mobile/start.sh; php -l tools/mobile/site.php; php -l tools/mobile/seo.php; php -l wp-content/mu-plugins/raspitajse-job-seo.php; php -l tools/mobile/packages.php; php -l wp-content/mu-plugins/raspitajse-first-contact.php; php -l wp-content/mu-plugins/raspitajse-applicant-view.php; php -l wp-content/themes/superio-child/wp-private-message/reply-message-form.php; php -l wp-content/themes/superio-child/functions.php; bash tools/mobile/start.sh'
+$command = 'set -eu; git config --global --add safe.directory /repo; git clone -q --shared /repo /fresh; cd /fresh; test "$(git rev-parse HEAD)" = '+$sha+'; git diff --check b9614f82552fbe9400a26d264ba5b7c0df0e913d HEAD; bash -n tools/mobile/start.sh; php -l tools/mobile/site.php; php -l tools/mobile/seo.php; php -l wp-content/mu-plugins/raspitajse-job-seo.php; php -l tools/mobile/packages.php; php -l wp-content/mu-plugins/raspitajse-first-contact.php; php -l wp-content/mu-plugins/raspitajse-applicant-view.php; php -l wp-content/themes/superio-child/wp-private-message/reply-message-form.php; php -l wp-content/themes/superio-child/functions.php; bash tools/mobile/start.sh'
 $cid = docker run --rm -d --network none --name $env:RS_CONTAINER --mount "type=bind,source=$PWD,target=/repo,readonly" -w /fresh raspitajse-data-readiness-2715 bash -c $command
 if ($LASTEXITCODE -or $cid -notmatch '^[a-f0-9]{64}$') {throw 'Docker start failed'}
 try {
@@ -15,11 +19,12 @@ try {
     }
     if (!$ready) {throw 'Local site not ready'}
     Write-Output "Clean clone $sha"
-    node tools/mobile/browser.cjs $Evidence after
+    node tools/mobile/browser.cjs (Join-Path $Evidence $plan) after
     if ($LASTEXITCODE) {throw 'Browser tests failed'}
     docker exec $cid bash -c 'test ! -s /tmp/fatal && test -z "$(git status --porcelain)"'
     if ($LASTEXITCODE) {throw 'Fatal or unexpected worktree changes'}
     Write-Output "PASS $Evidence"
 } finally {
     docker stop --timeout 2 $cid | Out-Null
+}
 }

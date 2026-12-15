@@ -46,8 +46,8 @@ async function run(){
         if(phase==='after'){
             candidates=await require('./flow.cjs')(open,list,base,out,detail);
         }
-        if(phase==='after') await require('./metrics.cjs')(open,list,detail);
-        if(phase==='after') await require('./seo.cjs')(open,base,out);
+        if(phase==='after' && process.env.RS_PLAN==='basic') await require('./metrics.cjs')(open,list,detail);
+        if(phase==='after' && process.env.RS_PLAN==='basic') await require('./seo.cjs')(open,base,out);
         if(phase==='after') await require('./employer.cjs')(open,base,out,candidates);
     } finally {await browser.close();}
 }
