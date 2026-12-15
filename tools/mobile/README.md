@@ -21,19 +21,13 @@ At 360, 390, 768 and 1440 px the employer follows the local dashboard link, find
 
 See [employer evidence](evidence/employer/) for the synthetic 390 px layout before fixes (seed), the application cards, review, validation and received replies. External avatars are blocked. No fixture PDF or browser state is committed.
 
-## First contact (2.73.3)
+## Applicant contact (2.73.4 revision 2)
 
-Run the same PowerShell command on a clean checkout. No conversation or message is seeded. After two browser applications to the same job, the suite checks zero private messages and two application cards without a compose control. A disposable CLI fixture then supplies one synthetic two-view CV package. The original 2.73.3 suite used the Paid Listings Mixes and Contact Package classes and the applicant fallback. The current runner uses full plugins and the project free launch policy after fixture setup. This is a local configuration, not evidence of live settings.
+The default run.ps1 command now starts five sequential disposable containers, one for each [grant set](PACKAGE-CONTACT.md). To repeat a single scenario use the -Plans parameter with basic, gold, platinum, diamond-base or diamond-extended. Evidence is grouped by scenario. Only basic runs the guest layout, metrics and SEO phases. Each scenario submits two applications through Chrome, checks the owner's four viewport sizes and exercises the complete conversation on touch at 390 px and keyboard at 1440 px.
 
-The employer must own the published job, manage the published application, have an approved linked employer profile and pass the project directory and WPJB detail, contact and package checks. The approved candidate must match the application author and profile in both directions and satisfy the Superio contact widget email condition. Closing accounts are excluded. No address is rendered. Opening a form does not display the CV directory or download a directory CV. The application attachment remains independently authorized.
+The original 2.73.3 and 2.73.4 behavior is preserved in Git history. The revised application form requires a verified candidate submission on the employer's own published job. It uses the WP Private Message handler and validates both nonces and the recipient. No CV database access is needed for this form. A direct message without the application binding uses separate grant and profile checks.
 
-The application form uses the WP Private Message submit listener and send action. A separate session-bound nonce ties the application to its recipient. The server repeats authorization before insertion. An existing participant thread replaces the form with a dashboard link. Unrelated vendor forms keep their own policies. The regression covers sequential refresh and reopen, not concurrent submissions.
-
-The runner checks touch at 390 and keyboard at 1440, plus access, keyboard focus and fit at 360 and 768. It temporarily unpublishes only the disposable package to check revocation. Compare counts of roots, all private message posts, WPJB notices, intercepted mail and quota metadata before and after denials. The candidate replies in the original browser context, then the employer exercises the two reply cases from 2.73.2. See [synthetic screenshots](evidence/first-contact/).
-
-## Package contact (2.73.4)
-
-Use the same run.ps1 command above. The isolated CLI runs packages.php to assign synthetic WooCommerce products through Paid Listings without checkout. Only the current grant is published. The browser repeats the denial matrix before first contact and tests participant replies after changing grants. See the [rights matrix and limitations](PACKAGE-CONTACT.md). Commercial names require a separate verified catalog mapping.
+The test starts without any prepared correspondence. It checks closure after rendering, foreign accounts, incorrect recipients, invalid nonces, duplicate submissions, candidate replies and private documents. The basic scenario also changes packages during existing conversations. Independent outreach uses the real authenticated AJAX handler with a third candidate who did not apply. No order, payment or external delivery occurs. Run tools/account/run.sh in its own fresh networkless container for additional identity, status and single-grant regressions.
 
 ## Job SEO (2.73.5)
 

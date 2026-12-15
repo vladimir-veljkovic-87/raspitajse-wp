@@ -1,46 +1,29 @@
-# 2.73.4 — Prava za kontakt
+# 2.73.4 — Revizija 2 — Kontakt sa prijavljenim kandidatima
 
-## Komercijalni paketi
+Odluka vlasnika od 15.12.2026. je u [specifikaciji](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/eb8bb53d952f509adf8a0a192f79e73113fb6c80/tasks/current.md). Ova matrica zamenjuje zaključak prve revizije o potrebi za CV paketom za prvu poruku iz prijave.
 
-U pregledanim verzionisanim izvorima na b25e9b6d nema veze naziva sa WooCommerce proizvodom, sastavom dodeljenih prava i uslovima isteka. Ciljana pretraga obuhvatila je projektne dodatke, child temu, Markdown dokumentaciju, codex-tasks i ranije izveštaje. Nazivi iz specifikacije nisu dokaz konfiguracije.
+## Lokalni rezultat
 
-| Paket | Svoja prijava [1] | Priloženi CV [2] | Prva poruka [3] | Odgovor [4] | Baza [5] | Merenje po nazivu |
-|---|---|---|---|---|---|---|
-| Basic Free | uz vlasništvo | uz vezu dokumenta | nepoznato | učesnik | nepoznato | nema mape |
-| Gold | uz vlasništvo | uz vezu dokumenta | nepoznato | učesnik | nepoznato | nema mape |
-| Platinum | uz vlasništvo | uz vezu dokumenta | nepoznato | učesnik | nepoznato | nema mape |
-| Diamond Custom | uz vlasništvo | uz vezu dokumenta | prema ugovoru, nepotvrđeno | učesnik | prema ugovoru, nepotvrđeno | potreban konkretan ugovor |
+Svaka ćelija prikazuje očekivano / izmereno. Baza označava serversko pravo pretrage preko Raspitajse_Account_Access::directory. Nezavisni kontakt je slanje privatne poruke trećem kandidatu bez prijave, preko izvornog AJAX handlera. Prava iz prijave proverena su na 390 i 1440 px.
 
-Ovo su uslovi iz koda za postojeću objavljenu prijavu i aktivne povezane naloge. Ne tvrde da je određeni proizvod kupljen ili dodeljen. Besplatni režim projekta sa limitom tri aktivna oglasa sam po sebi ne dokazuje konfiguraciju proizvoda Basic Free.
+| Varijanta | Svoja prijava | CV prilog | Prva poruka | Odgovor | Baza | Nezavisni kontakt | Promena kvota iz prijave |
+|---|---|---|---|---|---|---|---|
+| Basic Free | da/da | da/da | da/da | da/da | ne/ne | ne/ne | 0/0 |
+| Gold | da/da | da/da | da/da | da/da | ne/ne | ne/ne | 0/0 |
+| Platinum | da/da | da/da | da/da | da/da | da/da | da/da | 0/0 |
+| Diamond bez dodatnih prava | da/da | da/da | da/da | da/da | ne/ne | ne/ne | 0/0 |
+| Diamond sa oba ugovorena prava | da/da | da/da | da/da | da/da | da/da | da/da | 0/0 |
 
-## Tehnička matrica
+## Kako se dokazuje pravo
 
-Očekivano prema [1–6] i izmereno u lokalnoj konfiguraciji. DA i NE označavaju poklapanje sa očekivanjem. Baza je rezultat serverske provere directory(), bez otvaranja profila iz baze. Odgovor je poslat kroz Poruke nakon promene paketa u već postojećem razgovoru.
+- [Prijava](../../wp-content/mu-plugins/raspitajse-first-contact.php) mora biti objavljena, vezana za objavljeni oglas ovlašćenog poslodavca i za obostrano povezan profil kandidata koji je autor prijave. Proveravaju se statusi naloga i zatvaranje. Slanje ponavlja proveru i zahteva nonce sesije, vezu prijave sa primaocem i vendor nonce. Postojeći razgovor otvara se preko Poruka uz proveru učesnika. Ponovljeni zahtev nakon uspeha ne kreira novi razgovor. Konkurentni zahtevi nisu testirani.
+- [Prilog](../../wp-content/mu-plugins/raspitajse-private.php) se proverava posebno kroz konkretnu prijavu i SHA-256 poslatog PDF-a. Učesnici razgovora i pristup njihovim dokumentima zadržavaju postojeće kontrole.
+- [Baza](../../wp-content/mu-plugins/raspitajse-account-access.php) zahteva važeću CV dodelu za običnog poslodavca. Nezavisni kontakt dodatno zahteva važeću dodelu kontakta, provere WPJB i Paid Listings i dostupan profil. Provera važi i kad iz zahteva izostanu oba polja prijave. Za WPJB kontakt mejlom dodat je uslov pre obrade, bez testa stvarne isporuke mejla.
+- [Lokalne dodele](packages.php) koriste stvarne WooCommerce proizvode i Paid Listings. Basic nema dodelu. Gold i osnovni Diamond imaju dodelu oglasa. Platinum i prošireni Diamond imaju dodele oglasa, CV baze i kontakta. To su sintetičke kombinacije prava. Aplikacija ne donosi odluku po nazivu, ceni ili fiksnom ID-u proizvoda.
+- [Browser test](employer.cjs) poredi broj razgovora, poruka, WPJB obaveštenja, presretnutih mejlova i nenultih brojača dodela. Negativni slučajevi obuhvataju gosta, drugu firmu, nepovezanog kandidata, zamenu primaoca, nevažeće nonce vrednosti i zatvaranje naloga posle otvaranja obrasca. [Regresije naloga](../account/applicant-contact.php) proveravaju i neodobrene naloge, nepodudarnog autora, tuđ oglas i pojedinačne dodele.
 
-| Aktivna dodela | Prijava | CV prijave | Prva poruka | Odgovor | Baza | Promena kvota |
-|---|---|---|---|---|---|---|
-| Bez paketa | DA | DA | NE | DA | NE | 0 |
-| job_package | DA | DA | NE | DA | NE | 0 |
-| contact_package | DA | DA | NE | DA | NE | 0 |
-| cv_package istekao | DA | DA | NE | DA | NE | 0 |
-| cv_package važeći | DA | DA | DA | DA | DA | 0 |
+## Otvoreno povezivanje kataloga
 
-[1] raspitajse-applicant-view.php i Candidate_Application_Tracking::actor_can_manage proveravaju upravljanje prijavom, objavljenu prijavu i pripadnost kandidata.
+Nedostaje potvrđena veza stvarnih WooCommerce proizvoda i ugovora sa dodelama prava. Za svaki proizvod treba potvrditi koje dodele nastaju i kako ističu ili se opozivaju. Diamond dobija samo stvarno dodeljena prava. Nije pretpostavljen univerzalni Diamond paket. Nisu testirani kupovina, naplata, aktivacija iz narudžbine ni živa konfiguracija. Cene, trajanja i limiti nisu menjani.
 
-[2] raspitajse-private.php, Raspitajse_Private::application proverava poslodavca i vezu priloga sa konkretnom prijavom. SHA-256 se poredi sa poslatim PDF-om.
-
-[3] raspitajse-first-contact.php, rs_contact_recipient zahteva i directory za konkretnog kandidata pre WPJB provera detalja, kontakta, dostupnosti adrese i Paid Listings check_user_can_contact_candidate. U sva četiri odbijena slučaja nedostaje već directory. Važeći paket kontakta sam ne zadovoljava taj uslov.
-
-[4] raspitajse-private.php, guard_message i participant, raspitajse-account-privacy.php i WP Private Message process_reply_message proveravaju učesnike i status naloga. Nema uslova novog CV paketa za odgovor. Posle isteka paketa put je preko Poruka.
-
-[5] raspitajse-account-access.php, directory za običnog poslodavca zahteva potvrđen profil i get_cv_packages_by_user sa proverom važenja. Paid Listings inc/class-mixes.php razdvaja job_package, cv_package i contact_package. Dodela koristi create_user_package, create_user_cv_package i create_user_contact_package sa sintetičkim WooCommerce proizvodima i bez porudžbine.
-
-[6] class-raspitajse-free-job-access-policy.php, activate i normalize_candidate_privacy_option prevode kontakt sa register_employer_contact_with_package na register_employer. Ovo je izmereno u CLI proveri. U zasebnom režimu Paid Listings inc/class-contact-package.php ima kandidatov applicant fallback, ali on ne uklanja raniji projektni uslov [3].
-
-## Granice dokaza
-
-Pokrenuti [uputstvo](README.md) iz čistog checkouta. [Snimci](evidence/package-contact/) prikazuju sintetičke slučajeve. Privremena baza, stvarni lokalni WooCommerce i Paid Listings, bez kupovine. Testni proizvodi imaju tri oglasa ili dva pregleda, rok pet dana za CV i kontakt, a istekli CV je star deset dana. To su testne vrednosti. Oglasi su pripremljeni pre aktiviranja politike besplatnog režima. Test ne proverava objavu oglasa, porudžbinu ni naplatu.
-
-Za oba prikaza kandidati se prijavljuju kroz browser. Prava se menjaju nad istom prijavom pre prvog kontakta. Merenje prati nenulte vrednosti package_count, cv_viewed_count, cv_viewed_count_nb i contact_viewed_count na svim dodelama. Polazna vrednost i svako provereno stanje su nula. Odbijeni POST koristi ranije otvoreni obrazac. Porede se i brojevi poruka, razgovora, WPJB obaveštenja i presretnutih mejlova.
-
-Za zatvaranje je potrebna verzionisana mapa svakog standardnog proizvoda na tipove prava, rokove i limite. Vlasnik treba da potvrdi da li prva poruka sopstvenom prijavljenom kandidatu zahteva nezavisni pristup bazi. Ako treba da bude dostupna bez njega, potrebna je posebna odluka o promeni serverske politike. Diamond se proverava po ugovoru.
+[Postupak](README.md) · [Snimci Basic Free](evidence/applicant-contact-r2/)
