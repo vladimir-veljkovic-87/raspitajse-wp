@@ -107,7 +107,6 @@ module.exports=async function profile(open,base,list,out){
                     return {...window.measurement,ttfb:Math.round(nav.responseStart),
                         blocking:resources.filter(e=>e.renderBlockingStatus==='blocking').length,
                         logo:img?[img.naturalWidth,img.width,img.height,img.loading]:null,
-                        reserved:getComputedStyle(document.querySelector('#main-content')||document.body,'::before').height,
                         preload:!!document.querySelector('link[rel="preload"][href*="candidate-bg-header.jpg"]'),
                         filter:document.querySelector('.rs-filter-open')?.offsetHeight};
                 });
@@ -132,7 +131,7 @@ module.exports=async function profile(open,base,list,out){
                     assert(stats.filterMs>0);
                     console.log('filter',stats.filterMs);
                 }
-                if(kind==='list') assert.equal(stats.reserved==='50px',version==='after');
+                if(kind==='list') assert.equal(stats.filter,50);
                 assert.equal(stats.preload,version==='after' && kind==='detail');
                 assert.deepEqual(failures,[]);
                 assert.deepEqual(errors,[]);
