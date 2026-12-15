@@ -1,44 +1,40 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.73.4 — Prvi kontakt po paketu i prikaz prava poslodavcu
-- Task ID: 2.73.4
-- Result: PARTIAL
-- Recorded at (UTC): 2026-12-14T21:25:58Z
-- Source branch: feature/task-2.73.4-package-contact
-- Source HEAD: 15d1a4d7934599ec5924270d0937a9025097e593
+- Task: Zadatak 2.73.5 — SEO oglasa i uklanjanje isteklih oglasa iz rezultata pretrage sajta
+- Task ID: 2.73.5
+- Result: PASS
+- Recorded at (UTC): 2026-12-15T07:44:30Z
+- Source branch: feature/task-2.73.5-job-seo
+- Source HEAD: b9614f82552fbe9400a26d264ba5b7c0df0e913d
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.73.4](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261214T212558Z-zadatak-2_73_4.md)
+[Izveštaj 2.73.5](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261215T074430Z-zadatak-2_73_5.md)
 
-## PARTIAL — Nedostaje veza komercijalnih paketa sa pravima
+## Lokalni PASS
 
-Početni SHA b25e9b6d7683850e7b050fa799ce9e22e1d29b9f. Potvrđen udaljeni HEAD 15d1a4d7934599ec5924270d0937a9025097e593 na feature/task-2.73.4-package-contact. Radno stablo čisto.
+Zadatak iz codex-tasks 6e8a5aa03622aba625f43bf6d9dc48d46718ae2a. Početak 15d1a4d7934599ec5924270d0937a9025097e593. Potvrđen udaljeni HEAD b9614f82552fbe9400a26d264ba5b7c0df0e913d na feature/task-2.73.5-job-seo, radno stablo čisto.
 
-[Matrica očekivano i izmereno, izvori i ograničenja](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/PACKAGE-CONTACT.md) · [Snimci](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/evidence/package-contact) · [Postupak](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/15d1a4d7934599ec5924270d0937a9025097e593/tools/mobile/README.md) · [Izmene](https://github.com/vladimir-veljkovic-87/raspitajse-wp/compare/b25e9b6d7683850e7b050fa799ce9e22e1d29b9f...15d1a4d7934599ec5924270d0937a9025097e593)
+[Izmene](https://github.com/vladimir-veljkovic-87/raspitajse-wp/compare/15d1a4d7934599ec5924270d0937a9025097e593...b9614f82552fbe9400a26d264ba5b7c0df0e913d) · [Postupak i matrica](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b9614f82552fbe9400a26d264ba5b7c0df0e913d/tools/mobile/README.md#job-seo-2735) · [390 px](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b9614f82552fbe9400a26d264ba5b7c0df0e913d/tools/mobile/evidence/seo/seo-390.png) · [1440 px](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b9614f82552fbe9400a26d264ba5b7c0df0e913d/tools/mobile/evidence/seo/seo-1440.png)
 
-U pregledanim verzionisanim izvorima nedostaje potvrđena mapa Basic Free, Gold i Platinum na WooCommerce proizvode, prava oglasa, CV baze i kontakta, rokove i limite. Za Diamond Custom potreban je konkretan ugovor. Vlasnik treba da potvrdi da li prva poruka prijavljenom kandidatu zahteva nezavisno pravo na bazu. Postojeća serverska autorizacija, komercijalna pravila i limiti ostali su nepromenjeni.
+Pre popravke istekli oglas vraćao je 200 sa kanonskom adresom, kontrolama prijave i JobPosting zapisom i ostajao u pretrazi i XML mapi. WPJB je za aktivni oglas prikazivao praznu platu sa kodiranim simbolom valute i bez jobLocation. AIOSEO je već davao jednu kanonsku adresu bez parametra praćenja.
 
-## Lokalni PASS po tehničkom slučaju
+MU dodatak raspitajse-job-seo.php filtrira postojeći WPJB izlaz, čuva WebPage, primenjuje uslove pre paginacije i proverava dostupnost pre prijave. Rok važi do kraja dana Europe/Belgrade. Za isti oglas menjani su datum, oznaka popunjenosti, status i podaci lokacije u privremenoj bazi.
 
-Chrome 159.0.8154.58, 390 px dodirom i 1440 px tastaturom. U oba toka stvarna prijava bez prethodnog razgovora. WooCommerce proizvodi sa sintetičkim metapodacima dodeljeni preko Paid Listings create_user_package, create_user_contact_package i create_user_cv_package. Proverene veze proizvoda, tipa i poslodavca. Bez kupovine i naplate.
+| Stanje | HTTP | Robots | Canonical | JobPosting | Lista | Filter | XML |
+|---|---:|---|---:|---:|---|---:|---:|
+| Aktivan |200|max-image-preview:large|1|1|6+4|2|10|
+| Istekao |410|noindex|0|0|6+3|1|9|
+| Povučeno zapošljavanje preko filled |410|noindex|0|0|6+3|1|9|
+| Nacrt |404|noindex|0|0|6+3|1|9|
+| Privatan |404|noindex|0|0|6+3|1|9|
+| Nepotpuna lokacija |200|max-image-preview:large|1|0|6+4|2|10|
+| Ponovo objavljen sa lokacijom |200|max-image-preview:large|1|1|6+4|2|10|
 
-| Dodela | Svoja prijava i njen CV | Prva poruka | Odgovor učesnika | Baza prema directory |
-|---|---|---|---|---|
-| Nema | DA | NE | DA | NE |
-| Oglas | DA | NE | DA | NE |
-| Kontakt | DA | NE | DA | NE |
-| Istekao CV | DA | NE | DA | NE |
-| Važeći CV | DA | DA | DA | DA |
+Potvrđeni su naslov, opis, datumi, firma, lokacija, canonical bez praćenja, svi JSON-LD blokovi i @graph. Bez pojedinačnog JobPosting na listama. Nepotvrđena plata, valuta i rad na daljinu izostavljeni. Bez testnih oznaka privatnih kontakata, dokumenata i tokena u proverenim metapodacima. Za zatvorene statuse oba AJAX puta prijave vratila su 403 bez nove prijave. Poslodavac je za istekli i popunjeni oglas video obe postojeće prijave.
 
-Prvi neuspešan uslov u četiri odbijena slučaja je Access::directory. Besplatni režim normalizovao je WPJB kontakt na register_employer. U raspitajse-first-contact.php ovlašćeni vlasnik sada vidi prevodivo objašnjenje bez privatnih podataka ili kupovne ponude. SHA-256 priloga odgovara prijavi.
+PASS tools/mobile/run.ps1 iz čistog klona 1164dc04f081206c34240dfd5ec2e912afb4ffff, Chrome 159.0.8154.58, PHP lint, bash -n, node --check i git diff --check. Završni commit dodaje samo dokumentaciju i snimke. Prošle su i regresije prethodnih tokova na 360, 390, 768 i 1440 px. AIOSEO 4.8.6.1 aktivan u SEO fazi, WPJB 1.2.86, Superio child, CMB2, WooCommerce, Paid Listings, WP Private Message i projektni MU dodaci. Dodatno provereni WordPress pretraga i osnovna XML mapa bez AIOSEO za aktivan i istekli oglas.
 
-Broj razgovora i poruka pre prvog kontakta bio je 0 i 0. Posle mobilnog toka 1 i 8, posle desktop toka 2 i 16. Uključeni su ponovno otvaranje, odgovor kandidata, regresije sa prilogom i bez njega i četiri odgovora nakon promene prava po širini. WPJB obaveštenja 2, 3, 4. Presretnuta pošta ostala na 4. Odbijeni pokušaji nisu dodali zapise ni obaveštenja. Potrošnja kvota oglasa, CV i kontakta ostala je nula u svim merenjima. Pokriveni gost, druga firma, drugi prijavljeni kandidat i kandidat bez prijave.
-
-## Provere i granice
-
-PASS tools/mobile/run.ps1 iz čistog klona 25a3eedd26706fd933bd6951a880769bc95ec3d3 sa regresijama 360, 390, 768 i 1440 px. Ranije merenje pre učitavanja stranice rešeno čekanjem navigacije. PASS tools/account/run.sh iz čistog klona 7f5d22ab251210f6e27eb7a954ed79fe7e18ea1a pre dopune čekanja u browser testu. PASS PHP lint, bash -n, node --check i git diff --check. Završni commit sadrži dokumentaciju i snimke. MariaDB upozorenje o MAC adresi u izolovanom kontejneru.
-
-Privremena MariaDB, Docker bez mreže, loopback i blokirani spoljni resursi. Testni oglasi pripremljeni pre aktivacije besplatne politike. Nisu provereni živi katalog, porudžbina ni prikaz profila u bazi. Privremena kopija helpera prilagođena lokalnoj putanji, numeraciji i linku. Bez inventara, SSH-a, staginga, core/vendor izmena, merge-a i deploya.
+Lokalni obični permalinkovi, Docker bez mreže, loopback, privremena MariaDB, presretnuta pošta i sintetički podaci. Globalna politika indeksiranja nije menjana. Nisu provereni Google indeksiranje, uklanjanje iz spoljnih rezultata ni keš hostinga. Privremena kopija report helpera prilagođena putanji, numeraciji i linku. 2.73.4 ostaje PARTIAL. Bez izmene pravila kontakta, proizvoda, cena i kvota. Bez inventara, SSH-a, staginga, merge-a i deploya.
 Production touched: NO
