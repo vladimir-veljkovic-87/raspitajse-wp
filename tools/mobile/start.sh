@@ -5,7 +5,9 @@ set -euo pipefail
 sed -n '4,/^php tools\/data-readiness\/cli.php install/p' tools/account/run.sh >/tmp/setup.sh
 source /tmp/setup.sh
 mkdir /tmp/rs-www /tmp/rs-documents /tmp/rs2715-content/mu-plugins
-ln -s /fresh/wp-content/{plugins,themes} /tmp/rs2715-content/
+ln -s /fresh/wp-content/plugins /tmp/rs2715-content/
+mkdir /tmp/rs2715-content/themes
+ln -s /fresh/wp-content/themes/{superio,superio-child} /tmp/rs2715-content/themes/
 for f in account-access private private-forms account-auth applicant-view account-privacy first-contact job-seo; do
     cp /fresh/wp-content/mu-plugins/raspitajse-$f.php /tmp/rs2715-content/mu-plugins/
 done

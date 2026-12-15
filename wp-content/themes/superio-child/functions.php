@@ -22,6 +22,19 @@ function superio_child_enqueue_styles() {
 
 add_action( 'wp_enqueue_scripts', 'superio_child_enqueue_styles', 200 );
 
+// Let the browser discover the public v1 header background before template.css arrives.
+add_action( 'wp_head', static function () {
+    if ( ! is_singular( 'job_listing' ) || ! function_exists( 'superio_get_job_layout_type' )
+        || ! function_exists( 'wp_job_board_pro_get_option' )
+        || ( superio_get_job_layout_type() ?: 'v1' ) !== 'v1'
+        || get_post_status() !== 'publish' || post_password_required() || has_post_thumbnail()
+        || wp_job_board_pro_get_option( 'job_restrict_detail', 'all' ) !== 'all' ) {
+        return;
+    }
+    printf( '<link rel="preload" as="image" fetchpriority="high" href="%s">' . "\n",
+        esc_url( get_template_directory_uri() . '/images/candidate-bg-header.jpg' ) );
+}, 1 );
+
 // Adding User Role Class to Body
 function add_custom_body_class($classes) {
     if (is_user_logged_in()) {

@@ -63,6 +63,22 @@ if (PHP_SAPI==='cli') {
         if ($type==='candidate') update_post_meta($profile,'_candidate_email','fixture'.$i.'@example.invalid');
         $users[] = [$uid,$profile];
     }
+    // Deterministic 144px local employer mark, independent of GD and external URLs.
+    $chunk=static fn($tag,$bytes)=>pack('N',strlen($bytes)).$tag.$bytes.pack('N',crc32($tag.$bytes));
+    $pixels='';
+    for ($y=0;$y<144;$y++) {
+        $pixels.="\0";
+        for ($x=0;$x<144;$x++) {
+            $bar=$y<=108 && (($x>=30 && $x<52 && $y>=76) || ($x>=61 && $x<83 && $y>=52) || ($x>=92 && $x<114 && $y>=28));
+            $pixels.=$bar?"\xff\xff\xff":pack('CCC',12,76+intdiv($x,3),155+intdiv($y,3));
+        }
+    }
+    $png="\x89PNG\r\n\x1a\n".$chunk('IHDR',pack('NNCCCCC',144,144,8,2,0,0,0)).$chunk('IDAT',gzcompress($pixels)).$chunk('IEND','');
+    $upload=wp_upload_bits('studio.png',null,$png);
+    if ($upload['error']) exit(1);
+    $logo=wp_insert_attachment(['post_title'=>'Studio','post_mime_type'=>'image/png','post_status'=>'inherit'],$upload['file']);
+    wp_update_attachment_metadata($logo,['width'=>144,'height'=>144,'file'=>_wp_relative_upload_path($upload['file']),'sizes'=>[]]);
+    set_post_thumbnail($users[0][1],$logo);
     $pages=['user-dashboard'=>'wp_job_board_pro_user_dashboard','prijave'=>'wp_job_board_pro_job_applicants','poruke'=>'wp_private_message_dashboard'];
     foreach ($pages as $slug=>$tag) {
         $nav='<nav><a href="/?pagename=prijave">Prijave</a> · <a href="/?pagename=poruke">Poruke</a></nav>';

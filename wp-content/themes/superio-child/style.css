@@ -837,6 +837,16 @@ and (max-width : 767px) {
 .page-job-board .job-title a,
 .single-job_listing .job-detail-title { overflow-wrap: anywhere; white-space: normal; }
 .rs-filter-open { margin-bottom: 16px; }
+/* Match the fallback filter button and Select2 heights before their scripts run. */
+body.post-type-archive-job_listing:has(.offcanvas-filter-sidebar form.filter-job-form):not(:has(.show-filter-jobs,.btn-show-filter,.filter-in-sidebar,.rs-filter-open))
+.layout-job-sidebar-v2 #main-content::before {
+    content: "";
+    display: block;
+    height: 50px;
+}
+.post-type-archive-job_listing .layout-job-sidebar-v2 .jobs-ordering select.orderby:not(.select2-hidden-accessible) {
+    min-height: 45px;
+}
 dialog.rs-job-filters {
     width: min(420px, 94vw); max-height: 90vh; overflow: auto;
     padding: 22px; border: 0; border-radius: 14px; color: #202124;

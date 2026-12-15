@@ -6,13 +6,25 @@ const relay=spawn('docker',['exec','-i',process.env.RS_CONTAINER,'python3','tool
 const pending=new Map();
 let seq=0;
 require('node:readline').createInterface({input:relay.stdout}).on('line',line=>{
-    const [id,status,headers,body]=JSON.parse(line), res=pending.get(id);
+    let [id,status,headers,body]=JSON.parse(line), res=pending.get(id);
     pending.delete(id);
+    let bytes=Buffer.from(body,'base64');
+    if(phase==='profile' && headers.some(([k,v])=>/^content-type$/i.test(k)&&/text\/|javascript/.test(v))){
+        bytes=require('node:zlib').gzipSync(bytes);
+        headers=headers.filter(([k])=>!/^content-length$/i.test(k));
+        headers.push(['Content-Encoding','gzip']);
+    }
     res.writeHead(status,headers.flat());
-    res.end(Buffer.from(body,'base64'));
+    res.end(bytes);
 });
 const server=http.createServer(async(req,res)=>{
     if(req.headers.host!=='127.0.0.1:18731'){res.writeHead(403);res.end();return;}
+    if(phase==='profile' && req.url==='/blank'){res.end('<!doctype html><title>Calibration</title>');return;}
+    if(phase==='profile' && req.url==='/calibrate'){
+        req.resume();
+        req.on('end',()=>res.end(Buffer.alloc(req.method==='POST'?1:200000)));
+        return;
+    }
     const data=[];
     for await(const part of req) data.push(part);
     pending.set(++seq,res);
@@ -29,9 +41,10 @@ async function run(){
             await context.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
             const p=await context.newPage();
             p.setDefaultTimeout(5000);
-            p.on('pageerror',e=>console.log('JS',e.name,e.message.split(' ').slice(0,4).join(' ').slice(0,70)));
+            p.on('pageerror',e=>console.log('JS',e.name));
             return p;
         }
+        if(phase==='profile') return await require('./profile.cjs')(open,base,list,out);
         const p=await open(390);
         await p.goto(list);
         await p.waitForTimeout(700);
