@@ -17,4 +17,4 @@ sed -e "s/PHP_SAPI !== 'cli'/!in_array(PHP_SAPI,['cli','cli-server'],true)/" \
     -e 's@http://example.invalid/content@http://127.0.0.1:18731/wp-content@g;s@http://example.invalid@http://127.0.0.1:18731@g' \
     -e '/WP_INSTALLING/d; /GLOBALS.*rs2715_transports/,$d' tools/data-readiness/bootstrap.php >/tmp/local.php
 php -d display_errors=0 -d sendmail_path=/bin/false tools/mobile/site.php
-php -d display_errors=0 -d sendmail_path=/bin/false -S 127.0.0.1:18731 -t /tmp/rs-www /fresh/tools/mobile/site.php
+php -d realpath_cache_size=0 -d opcache.enable_cli=0 -d display_errors=0 -d sendmail_path=/bin/false -S 127.0.0.1:18731 -t /tmp/rs-www /fresh/tools/mobile/site.php

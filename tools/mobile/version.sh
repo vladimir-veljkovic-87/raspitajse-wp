@@ -19,3 +19,4 @@ case "$1" in
 esac
 cmp "$link/style.css" <(git show "$([[ $1 == before ]] && echo "$base" || echo HEAD):$child/style.css")
 cmp "$link/functions.php" <(git show "$([[ $1 == before ]] && echo "$base" || echo HEAD):$child/functions.php")
+curl -fsS http://127.0.0.1:18731/wp-content/themes/superio-child/style.css | cmp "$link/style.css" -
