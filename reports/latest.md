@@ -1,44 +1,43 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.73.4 — Revizija 2 — Kontakt sa prijavljenim kandidatima
-- Task ID: 2.73.4
+- Task: Zadatak 2.73.6 — Brzina i stabilnost mobilne pretrage i detalja oglasa
+- Task ID: 2.73.6
 - Result: PASS
-- Recorded at (UTC): 2026-12-15T08:20:21Z
-- Source branch: feature/task-2.73.4-r2-applicant-contact
-- Source HEAD: 8768939fa959820dad569b43b379658eff6be800
+- Recorded at (UTC): 2026-12-15T08:55:41Z
+- Source branch: feature/task-2.73.6-mobile-performance
+- Source HEAD: 5f2981755a1ad3c5d95706bdc4163673b77d8d9d
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.73.4 Revizija 2](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261215T082021Z-zadatak-2_73_4.md)
+[Izveštaj 2.73.6](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261215T085541Z-zadatak-2_73_6.md)
 
-## Lokalni PASS — Revizija 2
+## Lokalni PASS
 
-Odobrena matrica iz [codex-tasks](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/eb8bb53d952f509adf8a0a192f79e73113fb6c80/tasks/current.md). Početak b9614f82552fbe9400a26d264ba5b7c0df0e913d iz 2.73.5 sadrži 15d1a4d7934599ec5924270d0937a9025097e593. Grana feature/task-2.73.4-r2-applicant-contact, potvrđen udaljeni HEAD 8768939fa959820dad569b43b379658eff6be800, čisto radno stablo.
+- Zadatak sa codex-tasks 1b6d26bca0dcee069421a573de812bbb02d414f6. Početak 8768939fa959820dad569b43b379658eff6be800. Testirani kod f132453fa6d9e451760c292665abfe079ed81ecf.
+- feature/task-2.73.6-mobile-performance, čist checkout i potvrđen udaljeni HEAD 5f2981755a1ad3c5d95706bdc4163673b77d8d9d. Poslednji commit dodaje samo dokumentaciju i snimke.
+- [Uzorci, medijane, komande i odluke](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/5f2981755a1ad3c5d95706bdc4163673b77d8d9d/tools/mobile/PERFORMANCE.md) · [Četiri snimka](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/5f2981755a1ad3c5d95706bdc4163673b77d8d9d/tools/mobile/evidence/performance)
+- Superio child style.css rezerviše prostor za filter i sortiranje. functions.php ranije učitava podrazumevanu sliku javnog v1 zaglavlja. U tools/mobile izmenjeni browser.cjs, site.php, start.sh, run.ps1 i README.md, dodati profile.cjs, version.sh i dokazi.
 
-[Matrica i ograničenja](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/8768939fa959820dad569b43b379658eff6be800/tools/mobile/PACKAGE-CONTACT.md) · [Izmene](https://github.com/vladimir-veljkovic-87/raspitajse-wp/compare/b9614f82552fbe9400a26d264ba5b7c0df0e913d...8768939fa959820dad569b43b379658eff6be800) · [Snimci](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/8768939fa959820dad569b43b379658eff6be800/tools/mobile/evidence/applicant-contact-r2) · [Prvi izveštaj](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/f3ac98441afeac96961e122a0c427d3424beedaa/reports/20261214T212558Z-zadatak-2_73_4.md)
+## Merenja
 
-Prva poruka iz sopstvene prijave sada zavisi od objavljene prijave, ovlašćenja nad oglasom, identiteta primaoca i aktivnih povezanih naloga. Server pri slanju ponavlja provere i proverava oba nonce polja. Prava za profil, priloge i učesnike ostaju odvojena. Nezavisna poruka kandidatu zahteva pristup profilu i važeće pravo kontakta uz WPJB i Paid Listings provere.
+Dve nezavisne serije u čistim Docker klonovima bez mreže, lokalni Chrome 159.0.8154.58, 390 × 844, 4× CPU, 150 ms, 1,6 Mbps i 750 kbps. Po pet hladnih konteksta po prikazu i verziji uz isti zagrejan server unutar serije. Kalibracije PASS. Odbačeni probni prolazi zbog keširanja cilja simboličkog linka i pogrešne provere privremenog prostora posle umetanja dugmeta. Ispravljeno i ponovljeno.
 
-## Očekivano / izmereno
+| Medijane pre → posle | A | B |
+|---|---|---|
+| CLS liste | 0,061038 → 0,000080 | 0,061038 → 0,000080 |
+| LCP liste ms | 2320 → 2436 | 2332 → 2412 |
+| LCP detalja ms | 2884 → 2316 | 2904 → 2276 |
+| CLS detalja | 0,000111 → 0,000111 | 0,000111 → 0,000111 |
+| Filter do rezultata ms | 4175 → 4166 | 4162 → 4158 |
 
-| Scenario | Prijava i CV | Prva poruka i odgovor | Baza | Nezavisna poruka | Potrošnja kvote iz prijave |
-|---|---|---|---|---|---|
-| Basic Free | da/da | da/da | ne/ne | ne/ne | 0/0 |
-| Gold | da/da | da/da | ne/ne | ne/ne | 0/0 |
-| Platinum | da/da | da/da | da/da | da/da | 0/0 |
-| Diamond bez dodatnih prava | da/da | da/da | ne/ne | ne/ne | 0/0 |
-| Diamond sa obe dodele | da/da | da/da | da/da | da/da | 0/0 |
+Lista je stabilnija uz porast medijane LCP od 3,4–5%. Četiri završna TTFB uzorka liste iznad 200 ms. Uzrok varijacije ostaje otvoren. Zadržano zbog uklanjanja oba pomeranja, istih 65 zahteva i manje od 200 dodatnih bajtova. Detalj je brži uz ista 64 zahteva. Filter nije terenski INP. Proveriti na reprezentativnim uređajima pre lansiranja.
 
-Pet nezavisnih privremenih baza. Chrome 159.0.8154.58, 390 px dodirom i 1440 px tastaturom. Svaki scenario počeo je sa dve prijave kroz browser, nula razgovora i nula poruka. SHA-256 preuzetih CV priloga odgovara poslatim dokumentima. Prošli ponovno otvaranje, zaštita od rednog ponavljanja zahteva i privatni prilozi odgovora. Basic je završio sa 2 razgovora i 16 poruka uključujući dodatne provere promene prava. Gold i osnovni Diamond završili su sa 2 i 8. Platinum i prošireni Diamond završili su sa 3 i 9, uključujući potvrđen prijem direktne poruke kod neprijavljenog kandidata.
+## Provere i granice
 
-Odbijeni su gost, tuđa firma, zamena kandidata, nepovezan primalac kroz tuđu prijavu, netačan nonce i zatvaranje naloga nakon prikaza. Brojači razgovora, poruka, WPJB obaveštenja, presretnute pošte i potrošnje ostali su nepromenjeni pri odbijanju.
-
-PASS tools/mobile/run.ps1 na 87fa20b86e06b5c798dd65fc217d9b32afaae77d iz čistih klonova. Prošlo svih sedam SEO koraka 2.73.5. PASS prošireni tools/account/run.sh na 9f2ae3082a4190db78770b8b98400e7b27be0131 iz čistog klona, uključujući zatvorene i odbijene naloge, tuđ oglas i pojedinačne dodele. PHP lint, node --check i git diff --check PASS. Poslednji commit sadrži dokumentaciju i snimke.
-
-## Katalog ostaje otvoren
-
-Testirane su sintetičke kombinacije stvarnih WooCommerce i Paid Listings dodela. Pravo pretrage provereno je serverski kroz directory i regresije pristupa. Nezavisna poruka proverena je preko AJAX handlera i prijema kod kandidata. Nema potvrđene veze stvarnih proizvoda i ugovora sa dodelama. Diamond nema podrazumevana dodatna prava. Nisu menjani cene, rokovi ili limiti. Bez kupovine ili naplate.
-
-Docker bez mreže, privremena MariaDB, lokalni loopback i presretnuta pošta. Bez inventara, SSH-a, staginga, produkcije, merge-a i deploya. Privremena kopija report helpera prilagođena lokalnoj putanji, numeraciji i linku.
-Production touched: NO
+- PASS za 40 merenih navigacija i 20 primena filtera bez lokalnih HTTP ili JS grešaka. Spoljni resursi blokirani, pošta presretnuta.
+- PASS za treći čisti klon, Basic, 360/390/768/1440 px, filtere, tastaturu i prikaz. Na 390 i 1440 px prijava, CV, privatni prilozi, otisci, zabrane pristupa, kontakt iz prijave i odgovori. Samostalni kontakt odbijen za Basic. SEO 2.73.5 svih sedam koraka PASS.
+- PHP lint, bash -n, node --check, PowerShell izvršenje i git diff --check PASS. Ostali paketi nisu ponavljani. Stvarni katalog i Diamond ugovor ostaju odvojeni.
+- Privremena kopija codex-report.sh prilagođena lokalnoj putanji, višedelnoj oznaci i linku. Bez izmene repozitorijumskog helpera.
+- Bez kompletnog inventara, SSH-a, staginga, merge-a i deploya. Rollback nije bio potreban. Lokalni rezultati ne opisuju produkciju.
+- Production touched: NO
