@@ -1,20 +1,25 @@
-# Zadatak 2.73.5 — SEO oglasa i uklanjanje isteklih oglasa iz rezultata pretrage sajta
+# Zadatak 2.73.4 — Revizija 2 — Kontakt sa prijavljenim kandidatima
 
-Status READY • Lokalna implementacija i testovi
+Odobrena poslovna odluka vlasnika od 15.12.2026. Izvršiti posle 2.73.5, bez prekidanja SEO rada.
 
-Počni od 15d1a4d7934599ec5924270d0937a9025097e593 na feature/task-2.73.4-package-contact. Kreiraj feature/task-2.73.5-job-seo ili nastavi postojeću ako sadrži početni commit. Sačuvaj istoriju. Pročitaj tools/mobile/README.md. Zadatak 2.73.4 ostaje PARTIAL do odluke o prvoj poruci i potvrde mape paketa. Ne menjaj prava kontakta, proizvode, kvote ni cene.
+| Pravo | Basic Free | Gold | Platinum | Diamond Custom |
+|---|---|---|---|---|
+| Pregled prijava na sopstveni oglas | Da | Da | Da | Da |
+| Preuzimanje CV-ja priloženog toj prijavi | Da | Da | Da | Da |
+| Prva poruka i razgovor sa kandidatom koji se dobrovoljno prijavio na taj oglas | Da | Da | Da | Da |
+| Pretraga baze kandidata | Ne | Ne | Da | Po ugovoru |
+| Kontakt sa kandidatima koji se nisu prijavili | Ne | Ne | Da | Po ugovoru |
 
-## Cilj
+## Implementacija
 
-Javni aktivni oglas ima jednu kanonsku adresu i tačne strukturirane podatke JobPosting. Istekli, povučeni i privatni oglasi ne predstavljaju se kao otvorena radna mesta.
+Pođi od potvrđenog završnog feature SHA iz izveštaja 2.73.5 uz proveru da sadrži 15d1a4d7934599ec5924270d0937a9025097e593. Koristi feature/task-2.73.4-r2-applicant-contact. Pročitaj reports/20261214T212558Z-zadatak-2_73_4.md na codex-reports i tools/mobile/PACKAGE-CONTACT.md. Sačuvaj prethodne izmene.
 
-1. U izolovanom lokalnom WordPressu sa Superio child, WPJB i relevantnim dostupnim SEO dodacima proveri konačni HTML, HTTP status, robots, canonical, XML sitemap i postojeće izvore JobPosting. Zabeleži stanje pre popravki. Koristi postojeće filtere i šablone bez dupliranja SEO izlaza. Ne menjaj globalnu zabranu indeksiranja testnih okruženja.
-2. Za javni aktivni oglas proveri naslov, opis, kanonsku adresu bez parametara praćenja i tačno jedan JobPosting u svim JSON-LD blokovima uključujući @graph. Uskladi naziv posla, opis, datume, poslodavca i lokaciju sa vidljivim podacima. Uključi samo proverene vrednosti za rok, platu, valutu, rad na daljinu i druge opcione podatke. Ne izmišljaj nedostajuće vrednosti. Za nepotpune obavezne podatke izostavi nevažeći zapis i dokumentuj razlog. Sačuvaj druge tipove strukturiranih podataka.
-3. Proveri listu, filtere, paginaciju i detalj. Lista nema pojedinačni JobPosting. Testiraj prelaz istog oglasa iz aktivnog u istekli prema vremenskoj zoni sajta, povlačenje i ponovno objavljivanje. Proveri da nestane iz aktivne pretrage, mape aktivnih oglasa i JobPosting izlaza i da više ne prima prijave po postojećim pravilima. Sačuvaj postojeće pravo poslodavca na istoriju prijava. Za nacrt i privatni oglas potvrdi odsustvo javnog sadržaja i URL-a u sitemapu. Bez privatnih kontakata, dokumenata i tokena u javnim metapodacima.
-4. Ispravi potvrđene probleme u projektnom kodu. Dodaj ponovljive HTTP i browser testove nad stvarnim stranicama i generisanim XML-om, sa sintetičkim podacima, privremenom MariaDB i lokalno presretnutom poštom. Proveri i prikaz aktivnog oglasa na 390 i 1440 px. U čistom checkoutu pokreni relevantne tools/mobile regresije, lint i git diff --check.
+U raspitajse-first-contact.php i povezanoj obradi odvoji kontakt iz sopstvene prijave od Access::directory i kupovine prava na bazu ili posebnog kontakta. Pravo proizlazi iz važeće dobrovoljne prijave i ovlašćenja za taj oglas. Ne troši kvotu pretrage baze. Pri prikazu i slanju proveri sesiju, nonce pri slanju, ovlašćenje, vezu oglasa, prijave i primaoca, aktivnost naloga i postojeće zabrane komunikacije. Sačuvaj privatnost profila, zasebna prava na dokumente, proveru učesnika i zaštitu od duplikata. Ne uklanjaj provere globalno.
 
-## Objava
+Za nezavisnu pretragu i kontakt primeni matricu kroz potvrđena prava proizvoda. Ne zaključuj prava iz naziva, cena ili proizvoljnih ID-jeva. Ne dodeljuj dodatna Diamond prava bez ugovora. Dokumentuj nedostajuću mapu proizvoda odvojeno od lokalnih provera. Ne menjaj cene, trajanja i limite.
 
-Pushuj feature granu, potvrdi udaljeni SHA, objavi izveštaj 2.73.5 i reports/latest.md na codex-reports uz očuvanje istorije. Navedi početni i završni SHA, matricu po statusu oglasa, sanitizovane dokaze pre i posle, aktivne dodatke i ograničenja. Lokalni PASS zahteva potvrđene rezultate za aktivni oglas i promene statusa. Ako nedostaju dokazi, prijavi PARTIAL sa razlogom. Ne tvrdi da su Google indeksiranje ili uklanjanje iz eksternih rezultata potvrđeni.
+## Provera i objava
 
-Bez ponavljanja kompletnog inventara, spoljnog saobraćaja tokom testova, slanja URL-ova pretraživačima, izmena core ili vendor koda, SSH-a, staginga, produkcije, merge-a i deploya.
+Proširi tools/mobile testove na 390 i 1440 px i tools/account regresije. Za sva četiri paketa proveri prvi kontakt bez pripremljene prepiske, odgovor, CV i kvote. Pokrij Basic i Gold bez baze, Platinum i obe ugovorne varijante Diamond. Odvojeno proveri neprijavljenog kandidata, tuđ oglas, pogrešnog primaoca, gosta i zatvoren nalog. Potvrdi da odbijanja ne stvaraju poruke ili obaveštenja. Zadrži SEO regresije. Koristi izolovani lokalni WordPress, privremenu bazu, sintetičke podatke i presretnutu poštu. Bez stvarne naplate, spoljnog saobraćaja tokom provera, SSH-a, staginga, produkcije, merge-a ili deploya.
+
+Iz čistog checkouta pokreni testove i lint. Pushuj feature granu i potvrdi SHA. Objavi nov izveštaj 2.73.4 Revizija 2 i reports/latest.md na codex-reports uz očuvanje istorije. Prikaži očekivano i izmereno po paketu. Odvoji lokalni rezultat od potvrde kataloga. Nepotvrđeno povezivanje proizvoda ostaje otvoreno.
