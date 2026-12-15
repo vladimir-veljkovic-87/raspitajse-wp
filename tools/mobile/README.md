@@ -34,3 +34,29 @@ The runner checks touch at 390 and keyboard at 1440, plus access, keyboard focus
 ## Package contact (2.73.4)
 
 Use the same run.ps1 command above. The isolated CLI runs packages.php to assign synthetic WooCommerce products through Paid Listings without checkout. Only the current grant is published. The browser repeats the denial matrix before first contact and tests participant replies after changing grants. See the [rights matrix and limitations](PACKAGE-CONTACT.md). Commercial names require a separate verified catalog mapping.
+
+## Job SEO (2.73.5)
+
+Run the PowerShell command above from a clean branch. The SEO phase follows the two browser applications. It temporarily loads All in One SEO 4.8.6.1 alongside WP Job Board Pro 1.2.86, Superio and its child theme, CMB2, WooCommerce, Paid Listings, WP Private Message and project MU plugins. The isolated CLI changes one synthetic listing and resets it before the employer suite. No global indexing policy is changed.
+
+### Local evidence
+
+Before loading raspitajse-job-seo.php, the same disposable site returned 200 with one canonical without the tracking parameter, max-image-preview:large and one WPJB JobPosting. Salary fields were empty and currency was an encoded symbol. The record lacked jobLocation even with map and taxonomy data. With yesterday's deadline, the response still returned 200, JobPosting, application controls and a canonical. Its URL remained in both the filtered and unfiltered results and the AIOSEO job sitemap.
+
+After the fix, Chrome 159.0.8154.58 and HTTP checks on 1164dc04f081206c34240dfd5ec2e912afb4ffff gave the following counts. The two result pages were disjoint. Filter counts use Inzenjer. XML counts refer to job_listing-sitemap.xml.
+
+| State | HTTP | Robots | Canonical | JobPosting | Pages | Filter | XML URLs |
+|---|---:|---|---:|---:|---|---:|---:|
+| Active today | 200 | max-image-preview:large | 1 | 1 | 6+4 | 2 | 10 |
+| Deadline yesterday | 410 | noindex | 0 | 0 | 6+3 | 1 | 9 |
+| Withdrawn from recruitment via filled flag | 410 | noindex | 0 | 0 | 6+3 | 1 | 9 |
+| Draft | 404 | noindex | 0 | 0 | 6+3 | 1 | 9 |
+| Private | 404 | noindex | 0 | 0 | 6+3 | 1 | 9 |
+| Public without verified map location | 200 | max-image-preview:large | 1 | 0 | 6+4 | 2 | 10 |
+| Republished with location | 200 | max-image-preview:large | 1 | 1 | 6+4 | 2 | 10 |
+
+The local deadline is inclusive through 23:59:59 Europe/Belgrade. The CLI moved the deadline across the local day boundary without changing the system clock or running cron. No JobPosting appeared in list JSON-LD. The detail check walks all JSON-LD including @graph and retains the AIOSEO WebPage. The schema uses the WPJB footer filter and requires a title, description, date, employer, city matching a listing term and a two-letter country field from map metadata. Unverified salary, currency, remote work and other optional fields are omitted. Metadata checks include synthetic address, document and tracking markers.
+
+Closed states rejected internal and email application requests with 403 and no application for the third candidate. The two original applications remained in the employer view for expired and filled states. Separate manual checks without AIOSEO gave 10 versus 9 URLs in the WordPress posts sitemap and presence versus absence in native search. Local plain permalinks only. No external indexing, cache invalidation on hosting, search engine submission or real email delivery was tested.
+
+[390 px](evidence/seo/seo-390.png) · [1440 px](evidence/seo/seo-1440.png)
