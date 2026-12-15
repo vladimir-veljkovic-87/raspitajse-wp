@@ -24,10 +24,13 @@ function fixture_filter($hook,$fn,$n=1) {
     $GLOBALS['wp_filter'][$hook][10][] = ['function'=>$fn,'accepted_args'=>$n];
 }
 fixture_filter('pre_option_template',fn()=>'superio');
+if (is_file('/tmp/seo-mode')) fixture_filter('pre_option_posts_per_page',fn()=>6);
+
 fixture_filter('pre_option_stylesheet',fn()=>'superio-child');
 fixture_filter('pre_option_active_plugins',fn()=>['cmb2/init.php','woocommerce/woocommerce.php',
     'wp-job-board-pro/wp-job-board-pro.php','wp-private-message/wp-private-message.php',
-    'wp-job-board-pro-wc-paid-listings/wp-job-board-pro-wc-paid-listings.php']);
+    'wp-job-board-pro-wc-paid-listings/wp-job-board-pro-wc-paid-listings.php',
+    ...(is_file('/tmp/seo-mode')?['all-in-one-seo-pack/all_in_one_seo_pack.php']:[])]);
 fixture_filter('pre_http_request',fn()=>new WP_Error('offline'));
 fixture_filter('pre_wp_mail',function(){file_put_contents('/tmp/mail-count','1',FILE_APPEND);return true;});
 fixture_filter('pre_schedule_event',fn()=>false);
@@ -36,15 +39,17 @@ fixture_filter('superio_get_jobs_layout_sidebar',fn()=>'main');
 fixture_filter('superio_get_jobs_show_offcanvas_filter',fn()=>true);
 fixture_filter('wp_job_board_pro_get_settings',fn()=>['cv_file_types'=>['pdf'],'apply_job_with_percent_resume'=>0,
     'candidate_restrict_type'=>'view_contact_info','candidate_restrict_contact_info'=>'register_employer_contact_with_package',
-    'location_multiple_fields'=>'no','candidate_apply_job_cv_required'=>'on','number_jobs_per_page'=>12]);
+    'location_multiple_fields'=>'no','candidate_apply_job_cv_required'=>'on','number_jobs_per_page'=>is_file('/tmp/seo-mode')?6:12]);
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 require ABSPATH.'wp-settings.php';
 add_filter('wp_private_message_get_option_message_dashboard_page_id',fn()=>get_page_by_path('poruke')->ID);
 require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';
 require_once ABSPATH.'wp-content/plugins/raspitajse-communications/includes/class-candidate-application-tracking.php';
-if (is_file('/tmp/mobile-users')) Raspitajse_Free_Job_Access_Policy::activate();
+if (is_file('/tmp/mobile-users') && ! (PHP_SAPI==='cli' && ($argv[1]??'')==='seo')) Raspitajse_Free_Job_Access_Policy::activate();
 if (PHP_SAPI==='cli') {
+    if (($argv[1]??'')==='seo') require __DIR__.'/seo.php';
     if (isset($argv[1])) require __DIR__.'/packages.php';
+    update_option('timezone_string','Europe/Belgrade');
     WP_Job_Board_Pro_User::add_user_roles();
     remove_action('user_register',['WP_Job_Board_Pro_User','registration_save'],10);
     remove_action('save_post',['WP_Job_Board_Pro_User','auto_generate_user'],100);
@@ -70,6 +75,11 @@ if (PHP_SAPI==='cli') {
             'post_title'=>$title,'post_content'=>str_repeat('<p>Razvoj lokalnih aplikacija i saradnja sa timom.</p>',20),
             'meta_input'=>['_job_employer_posted_by'=>$users[0][1],'_job_apply_type'=>'internal','_job_filled'=>'0']]);
         wp_set_object_terms($id,$i%2?'Novi Sad':'Beograd','job_listing_location');
+        if (!$i) {
+            file_put_contents('/tmp/seo-job',(string)$id);
+            update_post_meta($id,'_job_map_location_properties',['city'=>'Beograd','country_code'=>'rs']);
+            update_post_meta($id,'_job_expiry_date',current_datetime()->format('Y-m-d'));
+        }
     }
     update_option('sidebars_widgets',['jobs-filter-sidebar'=>['job_filter_widget-2'],'array_version'=>3]);
     $widget = ['button_text'=>'Pretraži','title'=>'Filteri','sort'=>'title,location'];
