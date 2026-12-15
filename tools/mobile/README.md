@@ -1,5 +1,7 @@
 # Local browser regression
 
+For the calibrated 2.73.6 mobile comparison use [performance measurements and commands](PERFORMANCE.md).
+
 From the clean repository root in PowerShell with Docker Desktop, the local raspitajse-data-readiness-2715 image, Node 24, Chrome and playwright-core 1.55.0 available to Node:
 
 ```powershell
