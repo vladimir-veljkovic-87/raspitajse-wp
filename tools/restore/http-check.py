@@ -34,6 +34,8 @@ for actor in [None,0,1,3]:
         assert status==200 and body==b'ok' and cookies
         assert int(request('/me',cookies)[1])>0
     status,body,_=request(cv,cookies)
+    if actor in (0,1) and (status!=200 or not matches(body,'documents')):
+        Path('/tmp/dry/check').write_text('authorized response '+str(status)+' bytes '+str(len(body)))
     if actor in (0,1): assert status==200 and matches(body,'documents')
     else: assert status==403 and not matches(body,'documents')
     for path in ('/'+token,'/wp-content/uploads/rs-protected/'+token):
