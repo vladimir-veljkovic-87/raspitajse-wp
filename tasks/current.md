@@ -1,20 +1,20 @@
-# Zadatak 2.73.7 — Skraćivanje čekanja na rezultate mobilne pretrage
+# Zadatak 2.73.8 — Dostupnost filtera pri prvom prikazu oglasa
 
 Status READY • Lokalna implementacija i browser testovi
 
-Počni od 5f2981755a1ad3c5d95706bdc4163673b77d8d9d na feature/task-2.73.6-mobile-performance. Kreiraj feature/task-2.73.7-filter-performance ili nastavi postojeću ako sadrži početni commit. Sačuvaj istoriju i postojeći rad. Pročitaj tools/mobile/PERFORMANCE.md, profile.cjs u istom direktorijumu i reports/20261215T085541Z-zadatak-2_73_6.md na codex-reports.
+Počni od 257106a1fcfc9562d01bcddfc95ea36c057da5c8 na feature/task-2.73.7-filter-performance. Kreiraj feature/task-2.73.8-filter-accessibility ili nastavi postojeću ako sadrži početni commit. Pročitaj tools/mobile/FILTER-PERFORMANCE.md i reports/20261227T022946Z-zadatak-2_73_7.md na codex-reports. Sačuvaj istoriju.
 
 ## Cilj
 
-Smanji vreme od slanja filtera do vidljivih tačnih rezultata. U 2.73.6 medijane su 4166 i 4158 ms. Lista je stabilnija, dok je LCP liste porastao 80–116 ms. Sačuvaj stabilnost i proveri da li isti uzrok utiče na oba vremena.
+Korisnik treba da može da otvori i koristi filtere čim vidi rezultate. U 2.73.7 rezultat se video nakon oko 2,08 s od slanja, dok je profile.cjs beležio prisustvo .rs-filter-open oko 4 s od navigacije. Izmeri oba događaja od istog početka i skrati čekanje na upotrebljiv filter.
 
-1. Ponovi početna merenja u izolovanom lokalnom WordPressu, sa privremenom MariaDB i istim sintetičkim podacima. Proveri da li test meri trenutak kada korisnik vidi tačan rezultat. Razdvoji vreme pre zahteva, TTFB, prenos i prikaz, uključujući eventualni prekrivač, inicijalizaciju skripti i čekanja u testu. Proveri ponašanje keša pri drugoj navigaciji. Ako koriguješ metod, ponovi početno i završno merenje istim postupkom i objasni razliku.
-2. Otkloni najveći potvrđeni uzrok u projektnom kodu. Prednost ima najmanja izmena koja donosi ponovljivu korist. Ne uvodi novu infrastrukturu bez merene potrebe. Ne računaj indikator učitavanja, stare rezultate ili skriven HTML kao uspeh. Zadrži obične linkove, deljiv URL, povratak kroz istoriju, paginaciju, sortiranje, reset, prazne rezultate i postojeća pravila vidljivosti oglasa.
-3. U dve nezavisne serije po pet uzoraka po verziji koristi profil 2.73.6 na 390 × 844, CPU 4×, latencija 150 ms, 1,6 Mbps preuzimanje i 750 kbps slanje. Uporedi medijane i pojedinačne uzorke za filter, LCP, CLS, TTFB, broj zahteva i prenete bajtove. Zadrži optimizaciju samo ako je korist ponovljiva bez značajne regresije. Ako nema bezbednog poboljšanja, sačuvaj dijagnostiku i testove i navedi konkretan preostali uzrok.
-4. Proveri uzastopne promene filtera, lokaciju, povratak i reset na 390 px dodirom i 1440 px tastaturom. Potvrdi tačne oglase i broj rezultata. Ponovi relevantne regresije tools/mobile uključujući 360 i 768 px, SEO, prijavu, CV i komunikaciju. Bez menjanja poslovnih prava, core ili vendor koda.
+1. Na početnoj i filtriranoj listi odvojeno beleži prvi vidljiv rezultat, pojavu kontrole, prvi uspešan korisnički unos i otvaranje dostupnog obrasca sa fokusom. Proveri šta odlaže interakciju u Superio child, assets/js/job-ui.js i redosledu učitavanja. Proveri i prikaz gde tema već nudi svoj filter. Prisustvo u DOM-u nije dovoljno. Ne koristi forsirani klik, programsko otvaranje ili proizvoljne pauze. Odvoji probe interakcije od pasivnih LCP i CLS merenja.
+2. Ispravi potvrđeni uzrok u projektnom kodu. Razmotri rano prikazanu standardnu GET formu sa postepenim JS poboljšanjem ako je prikladna. Očuvaj vrednosti unete pre završetka inicijalizacije, nativne kontrole teme, jedan aktivan obrazac po prikazu, deljive URL-ove, sortiranje, paginaciju i istoriju. Izbegni duple zahteve i preskakanje fokusa. Bez globalnog menjanja učitavanja vendor skripti.
+3. Na 390 px proveri dodir tokom učitavanja i ponovnu promenu filtera. Na 360, 768 i 1440 px proveri tastaturu, vidljiv fokus, dostupne nazive polja, redosled tabulatora, zatvaranje dijaloga tasterom Escape i povratak fokusa gde je primenljivo. Proveri izbor lokacije, pretragu, prazne rezultate, reset i tačne skupove oglasa. Pri usporenoj inicijalizaciji ne smeju se gubiti unosi.
+4. Ponovi profil 2.73.7 u dve serije po pet hladnih uzoraka po verziji na 390 × 844. Koristi CPU 4×, 150 ms, 1,6 Mbps i 750 kbps. Navedi uzorke, medijane i vreme između vidljivog rezultata i uspešnog otvaranja filtera. Proveri vreme do rezultata, LCP i CLS bez interakcije. Zadrži dokazano poboljšanje bez značajne regresije prikaza ili funkcionalnosti.
 
-## Objava
+## Provere i objava
 
-Iz čistog checkouta ponovi testove, relevantni lint i git diff --check. Dodaj uputstvo, tabelu pre i posle i sanitizovane dokaze. Lokalni PASS zahteva ponovljivo skraćenje čekanja u obe serije i prolaz regresija. U suprotnom prijavi PARTIAL i razdvoji nalaze od pretpostavki. Ne pripisuj laboratorijska vremena produkciji.
+Koristi izolovani lokalni WordPress sa stvarnim šablonima, privremenom MariaDB, sintetičkim podacima, presretnutom poštom i blokiranim spoljnim saobraćajem tokom testova. Iz čistog checkouta ponovi relevantne tools/mobile regresije, SEO, prijavu, privatne priloge i komunikaciju, lint i git diff --check. Dodaj ponovljivu komandu, sanitizovane snimke i tabelu pre i posle. Lokalni PASS zahteva raniju uspešnu interakciju u obe serije na filtriranoj listi i prolaz regresija. Ako poboljšanje nije potvrđeno, prijavi PARTIAL sa uzrokom i ograničenjima.
 
-Pushuj feature granu, potvrdi udaljeni SHA i objavi novi izveštaj 2.73.7 i reports/latest.md na codex-reports uz očuvanje istorije. Navedi početni i završni SHA i linkove do dokaza. Samo lokalni servisi, presretnuta pošta i blokiran spoljni saobraćaj tokom testova. Bez ponavljanja inventara, SSH-a, staginga, produkcije, merge-a ili deploya.
+Commituj i pushuj feature granu, proveri udaljeni SHA i objavi izveštaj 2.73.8 i reports/latest.md na codex-reports uz očuvanje istorije. Navedi početni i završni SHA i linkove do dokaza. Bez ponavljanja inventara, promena poslovnih prava, izmena core ili vendor koda, SSH-a, staginga, produkcije, merge-a ili deploya.
