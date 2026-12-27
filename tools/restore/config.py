@@ -14,6 +14,7 @@ seed=src[src.index("    update_option('timezone_string'"):src.index("    $pages=
 assert 'wp_insert_user' in seed and 'wp-settings.php' in init
 code=head+"require '/fresh/tools/restore/guard.php';\n"+init
 code+="require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';\n"
+code+="require '/fresh/tools/restore/orders.php';\n"
 if os.environ['PHASE']=='capture':
     code+=seed+"require '/fresh/tools/restore/seed.php';\n"
 else:

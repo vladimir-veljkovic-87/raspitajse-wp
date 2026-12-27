@@ -18,9 +18,9 @@ $product=wp_insert_post(['post_type'=>'product','post_title'=>'Local','post_stat
 wp_set_object_terms($product,'job_package','product_type');
 $wc=wc_get_product($product);
 proof($wc && $wc->is_type('job_package'));
-$order=wc_create_order(['customer_id'=>$owner,'status'=>'pending']);
-proof($order instanceof WC_Order && $order->add_product($wc,1));
-$oid=$order->save();
+$records=make_orders($users,$product);
+inspect_orders($records,$users);
+$oid=$records[0][0];
 $package=Paid::create_user_package($owner,$product,$oid);
 proof($package && Paid::get_packages_by_user($owner,true));
 wp_set_current_user($author);
@@ -40,6 +40,6 @@ proof($job && $app && $alert && $logo);
 $hooks=['raspitajse_candidate_job_alert_evaluator',Notice::HOOK,'raspitajse_job_listing_expiry_evaluator'];
 $times=array_map('wp_next_scheduled',$hooks);
 proof(!in_array(false,$times,true));
-add_option('rs_restore_fixture',compact('users','job','app','cv','logo','package','oid','product','alert','hooks','times','due'),'','no');
+add_option('rs_restore_fixture',compact('records','users','job','app','cv','logo','package','oid','product','alert','hooks','times','due'),'','no');
 file_put_contents('/tmp/dry/versions',json_encode([$wp_version,WC_VERSION,PHP_VERSION,get_stylesheet(),wp_get_theme()->get('Version'),
     get_file_data(WP_PLUGIN_DIR.'/wp-job-board-pro/wp-job-board-pro.php',['v'=>'Version'])['v']]));

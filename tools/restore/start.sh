@@ -2,6 +2,7 @@
 set -euo pipefail
 umask 077
 [[ -f /.dockerenv && $PWD == /fresh && $(ls /sys/class/net) == lo && ! -e /tmp/rs2715-db ]]
+[[ $ORDER_MODE == hpos || $ORDER_MODE == posts ]]
 [[ $PHASE == capture || $PHASE == restore ]]
 mountpoint -q /transfer
 [[ ! -e /tmp/rs2715-db.sock && ! -e /tmp/rs2715-disposable && ! -e /tmp/rs2715-content && ! -e /tmp/rs-documents ]]
@@ -9,7 +10,7 @@ mountpoint -q /transfer
 git config --global --add safe.directory /repo
 git clone -q --shared /repo /fresh
 [[ $(git rev-parse HEAD) == "$EXPECTED" && -z $(git status --porcelain) ]]
-git diff --check b4f608ec HEAD
+git diff --check 56b082e7 HEAD
 bash -n tools/restore/start.sh
 for f in tools/restore/*.php; do php -l "$f" >/dev/null; done
 stage=setup
@@ -28,7 +29,7 @@ export PHP_INI_SCAN_DIR=:/tmp/dry
 python3 tools/restore/config.py
 if [[ $PHASE == capture ]]; then
     stage=schema
-    php tools/data-readiness/cli.php install >/dev/null
+    php tools/restore/install.php install >/dev/null
     stage=fixtures
     php /tmp/dry/site.php >/dev/null
     stage=capture
@@ -48,5 +49,5 @@ else
     trap 'kill "$pid" 2>/dev/null || true; wait || true' EXIT
 fi
 [[ ! -s /tmp/dry/blocked && ! -s /tmp/fatal && -z $(git status --porcelain) ]]
-echo "PASS mail 0 background 0"
+echo "PASS mail 0 payment 0 background 0"
 echo "PASS $PHASE"

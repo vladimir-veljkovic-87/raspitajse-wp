@@ -19,6 +19,8 @@ if(PHP_SAPI==='cli'){
     proof((int)get_post_field('post_author',$job)===$owner && (int)get_post_meta($job,'_job_employer_posted_by',true)===$employer);
     proof((int)get_post_field('post_author',$app)===$author && (int)get_post_meta($app,'_applicant_job_id',true)===$job
         && (int)get_post_meta($app,'_applicant_candidate_id',true)===$candidate && get_post_meta($app,'_applicant_cv_file_id',true)===[$cv]);
+    inspect_orders($records,$users);
+    proof($oid===$records[0][0] && $product===$records[0][1]);
     $order=wc_get_order($oid);
     proof($order && !$order->is_paid() && $order->get_customer_id()===$owner && $order->has_status('pending'));
     proof(array_values($order->get_items())[0]->get_product_id()===$product);

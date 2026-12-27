@@ -4,12 +4,13 @@ function blocked_restore(){
     file_put_contents('/tmp/dry/blocked','1',FILE_APPEND);
     throw new RuntimeException('unavailable');
 }
-foreach(['pre_wp_mail','action_scheduler_run_queue','action_scheduler_before_execute',
+foreach(['woocommerce_pre_payment_complete','woocommerce_payment_complete','woocommerce_before_pay_action',
+    'woocommerce_checkout_order_processed','woocommerce_custom_orders_table_background_sync','pre_wp_mail','action_scheduler_run_queue','action_scheduler_before_execute',
     'raspitajse_candidate_job_alert_evaluator','raspitajse_candidate_job_alert_evaluator_continue',
     'raspitajse_employer_job_expiry_notice_evaluator','raspitajse_job_listing_expiry_evaluator'] as $event)
     $GLOBALS['wp_filter'][$event][PHP_INT_MIN][]=['function'=>'blocked_restore','accepted_args'=>0];
 fixture_filter('action_scheduler_allow_async_request_runner',fn()=>false);
-fixture_filter('pre_option_woocommerce_custom_orders_table_enabled',fn()=>'no');
+fixture_filter('woocommerce_available_payment_gateways',fn()=>[]);
 fixture_filter('pre_schedule_event',fn($pre,$event)=>getenv('PHASE')==='capture' && in_array($event->hook,[
     'raspitajse_candidate_job_alert_evaluator','raspitajse_employer_job_expiry_notice_evaluator',
     'raspitajse_job_listing_expiry_evaluator'],true)?$pre:false,2);
