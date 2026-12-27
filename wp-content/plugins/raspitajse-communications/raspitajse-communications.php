@@ -655,25 +655,18 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
 
                 foreach ( $job_ids as $job_id ) {
                     try {
-                        if ( ! self::owns_claim( $claim_token ) ) {
+                        $raw = self::current_claim();
+                        if ( ! self::owns_claim( $claim_token, $raw ) ) {
                             $result['reason'] = 'claim_lost';
                             break;
                         }
-                        if ( ! self::is_due_job( $job_id, $today ) ) {
-                            $result['skipped']++;
+                        $updated = self::expire_if_current( $job_id, $today, $raw );
+                        if ( false === $updated ) {
+                            $result['failed']++;
                             continue;
                         }
-
-                        $updated = wp_update_post(
-                            array(
-                                'ID'          => $job_id,
-                                'post_status' => 'expired',
-                            ),
-                            true
-                        );
-
-                        if ( is_wp_error( $updated ) || ! $updated ) {
-                            $result['failed']++;
+                        if ( 0 === $updated ) {
+                            $result['skipped']++;
                             continue;
                         }
 
@@ -735,27 +728,71 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
     }
 
     /**
-     * Re-read all mutable eligibility immediately before status transition.
+     * Match the exact validated date and owned lease in the status write itself.
+     * No transaction spans WordPress callbacks. Reject ambiguous duplicate dates.
+     *
+     * @return int|false Changed rows, or false on database error.
      */
-    private static function is_due_job( $job_id, $today ) {
+    private static function expire_if_current( $id, $today, $raw ) {
+        global $wpdb;
+
         // Another worker can renew a listing after selection. Do not reuse
         // this process's previously primed post or metadata.
-        wp_cache_delete( $job_id, 'posts' );
-        wp_cache_delete( $job_id, 'post_meta' );
-        $job = get_post( $job_id );
+        wp_cache_delete( $id, 'posts' );
+        wp_cache_delete( $id, 'post_meta' );
+        $before = get_post( $id );
         if (
-            ! $job instanceof WP_Post
-            || 'job_listing' !== $job->post_type
-            || 'publish' !== $job->post_status
+            ! $before instanceof WP_Post
+            || 'job_listing' !== $before->post_type
+            || 'publish' !== $before->post_status
         ) {
-            return false;
+            return 0;
         }
 
-        $expiry = self::valid_date(
-            get_post_meta( $job_id, '_job_expiry_date', true )
-        );
+        $date   = self::valid_date( get_post_meta( $id, '_job_expiry_date', true ) );
+        $lease  = json_decode( (string) $raw, true );
+        if ( null === $date || $date >= $today ) {
+            return 0;
+        }
 
-        return null !== $expiry && $expiry < $today;
+        $changed = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$wpdb->posts} AS p
+                JOIN {$wpdb->postmeta} AS m ON m.post_id = p.ID AND m.meta_key = '_job_expiry_date'
+                LEFT JOIN {$wpdb->postmeta} AS other ON other.post_id = p.ID
+                    AND other.meta_key = m.meta_key AND other.meta_id <> m.meta_id
+                JOIN {$wpdb->options} AS lease ON lease.option_name = %s
+                SET p.post_status = 'expired', p.post_modified = %s, p.post_modified_gmt = %s
+                WHERE p.ID = %d AND p.post_type = 'job_listing' AND p.post_status = 'publish'
+                    AND other.meta_id IS NULL AND BINARY m.meta_value = BINARY %s
+                    AND BINARY lease.option_value = BINARY %s AND UNIX_TIMESTAMP() < %d",
+                self::CLAIM_OPTION,
+                current_time( 'mysql' ),
+                current_time( 'mysql', true ),
+                $id,
+                $date,
+                $raw,
+                $lease['expires_at']
+            )
+        );
+        // A competing editor may also have changed status or metadata.
+        clean_post_cache( $id );
+        if ( 1 !== $changed ) {
+            return $changed;
+        }
+
+        // Follow the core status-only lifecycle (wp_publish_post), including
+        // post_updated for listeners that compare the two versions.
+        $post = get_post( $id );
+        wp_transition_post_status( 'expired', 'publish', $post );
+        do_action( 'edit_post_job_listing', $id, $post );
+        do_action( 'edit_post', $id, $post );
+        do_action( 'post_updated', $id, $post, $before );
+        do_action( 'save_post_job_listing', $id, $post, true );
+        do_action( 'save_post', $id, $post, true );
+        do_action( 'wp_insert_post', $id, $post, true );
+        wp_after_insert_post( $post, true, $before );
+        return 1;
     }
 
     /**
@@ -858,8 +895,8 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
         ) );
     }
 
-    private static function owns_claim( $token ) {
-        $claim = json_decode( (string) self::current_claim(), true );
+    private static function owns_claim( $token, $raw ) {
+        $claim = json_decode( (string) $raw, true );
         return isset( $claim['token'], $claim['expires_at'] )
             && (int) $claim['expires_at'] > time()
             && hash_equals( (string) $claim['token'], $token );

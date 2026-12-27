@@ -203,6 +203,8 @@ def alerts():
     for name in ['seed','dates','batch','overlap','renewal','takeover','cron','alert','repeat']:
         runner=getattr(expiry,name,lambda:expiry.execute(name))
         scenario('expiry-'+name,[(1,'ExpiryKey',['Match'])] if name=='alert' else (),runner=runner)
+    for case in ['renew','withdraw','lease','error','first']:
+        scenario('write-'+case,runner=lambda:expiry.race(case))
     for frequency in ['daily','weekly','fortnightly','monthly']:
         scenario(frequency,[(1,'Alert'+frequency,labels) for labels in
                             [('First','Last'),('Next','Edge'),('Deferred',)]])

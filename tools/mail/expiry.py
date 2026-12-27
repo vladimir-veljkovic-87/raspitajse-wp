@@ -53,3 +53,14 @@ def takeover():
                 resume('new')
             assert new.wait(timeout=10)==0
     execute('released')
+
+def race(mode):
+    prefix='race-'+mode+'-'
+    with execute(prefix+'start',True) as writer:
+        try:
+            wait_for('write-'+mode,writer)
+            execute(prefix+'change')
+        finally:
+            resume('write-'+mode)
+        assert writer.wait(timeout=12)==0
+    execute(prefix+'verify')

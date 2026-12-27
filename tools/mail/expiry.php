@@ -137,4 +137,8 @@ if($op==='verify'){
     check_run(0);
     exit;
 }
+if(str_starts_with($op,'race-')){
+    require __DIR__.'/expiry-race.php';
+    exit;
+}
 require __DIR__.'/expiry-cron.php';
