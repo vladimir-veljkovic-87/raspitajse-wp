@@ -1,5 +1,7 @@
 # 2.74.1 — Transactional delivery in a disposable WordPress
 
+The current runner also executes [2.74.2 job alerts](JOB-ALERTS.md).
+
 Run from the clean repository root with PowerShell 7 and the existing local image. Each command creates its own clean clone and socket-only MariaDB. Do not expose the fixture router on a host or publish ports.
 
 ```powershell
