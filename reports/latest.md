@@ -1,49 +1,52 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.74.1 — Provera slanja transakcionih mejlova bez duplikata
-- Task ID: 2.74.1
+- Task: Zadatak 2.74.2 — Zakazana obaveštenja kandidatima o novim oglasima
+- Task ID: 2.74.2
 - Result: PASS
-- Recorded at (UTC): 2026-12-27T10:34:52Z
-- Source branch: feature/task-2.74.1-mail-transport
-- Source HEAD: f993df4efd571da3a89637c538aff7f157658b89
+- Recorded at (UTC): 2026-12-27T10:56:07Z
+- Source branch: feature/task-2.74.2-job-alerts
+- Source HEAD: f51c92c33012d20052bac8ab7c7dd9c2ce7ed786
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.74.1](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T103452Z-zadatak-2_74_1.md)
+[Izveštaj 2.74.2](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T105607Z-zadatak-2_74_2.md)
 
 ## Lokalni PASS
 
-Zadatak 6e76915a84beb865b280a7658aaa655f3909c99e. Početak 42d0204bfaa12552fb8c0743997e96049309c8db. Potvrđen udaljeni HEAD feature/task-2.74.1-mail-transport f993df4efd571da3a89637c538aff7f157658b89. Čisto radno stablo.
+Specifikacija 66578279a5b3be50f260ea37c15aa9dbe76e51fc. Početni SHA f993df4efd571da3a89637c538aff7f157658b89. Potvrđen udaljeni HEAD feature/task-2.74.2-job-alerts f51c92c33012d20052bac8ab7c7dd9c2ce7ed786. Čisto radno stablo.
 
-[Tabela očekivano i izmereno, prioriteti i komande](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/f993df4efd571da3a89637c538aff7f157658b89/tools/mail/README.md) · [Integracioni testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/f993df4efd571da3a89637c538aff7f157658b89/tools/mail)
+[Tabela, stanja i komande](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/f51c92c33012d20052bac8ab7c7dd9c2ce7ed786/tools/mail/JOB-ALERTS.md) · [Integracioni testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/f51c92c33012d20052bac8ab7c7dd9c2ce7ed786/tools/mail)
 
-## Nalaz i izmene
+Commit 76b70c60 proširuje tools/mail/run.sh i test.py, dodaje alerts.php i alert-workers.php. Završni commit dodaje JOB-ALERTS.md i ažurira README.md. Provereni scenariji nisu otkrili aplikativnu grešku. Poslovna pravila i mehanizmi ponavljanja ostali su nepromenjeni.
 
-U raspitajse-communications.php dodat je pre_wp_mail uslov za nepotpunu konfiguraciju. Ranije je izlazak iz phpmailer_init mogao ostaviti sistemski transport. U Superio child functions.php rezervni filter sada vraća argumente, pamti samo prisustvo From zaglavlja, normalizuje prazne priloge i sprečava pokušaj rada bez potrebnih konstanti. Postojeće zabrane i pravila pošiljaoca su očuvani. Dodati tools/mail/run.sh, config.php, events.php, test.py i README.md.
+## Rezultati Job Alert proba
 
-Uključen dodatak registruje capture_mail_args na PHP_INT_MIN i restore_mail_args na PHP_INT_MAX minus 100, oba filtera pošiljaoca na PHP_INT_MAX i configure_phpmailer na 20. Kada je transport isključen ili je dodatak neučitan, tema registruje obradu zaglavlja, oba filtera pošiljaoca i SMTP na 10. U svakom režimu potvrđen je jedan inicijalizator. Provera konfiguracije radi na PHP_INT_MAX uz očuvanje ranijih zabrana.
+Brojevi označavaju SMTP pokušaje i prihvaćene poruke. Regresije 2.74.1 su odvojene.
 
-## Rezultati po režimu
+| Slučaj | Očekivano | Izmereno | Stanje |
+|---|---|---|---|
+| Dnevno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
+| Nedeljno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
+| Dvonedeljno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
+| Mesečno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
+| Prerano, ponovljeno, prazno ili obrisano | 0/0 | 0/0 | Bez novih isporuka |
+| Dva istovremena radnika i ponavljanje | 1/1 | 1/1 | Drugi zatekao aktivno zaključavanje |
+| Odbijanje i uspešan pokušaj posle jednog sata | 2/1 | 2/1 | retryable_failed → delivered |
+| Tri odbijanja | 3/0 | 3/0 | terminal_failed, prazna evidencija isporuke |
+| WP-Cron i nastavak | 2/2 | 2/2 | 20 + 1 obrađenih, 19 praznih |
+| Ukupno | 20/16 | 20/16 | 0 neočekivanih duplikata |
 
-Svaki red prikazuje očekivani i potvrđeni broj poziva wp_mail, započetih SMTP transakcija i prihvaćenih poruka.
+Stvarni WPJB upiti, sintetički zapisi, pravi lokalni STARTTLS prijemnik. Provereni primaoci, pošiljalac, Reply-To, tačni naslovi i lokalne veze oglasa, isključenje nacrta, isteklih i nepodudarnih oglasa. Lokalna kopija testnog bootstrap-a simulira oznaku staging za politiku pošiljaoca. Docker bez spoljne mreže, privremena MariaDB, sistemska isporuka zabranjena.
 
-| Događaj | Očekivano | Uključen | Isključen | Neučitan dodatak |
-|---|---|---|---|---|
-| Registracija kandidata | 1/1/1 | 1/1/1 | 1/1/1 | 1/1/1 |
-| Registracija poslodavca | 1/1/1 | 1/1/1 | 1/1/1 | 1/1/1 |
-| Oporavak kandidata | 1/1/1 | 1/1/1 | 1/1/1 | 1/1/1 |
-| Obaveštenje poslodavcu i potvrda kandidatu | 2/2/2 | 2/2/2 | 2/2/2 | 2/2/2 |
-| Uzastopne različite postavke pošiljaoca | 2/2/2 | 2/2/2 | 2/2/2 | 2/2/2 |
-| Odbijanje primaoca, pojedinačno za probu i oporavak | 1/1/0 | 1/1/0 | 1/1/0 | 1/1/0 |
-| Zatvoren port, nedostajuća lozinka ili zabrana, pojedinačno | 1/0/0 | 1/0/0 | 1/0/0 | 1/0/0 |
+Za kalendarske granice i odložene pokušaje korišćeno je kontrolisano vreme servisa. Provereni su uključeni donji i isključeni gornji trenutak. Dva stvarna PHP procesa preklopljena su tokom SMTP pregovora. Pre ponavljanja posle odbijanja evidencija je bila prazna. Treći pokušaj proveravan je šest sati posle drugog.
 
-PHP je prijavio false i wp_mail_failed za odbijanje i nedostupan port. Oporavak je vratio retrieve_password_email_failure. Nedostajuća konfiguracija vratila je false i smtp_unconfigured. Ranija zabrana ostala je aktivna. Nema duplikata ni sistemskih pokušaja. Uspeh prijave znači sačuvanu prijavu. Javni odgovor za oporavak ostaje neutralan.
+Više stvarnih init ciklusa zadržalo je isti pojedinačni termin. Stari WPJB callback je odjavljen. Dospelost dva ciljna događaja pomerena je lokalno. Stvarni wp-cron.php obradio je evaluator i nastavak. Potvrđen je sledeći satni termin, prvobitno zakazivanje nastavka za 300 sekundi i njegovo uklanjanje nakon izvršenja. Nijedan drugi događaj nije pokrenut.
 
-## Provere i granice
+## Ograničenja i bezbednost
 
-- PASS za stvarni WordPress, WPJB, temu, privremenu MariaDB i lokalni STARTTLS prijemnik u Dockeru bez mreže. Sintetički šabloni, automatsko odobrenje registracije i testni nalozi. Provereni omotač i zaglavlja, From, Reply-To, naslovi, UTF-8, lokalni linkovi, zaštićena veza sa prijavom i otisak CV-ja. Bez MIME priloga ili privatnih putanja.
-- PASS za odvojene čiste klonove završnog SHA, tools/account/run.sh sa 82 PASS zapisa, komunikacije, prijave, privatnost logova, HTTP, PHP i Bash lint, Python sintaksu i git diff --check.
-- WPJB class-user.php na liniji 675 upozorava na nedefinisanu promenljivu prefix. Bez sadržaja poruka u proveravanim logovima. Vendor nije menjan. Lokalni prijemnik ne potvrđuje stvarnu isporučivost, SES, DNS, zakazivanje ili monitoring.
-- Privremena kopija helpera koristi lokalne putanje, višedelnu oznaku i link, bez serverskih provera. Bez inventara, stvarnih mejlova, spoljnih SMTP poziva, SSH-a, staginga, merge-a i deploya. Rollback nije potreban.
-- Production touched: NO
+Ako SMTP prihvati poruku i potvrda se izgubi ili proces stane pre trajnog upisa, naredni pokušaj može proizvesti duplikat. Nepoznat ishod nije simuliran kao eksplicitno odbijanje. Hosting cron, stvarna isporučivost i monitoring ostaju zasebni.
+
+Oba paketa prošla su iz zasebnih čistih klonova završnog SHA. PASS za 2.74.1, tools/account/run.sh sa 82 PASS zapisa, komunikacije, privatnost, PHP, Bash i Python sintaksu i git diff --check. Privremena kopija helpera prilagođena je lokalnim putanjama, višedelnoj oznaci i linku bez serverskih provera. Bez inventara, SSH-a, stvarnog staginga, spoljne pošte, izmena serverskog rasporeda, merge-a i deploya. Rollback nije potreban.
+
+Production touched: NO
