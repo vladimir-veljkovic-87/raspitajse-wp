@@ -21,6 +21,7 @@ proof($wc && $wc->is_type('job_package'));
 $records=make_orders($users,$product);
 inspect_orders($records,$users);
 $oid=$records[0][0];
+proof(!Paid::get_packages_by_user($owner,true) && !Paid::get_packages_by_user($users[3][0],true));
 $package=Paid::create_user_package($owner,$product,$oid);
 proof($package && Paid::get_packages_by_user($owner,true));
 wp_set_current_user($author);

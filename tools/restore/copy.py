@@ -22,16 +22,17 @@ def info(path):
     return [path.stat().st_size,digest(path.read_bytes())]
 def sql(query):
     return subprocess.check_output(db+['-e',query])
-def tables():
-    names=sql('SHOW TABLES').decode().splitlines()
+def tables(connection=db):
+    names=subprocess.check_output(connection+['-e','SHOW TABLES']).decode().splitlines()
     check(all(re.fullmatch('rs2715_[a-zA-Z0-9_]+',n) for n in names))
     return names
-def snapshot():
-    schema=subprocess.check_output(dump+['--no-data','rs2715'])
+def snapshot(connection=db):
+    database=connection[-1]
+    schema=subprocess.check_output(dump+['--no-data',database])
     rows={}
-    for name in tables():
-        num=int(sql('SELECT COUNT(*) FROM '+name))
-        rows[name]=[num,digest(subprocess.check_output(dump+['--no-create-info','--skip-triggers','rs2715',name]))]
+    for name in tables(connection):
+        num=int(subprocess.check_output(connection+['-e','SELECT COUNT(*) FROM '+name]))
+        rows[name]=[num,digest(subprocess.check_output(dump+['--no-create-info','--skip-triggers',database,name]))]
     return dict(schema=digest(schema),tables=rows)
 def tree(path):
     check(path.resolve()==path and path.is_dir())
@@ -113,6 +114,11 @@ def order_negatives(seal):
             isolated=[*db[:-1],scratch]
             with export.open('rb') as stream:
                 subprocess.run(isolated,stdin=stream,check=True)
+            # Regenerate even the logical reference so only the semantic gate can reject it.
+            m['db']=snapshot(isolated)
+            manifest.write_text(json.dumps(m,sort_keys=True))
+            trial_seal=info(manifest)[1]
+            check(info(manifest)[1]==trial_seal and payload(folder)==m['files'] and snapshot(isolated)==m['db'])
             reject(lambda:verify_storage(isolated,'hpos'))
     print('PASS resealed HPOS missing table and broken item rejected')
 
