@@ -1,4 +1,5 @@
 import http.client, socketserver, ssl, threading, json, re, sys, traceback
+import subprocess
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -9,6 +10,8 @@ tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain('/tmp/mail-test/cert','/tmp/mail-test/key')
 received=[]
 attempts=[]
+started=threading.Event()
+release=threading.Event()
 class Sink(socketserver.StreamRequestHandler):
     def handle(self):
         def reply(s):
@@ -36,8 +39,11 @@ class Sink(socketserver.StreamRequestHandler):
                 attempts.append(1)
                 reply('250 ok')
             elif verb==b'RCPT' and auth:
+                if event=='winner':
+                    started.set()
+                    assert release.wait(15)
                 recipients.append(re.search(rb'<([^>]+)>',line)[1].decode())
-                reply('550 rejected' if event.startswith('reject') else '250 ok')
+                reply('550 rejected' if event.startswith('reject') or event=='terminal' else '250 ok')
             elif verb==b'DATA' and auth:
                 reply('354 proceed')
                 data=b''
@@ -148,6 +154,63 @@ def run():
             assert not re.search(r'@|čć|password|action=rp|rs_document|fixture|SMTP',line,re.I)
     print('PASS SMTP matrix and log privacy')
 
+def alerts():
+    global event,mode
+    mode='alerts'
+    command=['php','tools/mail/alerts.php']
+    observed=Path('/tmp/observed')
+    def worker(op):
+        subprocess.run(command+[op],check=True,timeout=30,stdout=subprocess.DEVNULL)
+    def scenario(op,expected=(),count=None):
+        global event
+        attempts.clear()
+        received.clear()
+        event=op
+        if op=='winner':
+            with subprocess.Popen(command+[op],stdout=subprocess.DEVNULL) as first:
+                try:
+                    assert started.wait(10)
+                    worker('loser')
+                finally:
+                    release.set()
+                assert first.wait(timeout=10)==0
+        else:
+            worker(op)
+        assert len(attempts)==(len(expected) if count is None else count)
+        assert len(received)==len(expected)
+        for (envelope,m),(owner,tag,labels) in zip(received,expected):
+            assert envelope==[f'fixture{owner}@example.invalid']
+            assert [a.addr_spec for a in m['To'].addresses]==envelope
+            assert not m['Cc'] and not m['Bcc'] and not m.is_multipart()
+            for key,local in [('From','noreply-candidates'),('Reply-To','no-reply')]:
+                assert [a.addr_spec for a in m[key].addresses]==[local+'@stage.raspitajse.com']
+            assert str(m['Subject'])=='Čas '+tag
+            body=m.get_content()
+            assert m.get_content_charset()=='utf-8'
+            assert re.findall(r'\b(\w+) (First|Last|Next|Edge|Deferred|Match|Draft|Expired|Old)\b',body)==[(tag,l) for l in labels]
+            assert not any(x in body for x in ('fixture','example.invalid','Unrelated','/tmp/','{{','@'))
+            assert body.count('http://127.0.0.1:18731/')==len(labels)
+            assert len(re.findall(r'https?://',body))==len(labels)+1  # WPJB XHTML namespace
+            assert re.findall(r'job_listing=([a-z0-9-]+)',body)==[(tag+'-'+label).lower() for label in labels]
+        print('PASS alerts',op,len(attempts),len(received),flush=True)
+    for frequency in ['daily','weekly','fortnightly','monthly']:
+        scenario(frequency,[(1,'Alert'+frequency,labels) for labels in
+                            [('First','Last'),('Next','Edge'),('Deferred',)]])
+    scenario('prepare')
+    scenario('winner',[(2,'Race',['Match'])])
+    scenario('replay')
+    scenario('reject',count=1)
+    scenario('retry',[(2,'Retry',['Match'])])
+    scenario('terminal',count=3)
+    scenario('batch')
+    scenario('main',[(1,'Batch0Key',['Match'])])
+    assert observed.read_text()=='1'
+    scenario('continue',[(2,'Batch20Key',['Match'])])
+    assert observed.read_text()=='11'
+    errors=Path('/tmp/php-errors')
+    if errors.exists():
+        assert not re.search(r'@|password|action=rp|rs_document|fixture|SMTP|Batch\d+Key|Alertdaily',errors.read_text(),re.I)
+
 class Server(socketserver.TCPServer):
     def handle_error(self,*args):
         print('SMTP protocol failure',flush=True)
@@ -155,6 +218,7 @@ with Server(('127.0.0.1',18732),Sink) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
         run()
+        alerts()
     except Exception as e:
         print('FAIL',mode,event,type(e).__name__,[x.lineno for x in traceback.extract_tb(e.__traceback__) if x.filename==__file__])
         raise SystemExit(1)

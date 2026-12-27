@@ -14,6 +14,8 @@ cd /fresh
 # Reuse the offline site builder, including its bootstrap and private storage.
 sed '/^php -d realpath_cache_size/,$d' tools/mobile/start.sh >/tmp/setup-site.sh
 source /tmp/setup-site.sh
+# Exercise the sender-policy branch on the disposable database only.
+sed "s/define('WP_ENVIRONMENT_TYPE', 'local');/define('WP_ENVIRONMENT_TYPE', 'staging');/" /tmp/local.php >/tmp/alert-local.php
 sed -e "/^fixture_filter('pre_wp_mail'/d" \
     -e '/^require_once .*class-candidate-application-tracking.php/d' \
     -e "/^fixture_filter('pre_option_active_plugins'/i require '/fresh/tools/mail/config.php';" \
