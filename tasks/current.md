@@ -1,20 +1,20 @@
-# Zadatak 2.73.6 — Brzina i stabilnost mobilne pretrage i detalja oglasa
+# Zadatak 2.73.7 — Skraćivanje čekanja na rezultate mobilne pretrage
 
 Status READY • Lokalna implementacija i browser testovi
 
-Počni od 8768939fa959820dad569b43b379658eff6be800 na feature/task-2.73.4-r2-applicant-contact. Kreiraj feature/task-2.73.6-mobile-performance ili nastavi postojeću ako sadrži početni commit. Sačuvaj istoriju. Pročitaj tools/mobile/README.md i na codex-reports izveštaje reports/20261214T123913Z-zadatak-2_73_1.md i reports/20261215T082021Z-zadatak-2_73_4.md.
+Počni od 5f2981755a1ad3c5d95706bdc4163673b77d8d9d na feature/task-2.73.6-mobile-performance. Kreiraj feature/task-2.73.7-filter-performance ili nastavi postojeću ako sadrži početni commit. Sačuvaj istoriju i postojeći rad. Pročitaj tools/mobile/PERFORMANCE.md, profile.cjs u istom direktorijumu i reports/20261215T085541Z-zadatak-2_73_6.md na codex-reports.
 
 ## Cilj
 
-Utvrdi šta usporava listu i detalj oglasa ili pomera sadržaj dok se stranica učitava. Otkloni potvrđene uzroke bez promene dizajna, dostupnosti filtera, prijave sa CV-jem, SEO izlaza ili odobrenih prava komunikacije.
+Smanji vreme od slanja filtera do vidljivih tačnih rezultata. U 2.73.6 medijane su 4166 i 4158 ms. Lista je stabilnija, dok je LCP liste porastao 80–116 ms. Sačuvaj stabilnost i proveri da li isti uzrok utiče na oba vremena.
 
-1. Proširi tools/mobile u izolovanom lokalnom WordPressu sa Superio child, WPJB, relevantnim dodacima, privremenom MariaDB i ponovljivim sintetičkim oglasima sa lokalnim slikama i dugim naslovima. Koristi stvarni HTML, CSS i JavaScript. Presretni poštu i blokiraj spoljni saobraćaj tokom testa.
-2. Na početnom i završnom kodu izmeri listu i detalj u istom Chrome-u na 390 × 844 px. Definiši ponovljiv mobilni profil sa usporenjem CPU 4×, latencijom 150 ms i protokom 1,6 Mbps preuzimanje i 750 kbps slanje. Primeni ograničenja pre navigacije i proveri da deluju. Koristi pet novih konteksta bez keša po stranici i verziji, isti zagrejan server i isti sadržaj. Prikaži uzorke i medijane LCP, CLS, TTFB, broja zahteva i prenetih bajtova. Odvojeno izmeri vreme od primene filtera do prikaza rezultata. Ne predstavljaj ga kao terenski INP. Ranija merenja bez usporenja nisu uporediva.
-3. Identifikuj LCP element, izvore pomeranja i najskuplje resurse. Prioritet daj najvećem izmerenom problemu. Proveri dimenzije i učitavanje slika, blokirajuće stilove i skripte i nepotrebne resurse samo na ovim prikazima. Zadrži izmene koje donose ponovljivo poboljšanje bez funkcionalne ili značajne merljive regresije. Ako nema opravdane izmene, sačuvaj testove i dokaze. Bez globalnog isključivanja dodataka, uklanjanja funkcija, menjanja core ili vendor koda ili podešavanja hostinga.
-4. Na 360, 390, 768 i 1440 px proveri prikaz, filtere, tastaturu i prijavu prema postojećim scenarijima. Ponovi relevantne browser regresije za privatne priloge, kontakt iz prijave i SEO 2.73.5. Proveri konzolu i neuspele lokalne zahteve. Sačuvaj sanitizovane snimke i tabelu pre i posle. Izostavi tajne, privatne URL-ove i sirove mrežne zapise.
+1. Ponovi početna merenja u izolovanom lokalnom WordPressu, sa privremenom MariaDB i istim sintetičkim podacima. Proveri da li test meri trenutak kada korisnik vidi tačan rezultat. Razdvoji vreme pre zahteva, TTFB, prenos i prikaz, uključujući eventualni prekrivač, inicijalizaciju skripti i čekanja u testu. Proveri ponašanje keša pri drugoj navigaciji. Ako koriguješ metod, ponovi početno i završno merenje istim postupkom i objasni razliku.
+2. Otkloni najveći potvrđeni uzrok u projektnom kodu. Prednost ima najmanja izmena koja donosi ponovljivu korist. Ne uvodi novu infrastrukturu bez merene potrebe. Ne računaj indikator učitavanja, stare rezultate ili skriven HTML kao uspeh. Zadrži obične linkove, deljiv URL, povratak kroz istoriju, paginaciju, sortiranje, reset, prazne rezultate i postojeća pravila vidljivosti oglasa.
+3. U dve nezavisne serije po pet uzoraka po verziji koristi profil 2.73.6 na 390 × 844, CPU 4×, latencija 150 ms, 1,6 Mbps preuzimanje i 750 kbps slanje. Uporedi medijane i pojedinačne uzorke za filter, LCP, CLS, TTFB, broj zahteva i prenete bajtove. Zadrži optimizaciju samo ako je korist ponovljiva bez značajne regresije. Ako nema bezbednog poboljšanja, sačuvaj dijagnostiku i testove i navedi konkretan preostali uzrok.
+4. Proveri uzastopne promene filtera, lokaciju, povratak i reset na 390 px dodirom i 1440 px tastaturom. Potvrdi tačne oglase i broj rezultata. Ponovi relevantne regresije tools/mobile uključujući 360 i 768 px, SEO, prijavu, CV i komunikaciju. Bez menjanja poslovnih prava, core ili vendor koda.
 
-## Verifikacija i objava
+## Objava
 
-Iz čistog checkouta ponovi merenja i regresije, lint izmenjenih fajlova i git diff --check. Dokumentuj komandu, verzije, ograničenja i razloge za prihvatanje ili odbacivanje izmena. Lokalni PASS zahteva ponovljive rezultate za obe stranice i prolaz regresija. Nepotpune dokaze označi PARTIAL. Ne pripisuj lokalne rezultate produkciji.
+Iz čistog checkouta ponovi testove, relevantni lint i git diff --check. Dodaj uputstvo, tabelu pre i posle i sanitizovane dokaze. Lokalni PASS zahteva ponovljivo skraćenje čekanja u obe serije i prolaz regresija. U suprotnom prijavi PARTIAL i razdvoji nalaze od pretpostavki. Ne pripisuj laboratorijska vremena produkciji.
 
-Commituj i pushuj feature granu, potvrdi udaljeni SHA. Na codex-reports objavi izveštaj 2.73.6 i reports/latest.md uz očuvanje istorije. Navedi početni i završni SHA i linkove do dokaza. Bez ponavljanja inventara, SSH-a, staginga, produkcije, merge-a i deploya. Potvrda stvarnog kataloga i Diamond ugovora ostaje odvojena.
+Pushuj feature granu, potvrdi udaljeni SHA i objavi novi izveštaj 2.73.7 i reports/latest.md na codex-reports uz očuvanje istorije. Navedi početni i završni SHA i linkove do dokaza. Samo lokalni servisi, presretnuta pošta i blokiran spoljni saobraćaj tokom testova. Bez ponavljanja inventara, SSH-a, staginga, produkcije, merge-a ili deploya.
