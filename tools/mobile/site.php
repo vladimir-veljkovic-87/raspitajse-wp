@@ -36,6 +36,7 @@ fixture_filter('pre_wp_mail',function(){file_put_contents('/tmp/mail-count','1',
 fixture_filter('pre_schedule_event',fn()=>false);
 if (PHP_SAPI==='cli' && !isset($argv[1])) fixture_filter('plugins_loaded',static function(){ WC_Install::create_tables(); });
 fixture_filter('superio_get_jobs_layout_sidebar',fn()=>'main');
+if (isset($_GET['fixture-native'])) fixture_filter('superio_get_jobs_layout_type',fn()=>'fullwidth');
 fixture_filter('superio_get_jobs_show_offcanvas_filter',fn()=>true);
 fixture_filter('wp_job_board_pro_get_settings',fn()=>['cv_file_types'=>['pdf'],'apply_job_with_percent_resume'=>0,
     'candidate_restrict_type'=>'view_contact_info','candidate_restrict_contact_info'=>'register_employer_contact_with_package',

@@ -26,9 +26,13 @@ for(const [i,dir] of runs.entries()){
     for(const view of ['list','filtered']){
         const keys=['lcp','cls','ttfb','requests','bytes'];
         if(view==='filtered') keys.push('result','filterMs','pre','wait','transfer','display','ready','blocked','dom','controls','load','cached');
-        for(const key of keys){
+        const events=['visible','controls','available','tap','open','input','gap','dom'];
+        for(const key of [...keys,...events.map(e=>'touch.'+e)]){
             const cells=data.flatMap(({list})=>{
-                const a=list.map(s=>(view==='list'?s:s.filtered)[key]);
+                const a=list.map(s=>{
+                    const row=view==='list'?s:s.filtered;
+                    return key.startsWith('touch.')?row.interaction[key.slice(6)]:row[key];
+                });
                 assert(a.every(Number.isFinite));
                 const format=x=>key==='cls'?x.toFixed(7):x;
                 return [a.map(format).join(', '),format(a.sort((a,b)=>a-b)[2])];

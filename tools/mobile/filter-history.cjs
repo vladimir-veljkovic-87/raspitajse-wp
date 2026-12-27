@@ -1,9 +1,23 @@
 const assert=require('node:assert/strict');
 
 module.exports=async function history(open,list,out){
+    const native=await open(390,true);
+    await native.goto(list+'&fixture-native=1');
+    assert.equal(await native.locator('.rs-filter-open,dialog.rs-job-filters').count(),0);
+    assert.equal(await native.locator('form.filter-job-form').count(),1);
+    await native.locator('.mobile-sidebar-btn').tap();
+    const field=native.locator('.sidebar-left.active [name="filter-title"]');
+    await field.tap();
+    await native.keyboard.type('test');
+    assert.equal(await field.inputValue(),'test');
+    await native.screenshot({path:out+'/native.png'});
+    await native.context().close();
+    console.log('PASS native fullwidth sidebar');
     for(const width of [390,1440]){
         const touch=width===390;
         const p=await open(width,touch);
+        let requests=0;
+        p.on('request',r=>{if(r.isNavigationRequest() && r.frame()===p.mainFrame()) requests++;});
         p.setDefaultTimeout(12000);
         const dialog=p.locator('dialog.rs-job-filters');
         const search=dialog.getByRole('textbox',{name:'Pretraga oglasa'});
@@ -19,6 +33,7 @@ module.exports=async function history(open,list,out){
             assert(await search.evaluate(e=>document.activeElement===e));
         }
         async function apply(text,beograd){
+            const before=requests;
             await show();
             if(touch) await search.fill(text);
             else {
@@ -35,6 +50,7 @@ module.exports=async function history(open,list,out){
                 assert.equal(await region.isChecked(),beograd);
             }
             await Promise.all([p.waitForNavigation(),activate(dialog.locator('form button'))]);
+            assert.equal(requests,before+1);
             assert.equal(new URL(p.url()).searchParams.get('filter-title'),text);
             assert.equal(await p.locator('.apus-page-loading').count(),0);
         }
