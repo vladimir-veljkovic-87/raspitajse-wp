@@ -22,6 +22,15 @@ function superio_child_enqueue_styles() {
 
 add_action( 'wp_enqueue_scripts', 'superio_child_enqueue_styles', 200 );
 
+// Filter responses already contain server-rendered results. Keep the archive's
+// normal loader for initial visits, and leave all other templates alone.
+add_action( 'get_header', static function () {
+    if ( is_post_type_archive( 'job_listing' ) && isset( $_GET['filter-title'] ) ) {
+        global $superio_options;
+        $superio_options['preload'] = false;
+    }
+} );
+
 // Let the browser discover the public v1 header background before template.css arrives.
 add_action( 'wp_head', static function () {
     if ( ! is_singular( 'job_listing' ) || ! function_exists( 'superio_get_job_layout_type' )

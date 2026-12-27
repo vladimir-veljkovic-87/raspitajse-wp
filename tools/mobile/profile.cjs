@@ -60,14 +60,28 @@ function observers(){
             if(e.value>.001) m.shifts.push([e.value,...e.sources.map(s=>[label(s.node),s.previousRect.y,s.currentRect.y])]);
         }
     }).observe({type:'layout-shift',buffered:true});
-    if(location.search.includes('filter-title')) requestAnimationFrame(function visible(){
-        const title=document.querySelector('.job-title a');
+    if(!new URLSearchParams(location.search).has('filter-title')) return;
+    let previous=false;
+    requestAnimationFrame(function visible(){
+        const now=Math.round(performance.now());
+        const titles=document.querySelectorAll('.job-title a');
+        const title=titles[0];
         const cover=document.querySelector('.apus-page-loading');
-        if(!title || !title.checkVisibility() || (cover && cover.checkVisibility({opacityProperty:true}))){
-            requestAnimationFrame(visible);
-            return;
+        const shown=e=>e?.checkVisibility({opacityProperty:true,visibilityProperty:true});
+        const covered=shown(cover);
+        if(covered) m.cover=true;
+        if(document.querySelector('.rs-filter-open')) m.controls??=now;
+        let hit=false;
+        if(titles.length===1 && title.textContent.trim().startsWith('Inženjer Beograd 0 ') && shown(title)){
+            const r=title.getClientRects()[0];
+            if(r && r.width && r.height && r.top>=0 && r.bottom<=innerHeight){
+                m.ready??=now;
+                hit=!covered && title.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }
         }
-        requestAnimationFrame(()=>{m.results=performance.timeOrigin+performance.now();});
+        if(hit && previous) m.visible??=now;
+        previous=hit;
+        if(!m.visible || !m.controls) requestAnimationFrame(visible);
     });
 }
 module.exports=async function profile(open,base,list,out){
@@ -76,11 +90,9 @@ module.exports=async function profile(open,base,list,out){
         execFileSync('docker',['exec',process.env.RS_CONTAINER,'bash','tools/mobile/version.sh',version]);
         const warm=await open(390);
         await warm.goto(list);
-        const detail=await warm.locator('.job-title a').first().getAttribute('href');
-        await warm.goto(detail);
         await warm.context().close();
         const result={calibrationResult};
-        for(const [kind,url] of Object.entries({list,detail})){
+        for(const [kind,url] of Object.entries({list})){
             const samples=[];
             for(let i=0;i<5;i++){
                 const p=await open(390,true);
@@ -110,7 +122,7 @@ module.exports=async function profile(open,base,list,out){
                         preload:!!document.querySelector('link[rel="preload"][href*="candidate-bg-header.jpg"]'),
                         filter:document.querySelector('.rs-filter-open')?.offsetHeight};
                 });
-                delete stats.results;
+                stats.cover=await p.locator('.apus-page-loading').count();
                 const assets=[...local.values()].sort((a,b)=>b.bytes-a.bytes);
                 Object.assign(stats,{requests:assets.length,bytes:assets.reduce((t,r)=>t+r.bytes,0),top:assets.slice(0,8),failures,errors});
                 console.log(version,kind,i,JSON.stringify(i? [stats.lcp,stats.cls,stats.ttfb,stats.requests,stats.bytes]:stats));
@@ -124,15 +136,31 @@ module.exports=async function profile(open,base,list,out){
                     await p.evaluate(()=>document.querySelector('dialog.rs-job-filters form').addEventListener('submit',()=>{
                         sessionStorage.started=performance.timeOrigin+performance.now();
                     },true));
+                    local.clear();
                     await Promise.all([p.waitForNavigation(),dialog.locator('form button').tap()]);
-                    await p.waitForFunction(()=>window.measurement.results>0);
+                    await p.waitForFunction(()=>measurement.visible && measurement.controls,null,{timeout:12000});
+                    await p.waitForTimeout(2000);
                     assert.equal(await p.locator('.job-title a').count(),1);
-                    stats.filterMs=await p.evaluate(()=>Math.round(measurement.results-Number(sessionStorage.started)));
-                    assert(stats.filterMs>0);
-                    console.log('filter',stats.filterMs);
+                    const f=stats.filtered=await p.evaluate(()=>{
+                        const n=performance.getEntriesByType('navigation')[0];
+                        const start=Number(sessionStorage.started)-performance.timeOrigin;
+                        const ms=Math.round;
+                        const resources=performance.getEntriesByType('resource');
+                        return {...measurement,filterMs:ms(measurement.visible-start),
+                            pre:ms(n.requestStart-start),wait:ms(n.responseStart-n.requestStart),
+                            transfer:ms(n.responseEnd-n.responseStart),render:ms(measurement.visible-n.responseEnd),
+                            ttfb:ms(n.responseStart),dom:ms(n.domContentLoadedEventEnd),load:ms(n.loadEventEnd),
+                            cached:resources.filter(r=>r.transferSize===0 && r.decodedBodySize>0).length};
+                    });
+                    f.requests=local.size;
+                    f.bytes=[...local.values()].reduce((t,r)=>t+r.bytes,0);
+                    console.log('filter',JSON.stringify(f));
+                    assert(f.filterMs>0 && f.lcp>0 && stats.cover===1);
+                    assert.equal(!!f.cover,version==='before');
+                    if(!i)await p.screenshot({path:out+'/'+version+'-filtered.png'});
                 }
                 if(kind==='list') assert.equal(stats.filter,50);
-                assert.equal(stats.preload,version==='after' && kind==='detail');
+                assert(!stats.preload);
                 assert.deepEqual(failures,[]);
                 assert.deepEqual(errors,[]);
                 samples.push(stats);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ -f /.dockerenv && -f /tmp/rs2715-disposable && $(ls /sys/class/net) == lo && $PWD == /fresh ]]
-base=8768939fa959820dad569b43b379658eff6be800
+base=5f2981755a1ad3c5d95706bdc4163673b77d8d9d
 child=wp-content/themes/superio-child
 link=/tmp/rs2715-content/themes/superio-child
 [[ -L $link ]]
