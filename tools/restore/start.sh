@@ -15,7 +15,7 @@ trap 'echo "FAIL $stage" >&2' ERR
 exec 3>&2
 mkdir /tmp/dry
 exec 2>/tmp/dry/errors
-trap 'echo "FAIL $stage $(cat /tmp/dry/check 2>/dev/null || true)" >&3; grep -Eo "on line [0-9]+" /tmp/dry/php.log 2>/dev/null | tail -2 >&3 || true' ERR
+trap 'grep -Eo "line [0-9]+|[A-Za-z]+Error:" /tmp/dry/errors | tail -6 >&3 || true; echo "FAIL $stage $(cat /tmp/dry/check 2>/dev/null || true)" >&3; grep -Eo "on line [0-9]+" /tmp/dry/php.log 2>/dev/null | tail -2 >&3 || true' ERR
 sed -n '4,/^mariadb --no-defaults .*CREATE DATABASE/p' tools/account/run.sh >/tmp/dry/init.sh
 source /tmp/dry/init.sh
 mkdir /tmp/rs-www /tmp/rs-documents /tmp/rs2715-content/mu-plugins

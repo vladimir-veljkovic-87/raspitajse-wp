@@ -39,6 +39,7 @@ def tree(path):
         check(not p.is_symlink())
         if p.is_dir(): continue
         key=p.relative_to(path).as_posix()
+        if path==public and phase=='capture' and p.name!='studio.png': continue
         check(re.fullmatch(r'(?:[0-9]{4}/[0-9]{2}/)?studio\.png|[a-f0-9]{48}\.txt',key))
         result[key]=info(p)
     return result
@@ -109,8 +110,12 @@ if phase=='capture':
     originals=[tree(public),tree(private)]
     with (root/'db.sql').open('xb') as out:
         subprocess.run(dump+['rs2715'],stdout=out,check=True)
-    for src,name in [(public,'public'),(private,'documents')]:
-        shutil.copytree(src,root/name)
+    for src,name,inventory in zip((public,private),('public','documents'),originals):
+        check(len(inventory)==1)
+        for item in inventory:
+            target=root/name/item
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(src/item,target)
     manifest=root/'manifest.json'
     manifest.touch(exist_ok=False)
     files=payload(root)
