@@ -37,7 +37,7 @@ fixture('pre_option_active_plugins',fn()=>['cmb2/init.php','woocommerce/woocomme
 fixture('pre_http_request',fn()=>new WP_Error('offline'));
 $expiryTest=str_starts_with($argv[1],'expiry-');
 $noticeTest=str_starts_with($argv[1],'notice-');
-if($expiryTest || $noticeTest) fixture('wp_mail',static function($args){
+if($expiryTest || $noticeTest || str_starts_with($argv[1],'health-')) fixture('wp_mail',static function($args){
     file_put_contents('/tmp/expiry-mails','1',FILE_APPEND);
     return $args;
 });
@@ -92,12 +92,22 @@ function state_is($id,$status,$jobs){
     verify_alert($state['outcome']===$status && Ledger::delivered_job_ids($id)===$jobs);
     return $state;
 }
+function observed_count($hook,$metric,$expected){
+    global $wpdb;
+    $json=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name=%s",'rs_health_'.$hook));
+    $row=json_decode($json,true);
+    verify_alert($row['state']==='ok' && $row['counts'][$metric]===$expected && $row['at']===$row['success']);
+}
 function events_for($hook){
     $rows=[];
     foreach (_get_cron_array() as $ts=>$hooks) foreach ($hooks[$hook]??[] as $entry) $rows[]=[$ts,$entry];
     return $rows;
 }
 $op=$argv[1];
+if (str_starts_with($op,'health-')) {
+    require __DIR__.'/health.php';
+    exit;
+}
 if ($noticeTest) {
     require __DIR__.'/notices.php';
     exit;

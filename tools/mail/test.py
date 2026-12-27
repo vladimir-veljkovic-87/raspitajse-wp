@@ -288,9 +288,34 @@ def notices():
     case('unknown',['Unknown'])
     case('window',reject=1)
     case('outside')
+    health()
     errors=Path('/tmp/php-errors')
     if errors.exists():
         assert not re.search(r'@|fixture|profile3|Notice(?:Alpha|Beta|Batch|Retry|Unknown)|SMTP|password',errors.read_text(),re.I)
+
+def health():
+    global event
+    import expiry
+    event='health'
+    attempts.clear()
+    received.clear()
+    calls=Path('/tmp/expiry-mails')
+    calls.write_text('')
+    def run(step,bg=False):
+        cmd=['php','tools/mail/alerts.php','health-'+step]
+        if bg: return subprocess.Popen(cmd,stdout=subprocess.DEVNULL)
+        subprocess.run(cmd,timeout=30,check=True,stdout=subprocess.DEVNULL)
+    run('real')
+    with run('writer',True) as writer:
+        try:
+            expiry.wait_for('health-ready',writer)
+            run('error')
+        finally:
+            expiry.resume('health')
+        assert writer.wait(timeout=10)==0
+    run('race')
+    assert not calls.read_text() and not attempts and not received
+    print('PASS health admin access schedules outcomes privacy concurrency 0/0/0',flush=True)
 
 class Server(socketserver.TCPServer):
     def handle_error(self,*args):

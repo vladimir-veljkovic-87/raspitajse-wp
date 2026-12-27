@@ -84,6 +84,7 @@ if($op==='cron'){
         foreach($ids as $id) inspect_notice($id,$date);
         foreach([...$controls,$renew] as $id) inspect_notice($id,$date,null);
         verify_alert(wp_next_scheduled(Notice::HOOK)===$due+3600);
+        observed_count(Notice::HOOK,'delivered',2);
         remember_notice('next',$due+3600);
     });
     require ABSPATH.'wp-cron.php';

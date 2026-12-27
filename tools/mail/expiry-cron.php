@@ -55,6 +55,7 @@ if($op==='cron'){
         verify_alert(wp_doing_cron() && $r['claim_acquired'] && $r['claim_released'] && !$r['failed']);
         verify_alert($r['selected']===1 && $r['expired']===1 && get_post_status($gone)==='expired' && get_post_status($active)==='publish');
         verify_alert(count(events_for(Expiry::HOOK))===1 && wp_next_scheduled(Expiry::HOOK)===$due+3600);
+        observed_count(Expiry::HOOK,'expired',1);
         file_put_contents('/tmp/expiry-observed',(string)($due+3600));
     });
     require ABSPATH.'wp-cron.php';

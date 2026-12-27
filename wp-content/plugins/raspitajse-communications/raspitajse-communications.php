@@ -15,6 +15,7 @@ require_once __DIR__ . '/includes/class-candidate-job-alert-integration.php';
 require_once __DIR__ . '/includes/class-candidate-job-alert-frequency-ui.php';
 require_once __DIR__ . '/includes/class-private-message-notifications.php';
 require_once __DIR__ . '/includes/class-candidate-application-tracking.php';
+require_once __DIR__ . '/includes/class-scheduler-health.php';
 
 /**
  * Semantic sender identities owned by Raspitajse communications.
@@ -987,6 +988,7 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
             'delivered'         => 0,
             'retryable_failed'  => 0,
             'invalid_recipient' => 0,
+            'locked'            => 0,
             'terminal'          => 0,
             'skipped'           => 0,
             'failed'            => 0,
@@ -1014,6 +1016,9 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
                     continue;
                 }
 
+                if ( ! empty( $outcome['locked'] ) ) {
+                    $result['locked']++;
+                }
                 if ( ! empty( $outcome['claimed'] ) ) {
                     $result['claimed']++;
                 }
@@ -1198,7 +1203,7 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
         $claim = self::acquire_claim( $job_id, $tomorrow, $now_gmt );
         if ( is_wp_error( $claim ) ) {
             return 'raspitajse_job_expiry_notice_already_claimed' === $claim->get_error_code()
-                ? self::outcome( 'skipped' )
+                ? self::outcome( 'skipped' ) + array( 'locked' => true )
                 : $claim;
         }
 
@@ -2262,6 +2267,7 @@ Raspitajse_Communications_Employer_Candidate_Alert_Retirement::boot();
 Raspitajse_Communications_Candidate_Job_Alert_Evaluator::boot();
 Raspitajse_Communications_Candidate_Job_Alert_Frequency_UI::boot();
 Raspitajse_Communications_Candidate_Application_Tracking::boot();
+Raspitajse_Scheduler_Health::boot();
 
 register_activation_hook(
     __FILE__,
