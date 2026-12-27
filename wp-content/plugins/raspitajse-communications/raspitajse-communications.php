@@ -205,6 +205,23 @@ final class Raspitajse_Communications_Transport {
         add_filter( 'wp_mail_from', array( __CLASS__, 'filter_from' ), PHP_INT_MAX );
         add_filter( 'wp_mail_from_name', array( __CLASS__, 'filter_from_name' ), PHP_INT_MAX );
         add_action( 'phpmailer_init', array( __CLASS__, 'configure_phpmailer' ), 20 );
+        add_filter( 'pre_wp_mail', array( __CLASS__, 'require_smtp' ), PHP_INT_MAX );
+    }
+
+    // WordPress selects PHP mail before phpmailer_init. Returning early there
+    // would silently hand delivery to the system mailer.
+    public static function require_smtp( $pre ) {
+        if ( null !== $pre ) {
+            return $pre;
+        }
+        foreach ( array( 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS' ) as $key ) {
+            if ( ! defined( $key ) || '' === trim( (string) constant( $key ) ) ) {
+                self::finish_mail_context();
+                do_action( 'wp_mail_failed', new WP_Error( 'smtp_unconfigured', 'SMTP configuration incomplete.' ) );
+                return false;
+            }
+        }
+        return null;
     }
 
     /**

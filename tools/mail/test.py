@@ -1,0 +1,154 @@
+import http.client, socketserver, ssl, threading, json, re, sys, traceback
+from email import policy
+from email.parser import BytesParser
+from pathlib import Path
+
+assert not sys.flags.optimize and Path('/tmp/rs2715-disposable').exists()
+assert [p.name for p in Path('/sys/class/net').iterdir()]==['lo']
+tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.load_cert_chain('/tmp/mail-test/cert','/tmp/mail-test/key')
+received=[]
+attempts=[]
+class Sink(socketserver.StreamRequestHandler):
+    def handle(self):
+        def reply(s):
+            self.wfile.write((s+'\r\n').encode())
+        reply('220 local')
+        secure=auth=False
+        recipients=[]
+        while line:=self.rfile.readline():
+            verb=line.split()[0].upper()
+            if verb==b'EHLO':
+                reply('250-local\r\n250 '+('AUTH LOGIN' if secure else 'STARTTLS'))
+            elif verb==b'STARTTLS':
+                reply('220 proceed')
+                self.connection=tls.wrap_socket(self.connection,server_side=True)
+                self.rfile=self.connection.makefile('rb')
+                self.wfile=self.connection.makefile('wb',buffering=0)
+                secure=True
+            elif verb==b'AUTH' and secure:
+                for prompt in ('VXNlcm5hbWU6','UGFzc3dvcmQ6'):
+                    reply('334 '+prompt)
+                    assert self.rfile.readline().strip()
+                auth=True
+                reply('235 ok')
+            elif verb==b'MAIL' and auth:
+                attempts.append(1)
+                reply('250 ok')
+            elif verb==b'RCPT' and auth:
+                recipients.append(re.search(rb'<([^>]+)>',line)[1].decode())
+                reply('550 rejected' if event.startswith('reject') else '250 ok')
+            elif verb==b'DATA' and auth:
+                reply('354 proceed')
+                data=b''
+                while True:
+                    part=self.rfile.readline()
+                    assert part
+                    if part==b'.\r\n': break
+                    data+=part
+                received.append((recipients,BytesParser(policy=policy.default).parsebytes(data)))
+                reply('250 ok')
+            elif verb==b'QUIT':
+                reply('221 bye')
+                break
+            elif verb==b'RSET': reply('250 ok')
+            else: reply('500 unsupported')
+
+def request():
+    conn=http.client.HTTPConnection('127.0.0.1',18731,timeout=20)
+    body=b''
+    if event=='apply':
+        body=b'--local\r\nContent-Disposition: form-data; name="cv_file"; filename="test.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\n% fixture\n%%EOF\n\r\n--local--\r\n'
+    conn.request('POST','/'+mode+'/'+event,body,{'Content-Type':'multipart/form-data; boundary=local'})
+    response=conn.getresponse()
+    raw=response.read()
+    conn.close()
+    if response.status!=200: print('HTTP',response.status)
+    assert response.status==200
+    return json.loads(raw)
+
+def check(index,recipient,kind):
+    envelope,m=received[index]
+    assert envelope==[recipient] and [a.addr_spec for a in m['To'].addresses]==envelope
+    assert not m['Cc'] and not m['Bcc'] and not m.is_multipart() and not m.get_filename()
+    custom=event=='sequence' and index==0
+    expected='test' if custom else 'system' if event in ('sequence','recovery') else 'admin'
+    sender=expected+'@example.invalid' if mode=='enabled' else (
+        ('noreply-system' if expected=='system' else 'noreply')+'@stage.raspitajse.com')
+    assert [a.addr_spec for a in m['From'].addresses]==[sender]
+    assert ([a.addr_spec for a in m['Reply-To'].addresses] if m['Reply-To'] else [])==(['reply@example.invalid'] if custom else [])
+    subject=str(m['Subject'])
+    assert subject==kind+' čćžšđ' if kind else 'Čačak' in subject and 'Password Reset' in subject
+    body=m.get_content()
+    assert m.get_content_charset()=='utf-8' and ('Čćžšđ' in body if kind else 'action=rp' in body)
+    assert not any(x in body for x in ('/tmp/','/fresh/','/uploads/','%PDF','{{'))
+    assert ('rs_document=' in body)==(kind=='Prijava')
+    links=re.findall(r'https?://[^\s"<>]+',body)
+    assert any(x.startswith('http://127.0.0.1:18731') for x in links)
+    assert all(re.match(r'http://127\.0\.0\.1:18731(?:/|$)',x) or x=='http://www.w3.org/1999/xhtml' for x in links)
+
+def run():
+    global mode,event
+    for mode,actor in [('enabled',1),('disabled',2),('absent',4)]:
+        for event in ['hooks','candidate','employer','recovery','apply','verify','sequence','reject','reject-reset','offline','missing','suppressed']:
+            received.clear()
+            attempts.clear()
+            path=Path('/tmp/events')
+            path.write_text('')
+            result=request()
+            log=path.read_text().splitlines()
+            print(mode,event,len(attempts),len(received),log,flush=True)
+            if event=='hooks':
+                owner='raspitajse-communications.php' if mode=='enabled' else 'functions.php'
+                maximum=2**63-1
+                assert [(p,f) for p,f,_ in result['phpmailer_init']]==[(20 if mode=='enabled' else 10,owner)]
+                for key in ('wp_mail_from','wp_mail_from_name'):
+                    assert [(p,f) for p,f,_ in result[key]]==[(maximum if mode=='enabled' else 10,owner)]
+                assert [p for p,f,_ in result['wp_mail'] if f==owner]==([-maximum-1,maximum-100] if mode=='enabled' else [10])
+                assert [f for _,f,_ in result['pre_wp_mail']]==(
+                    ([] if mode=='absent' else ['class-private-message-notifications.php'])+['raspitajse-account-privacy.php',owner])
+                print('PASS callbacks',owner)
+                continue
+            if event=='verify':
+                assert result=={'count':1,'bound':True}
+                continue
+            if event=='reject-reset':
+                assert result is True and not received and len(attempts)==1
+                assert log==['attempt','smtp','wp_mail_failed']
+                continue
+            if event in ('reject','offline','missing','suppressed'):
+                assert result is False and not received and len(attempts)==int(event=='reject')
+                assert log==['attempt']+({'missing':['smtp_unconfigured'],'suppressed':[]}.get(event,['smtp','wp_mail_failed']))
+                continue
+            n=2 if event in ('apply','sequence') else 1
+            assert len(attempts)==len(received)==n and log==['attempt','smtp','accepted']*n
+            if event=='apply':
+                assert result['status']
+                check(0,'fixture0@example.invalid','Prijava')
+                check(1,f'fixture{actor}@example.invalid','Potvrda')
+            elif event=='sequence':
+                assert result==[True,True]
+                for i in range(2): check(i,'probe@example.invalid','Proba')
+            elif event=='recovery':
+                assert result is True
+                check(0,mode+'candidate@example.invalid',None)
+            else:
+                assert result['status']
+                check(0,mode+event+'@example.invalid','Nalog')
+    errors=Path('/tmp/php-errors')
+    if errors.exists():
+        for line in errors.read_text().splitlines():
+            assert 'Undefined variable $prefix' in line and 'class-user.php on line 675' in line
+            assert not re.search(r'@|čć|password|action=rp|rs_document|fixture|SMTP',line,re.I)
+    print('PASS SMTP matrix and log privacy')
+
+class Server(socketserver.TCPServer):
+    def handle_error(self,*args):
+        print('SMTP protocol failure',flush=True)
+with Server(('127.0.0.1',18732),Sink) as server:
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        run()
+    except Exception as e:
+        print('FAIL',mode,event,type(e).__name__,[x.lineno for x in traceback.extract_tb(e.__traceback__) if x.filename==__file__])
+        raise SystemExit(1)

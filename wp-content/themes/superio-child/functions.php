@@ -291,6 +291,19 @@ $raspitajse_use_legacy_mail_transport =
     || ! Raspitajse_Communications_Transport::is_enabled();
 
 if ( $raspitajse_use_legacy_mail_transport ) {
+// Respect earlier suppressions and never fall through to PHP mail.
+add_filter( 'pre_wp_mail', static function ( $pre ) {
+    if ( null !== $pre ) {
+        return $pre;
+    }
+    foreach ( [ 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS' ] as $key ) {
+        if ( ! defined( $key ) || '' === trim( (string) constant( $key ) ) ) {
+            do_action( 'wp_mail_failed', new WP_Error( 'smtp_unconfigured', 'SMTP configuration incomplete.' ) );
+            return false;
+        }
+    }
+    return null;
+}, PHP_INT_MAX );
 /**
  * ==============================================
  * PHPMailer SMTP Setup for Amazon SES (STATIC)
@@ -325,10 +338,13 @@ add_action( 'phpmailer_init', function( $phpmailer ) {
 /**
  * Capture headers before PHPMailer is created
  */
-add_action('wp_mail', function($args){
-    $GLOBALS['rasp_last_mail_headers'] = is_array($args['headers']) 
-        ? implode("\n", $args['headers']) 
-        : $args['headers'];
+add_filter('wp_mail', function($args){
+    $headers = $args['headers'] ?? [];
+    $GLOBALS['rasp_mail_custom_from'] = str_contains( implode( "\n", (array) $headers ), 'From:' );
+    if ( is_array( $args ) && array_key_exists( 'attachments', $args ) && null === $args['attachments'] ) {
+        $args['attachments'] = [];
+    }
+    return $args;
 });
 
 
@@ -338,8 +354,7 @@ add_action('wp_mail', function($args){
 add_filter( 'wp_mail_from', function( $email ) {
 
     // If custom From header exists, do not override
-    if ( ! empty( $GLOBALS['rasp_last_mail_headers'] ) &&
-         strpos( $GLOBALS['rasp_last_mail_headers'], 'From:' ) !== false ) {
+    if ( ! empty( $GLOBALS['rasp_mail_custom_from'] ) ) {
         return $email;
     }
 
@@ -350,8 +365,7 @@ add_filter( 'wp_mail_from', function( $email ) {
 add_filter( 'wp_mail_from_name', function( $name ) {
 
     // Respect custom FromName
-    if ( ! empty( $GLOBALS['rasp_last_mail_headers'] ) &&
-         strpos( $GLOBALS['rasp_last_mail_headers'], 'From:' ) !== false ) {
+    if ( ! empty( $GLOBALS['rasp_mail_custom_from'] ) ) {
         return $name;
     }
 
