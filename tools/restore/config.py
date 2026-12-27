@@ -1,7 +1,7 @@
 """Build only a disposable bootstrap from the existing local fixture harness."""
 from pathlib import Path
 import secrets,os
-assert not __debug__ is False and os.getcwd()=='/fresh' and Path('/tmp/rs2715-disposable').is_file()
+assert __debug__ and os.getcwd()=='/fresh' and Path('/tmp/rs2715-disposable').is_file()
 base=Path('/tmp/local.php')
 with base.open('a') as out:
     for name in ['AUTH_KEY','SECURE_AUTH_KEY','LOGGED_IN_KEY','NONCE_KEY','AUTH_SALT','SECURE_AUTH_SALT','LOGGED_IN_SALT','NONCE_SALT']:
@@ -13,6 +13,7 @@ init=src[src.index("fixture_filter('superio_get_jobs_layout_sidebar'"):src.index
 seed=src[src.index("    update_option('timezone_string'"):src.index("    $pages=")]
 assert 'wp_insert_user' in seed and 'wp-settings.php' in init
 code=head+"require '/fresh/tools/restore/guard.php';\n"+init
+code+="require_once ABSPATH.'wp-content/plugins/raspitajse-commerce/includes/class-raspitajse-free-job-access-policy.php';\n"
 if os.environ['PHASE']=='capture':
     code+=seed+"require '/fresh/tools/restore/seed.php';\n"
 else:

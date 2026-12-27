@@ -9,6 +9,9 @@ extract($f,EXTR_SKIP);
 [$author,$candidate]=$users[1];
 if(PHP_SAPI==='cli'){
     proof(get_stylesheet()==='superio-child' && wp_get_environment_type()==='local');
+    proof(Raspitajse_Account_Access::job(true,$job)===false);
+    wp_set_current_user($owner);
+    proof(Raspitajse_Account_Access::job(true,$job) && Raspitajse_Communications_Candidate_Application_Tracking::actor_can_manage($owner,$app));
     proof($times===array_map('wp_next_scheduled',$hooks));
     proof(Notice::read_state($job)['status']==='delivered' && Notice::read_state($job)['expiry_date']===$due);
     proof(get_post_type($alert)==='job_alert' && (int)get_post_field('post_author',$alert)===$author
