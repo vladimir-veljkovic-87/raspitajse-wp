@@ -155,18 +155,25 @@ def run():
     print('PASS SMTP matrix and log privacy')
 
 def alerts():
+    import expiry
+    calls=Path("/tmp/expiry-mails")
     global event,mode
     mode='alerts'
     command=['php','tools/mail/alerts.php']
     observed=Path('/tmp/observed')
     def worker(op):
         subprocess.run(command+[op],check=True,timeout=30,stdout=subprocess.DEVNULL)
-    def scenario(op,expected=(),count=None):
+    def scenario(op,expected=(),count=None,runner=None):
         global event
         attempts.clear()
         received.clear()
         event=op
-        if op=='winner':
+        if runner:
+            calls.write_text('')
+            runner()
+            assert calls.read_text()=='1'*len(expected)
+            print('PASS wp_mail',op,len(expected),flush=True)
+        elif op=='winner':
             with subprocess.Popen(command+[op],stdout=subprocess.DEVNULL) as first:
                 try:
                     assert started.wait(10)
@@ -193,6 +200,9 @@ def alerts():
             assert len(re.findall(r'https?://',body))==len(labels)+1  # WPJB XHTML namespace
             assert re.findall(r'job_listing=([a-z0-9-]+)',body)==[(tag+'-'+label).lower() for label in labels]
         print('PASS alerts',op,len(attempts),len(received),flush=True)
+    for name in ['seed','dates','batch','overlap','renewal','takeover','cron','alert','repeat']:
+        runner=getattr(expiry,name,lambda:expiry.execute(name))
+        scenario('expiry-'+name,[(1,'ExpiryKey',['Match'])] if name=='alert' else (),runner=runner)
     for frequency in ['daily','weekly','fortnightly','monthly']:
         scenario(frequency,[(1,'Alert'+frequency,labels) for labels in
                             [('First','Last'),('Next','Edge'),('Deferred',)]])

@@ -26,7 +26,7 @@ php -l /tmp/router.php
 php -S 127.0.0.1:18731 -t /tmp/rs-www /tmp/router.php >/tmp/mail-test/server-log 2>&1 &
 server=$!
 trap 'kill "$server" "$pid" 2>/dev/null || true; wait || true' EXIT
-python3 tools/mail/test.py
+python3 -B tools/mail/test.py
 if grep -Eqi 'example\.invalid|action=rp|rs_document|čć|password|SMTP_PASS|fixture|%PDF' /tmp/mail-test/server-log; then exit 1; fi
 [[ ! -e /tmp/system-attempt && ! -s /tmp/fatal ]]
 echo 'PASS no system delivery or fatal errors'

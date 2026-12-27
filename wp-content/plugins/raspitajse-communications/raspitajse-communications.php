@@ -655,6 +655,10 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
 
                 foreach ( $job_ids as $job_id ) {
                     try {
+                        if ( ! self::owns_claim( $claim_token ) ) {
+                            $result['reason'] = 'claim_lost';
+                            break;
+                        }
                         if ( ! self::is_due_job( $job_id, $today ) ) {
                             $result['skipped']++;
                             continue;
@@ -707,6 +711,8 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
                 AND posts.post_status = 'publish'
                 AND expiry.meta_value REGEXP %s
                 AND STR_TO_DATE(expiry.meta_value, '%%Y-%%m-%%d') IS NOT NULL
+                AND CAST(RIGHT(expiry.meta_value, 2) AS UNSIGNED)
+                    BETWEEN 1 AND DAY(LAST_DAY(CONCAT(LEFT(expiry.meta_value, 8), '01')))
                 AND expiry.meta_value < %s
             GROUP BY posts.ID
             ORDER BY MIN(expiry.meta_value) ASC, posts.ID ASC
@@ -732,6 +738,10 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
      * Re-read all mutable eligibility immediately before status transition.
      */
     private static function is_due_job( $job_id, $today ) {
+        // Another worker can renew a listing after selection. Do not reuse
+        // this process's previously primed post or metadata.
+        wp_cache_delete( $job_id, 'posts' );
+        wp_cache_delete( $job_id, 'post_meta' );
         $job = get_post( $job_id );
         if (
             ! $job instanceof WP_Post
@@ -789,11 +799,29 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
             )
         );
 
-        if ( add_option( self::CLAIM_OPTION, $payload, '', 'no' ) ) {
+        // add_option can perform an upsert after a cached miss. Only the
+        // winner of the unique-key insert may start a new lease.
+        $inserted = $wpdb->query(
+            $wpdb->prepare(
+                "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+                self::CLAIM_OPTION,
+                $payload
+            )
+        );
+        if ( false === $inserted ) {
+            return false;
+        }
+        if ( 1 === $inserted ) {
+            wp_cache_delete( self::CLAIM_OPTION, 'options' );
+            $missing = wp_cache_get( 'notoptions', 'options' );
+            if ( isset( $missing[ self::CLAIM_OPTION ] ) ) {
+                unset( $missing[ self::CLAIM_OPTION ] );
+                wp_cache_set( 'notoptions', $missing, 'options' );
+            }
             return $token;
         }
 
-        $current = get_option( self::CLAIM_OPTION, null );
+        $current = self::current_claim();
         $decoded = is_string( $current ) ? json_decode( $current, true ) : null;
 
         if (
@@ -822,13 +850,26 @@ final class Raspitajse_Communications_Job_Listing_Expiry {
         return 1 === $updated ? $token : false;
     }
 
-    /**
-     * Release only the exact claim owned by this worker.
-     */
+    private static function current_claim() {
+        global $wpdb;
+        return $wpdb->get_var( $wpdb->prepare(
+            "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+            self::CLAIM_OPTION
+        ) );
+    }
+
+    private static function owns_claim( $token ) {
+        $claim = json_decode( (string) self::current_claim(), true );
+        return isset( $claim['token'], $claim['expires_at'] )
+            && (int) $claim['expires_at'] > time()
+            && hash_equals( (string) $claim['token'], $token );
+    }
+
+    /** Release only the exact claim owned by this worker. */
     private static function release_claim( $token ) {
         global $wpdb;
 
-        $current = get_option( self::CLAIM_OPTION, null );
+        $current = self::current_claim();
         $decoded = is_string( $current ) ? json_decode( $current, true ) : null;
 
         if (
