@@ -1,44 +1,41 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.74.6 — Nadzor zakazanih poslova u WordPress administraciji
-- Task ID: 2.74.6
+- Task: Zadatak 2.75.1 — Rezervna kopija i probni oporavak sajta u izolovanom okruženju
+- Task ID: 2.75.1
 - Result: PASS
-- Recorded at (UTC): 2026-12-27T17:14:52Z
-- Source branch: feature/task-2.74.6-scheduler-health
-- Source HEAD: b4f608ec03111ea879f04b8dd5c41df111623040
+- Recorded at (UTC): 2026-12-27T17:44:46Z
+- Source branch: feature/task-2.75.1-backup-restore
+- Source HEAD: 56b082e7b5a905f52c59e481d006f8682d669fa3
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.74.6](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T171452Z-zadatak-2_74_6.md)
+[Izveštaj 2.75.1](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T174446Z-zadatak-2_75_1.md)
 
 ## Lokalni PASS
-Specifikacija 2e5c31a84253e4342b5ed09ed150c87c04c078d6. Potvrđeno polazište feature/task-2.74.5-expiry-notices 3199a490af5075866e1c3815d9e61e18573ef843. Čisto stablo i potvrđen udaljeni feature/task-2.74.6-scheduler-health b4f608ec03111ea879f04b8dd5c41df111623040.
+Specifikacija ed051f33a0973f7e350821b3e7dd4d237ddcc267. Polazište feature/task-2.74.6-scheduler-health b4f608ec03111ea879f04b8dd5c41df111623040. Potvrđen udaljeni feature/task-2.75.1-backup-restore 56b082e7b5a905f52c59e481d006f8682d669fa3 i čisto stablo.
 
-[Vodič za administratora, komande i rezultati](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b4f608ec03111ea879f04b8dd5c41df111623040/tools/mail/SCHEDULER-HEALTH.md)
+[Vodič i granice probe](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/56b082e7b5a905f52c59e481d006f8682d669fa3/tools/restore/README.md). Pokretanje iz čistog korena preko `pwsh -NoProfile -File tools/restore/run.ps1`. Dodati samo README.md, run.ps1, start.sh, config.py, guard.php, seed.php, copy.py, verify.php i http-check.py u tools/restore.
 
-## Izmene
-Alati → Zakazani poslovi zahteva manage_options pri registraciji i svakom pristupu. Dodatak raspitajse-communications učitava includes/class-scheduler-health.php i dopunjuje zbirni rezultat podsetnika brojem zaključanih stavki. Postojeći potrošač tools/raspitajse-staging-owned-cron-guard.php ostao je nepromenjen. Četiri ograničena zapisa bez autoload i istorije. Prikaz koristi stvarne termine i zonu sajta. Tolerancija 15 minuta, upozorenje posle 75 minuta bez satnog prolaza. Bez novog rasporeda ili izmene zaključavanja i pravila slanja.
+## Izvršenje
+Dva uzastopna Docker kontejnera bez mreže, odvojeni sveži checkouti, MariaDB, skladišta i lokalno generisani ključevi. Izvorni CLI završio je pre izvoza. Izvorna šema, broj redova, otisci logičkog sadržaja i datoteka isti pre i posle snimanja. Izvor uklonjen pre pokretanja cilja. Prenosni volumen na cilju samo za čitanje. SHA-256 manifesta prenet odvojeno. Nema ponovnog kreiranja poslovnih zapisa na cilju.
 
-U tools/mail dodati health.php i SCHEDULER-HEALTH.md, dopunjeni alerts.php, expiry-cron.php, notices.php i test.py.
+| Provera | Izmereno |
+|---|---|
+| Snimanje sa pripremom / samo faza kopije | 18,92 s / 2,316 s |
+| Oporavak sa pripremom i HTTP / faza provere i uvoza | 16,49 s / 2,181 s |
+| SQL / slika / sintetički dokument / manifest | 137762 / 3032 / 64 / 5767 bajtova |
+| Pre pokretanja aplikacije | 50 tabela, 547 redova, nula razlika u šemi, sadržaju i otiscima |
+| Negativni testovi | 11 odbijanja pre uvoza |
+| HTTP prijave / slika | 3 / 1 |
+| CV vlasnik oglasa i kandidat | 2 odgovora 200, identični bajtovi |
+| Gost i drugi poslodavac / direktni pristup | 2 × 403 / 8 × 404 |
+| Pokušaji wp_mail i nadziranih pozadinskih poslova tokom probe | 0 / 0 na obe instance |
 
-## Provere
-Dva čista checkouta u Dockeru bez mreže. Sintetički WordPress podaci, WPJB, Superio child, privremena MariaDB, lokalni STARTTLS. PASS lint PHP i Bash, Python, git diff --check i 82 provere naloga i privatnosti.
+Odbijeni izvor kao cilj, nepoznati cilj, zauzeto skladište i baza, oštećeni SQL, izostavljen dokument, pogrešan manifest, izlazak iz direktorijuma, apsolutna putanja, simbolička i čvrsta veza. Provereni vlasništvo i veze prijave, oglasa i privatnog priloga, slika, WooCommerce pending porudžbina u posts režimu, stavka i prava ručno dodeljenog WPJB paketa, Job Alert, tri termina i simulirana ranija potvrda podsetnika. Bez plaćanja i pokretanja dospelih događaja. Prenosni volumen uklonjen.
 
-| Provera | Očekivano | Izmereno |
-|---|---|---|
-| Job Alerts i nastavak | 20 / 1 | 20 / 1 |
-| Prihvaćeni podsetnici i istek | 2 / 1 | 2 / 1 |
-| Administrator i ostale uloge | pristup i tri odbijanja | prikaz i 3 × 403 |
-| Prikaz bez dokaza | četiri reda | četiri reda |
-| Nedostaje, kasni, zastareo | tri upozorenja | tri upozorenja |
-| Prazan, zaključan, greška, oporavak | četiri ishoda | četiri ishoda |
-| Konkurentni upis | novija greška i prethodni uspeh | oba sačuvana |
-| 60 ulaza sa privatnim poljima | jedan zapis ispod 512 bajtova | potvrđeno bez privatnih polja |
-| Prikaz i nadzor | bez upisa iz prikaza i slanja | 0 promena, 0 poziva, 0 SMTP pokušaja, 0 prihvaćenih |
-
-Simulirani kvar nadzora nije prekinuo evaluator. Administrativni callback testiran direktno pod realnim ulogama. Posle četiri neuspešna pokušaja konkurentnog upisa beleženje može izostati. Pregled uključuje i direktne prolaze evaluatora.
+Tokom razvoja su izdvojene generisane pomoćne datoteke iz javne kopije i učitana postojeća politika vlasništva na obe instance nakon početnog odbijanja ovlašćenog pristupa. Završne regresije iz čistog SHA prolaze. PASS PHP i Bash lint, Python izvršenje, git diff --check, tools/account/run.sh 82 PASS i tools/mail/run.sh 2.74.1–2.74.6 sa lokalnim STARTTLS.
 
 ## Granice
-2.74.1–2.74.5 lokalno potvrđuju transport, privatnost, Job Alerts, istek, zaštitu obnove i podsetnike. Hosting cron i stvarna isporučivost ostaju neprovereni. SMTP prihvatanje ne potvrđuje prijem u sanduče, a izgubljen odgovor može ostaviti nepoznat ishod. Lokalna kopija codex-report.sh prilagođena putanji i numeraciji bez serverskih proba. Bez SSH-a, staginga, spoljnih poruka, merge-a i deploya. Rollback nije potreban.
+Pre nastavka usluga uskladiti akcije nastale posle snimka sa spoljnim evidencijama porudžbina, naplata i slanja. Nepoznate ishode ne ponavljati automatski. Hosting, spoljno čuvanje kopija, upravljanje ključevima i produkcijski RPO/RTO ostaju neprovereni. Lokalna kopija codex-report.sh prilagođena putanji i numeraciji bez serverskih proba. Bez stvarnih podataka, SSH-a, staginga, spoljnih servisa za probu, merge-a i deploya.
 Production touched: NO
