@@ -56,7 +56,7 @@ def validate(folder,target,seal):
     manifest=folder/'manifest.json'
     check(info(manifest)[1]==seal)
     m=json.loads(manifest.read_bytes())
-    check(m['sha']==sha and m['format']==1)
+    check(m['sha']==sha and m['format']==1 and all(m['versions']))
     for group in ('public','documents'):
         check(len(m['files'][group])==1)
         for relative in m['files'][group]:
@@ -97,10 +97,11 @@ def negatives(seal):
             elif case=='link':
                 document.unlink()
                 document.symlink_to(folder/'db.sql')
-            else: os.link(document,folder/'extra-link')
+            else: os.link(document,Path(tmp)/'extra-link')
             reject(lambda:validate(folder,target,test_seal))
             empty(target)
     print('PASS 11 rejections before import')
+check(phase in ('capture','restore') and not os.environ.get('PYTHONOPTIMIZE'))
 check(Path('/.dockerenv').exists() and Path('/tmp/rs2715-disposable').exists() and root.is_mount()
       and os.listdir('/sys/class/net')==['lo'] and subprocess.check_output(['git','rev-parse','HEAD']).decode().strip()==sha)
 start=time.monotonic()

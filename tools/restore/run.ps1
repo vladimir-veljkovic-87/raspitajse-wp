@@ -1,4 +1,5 @@
 $ErrorActionPreference='Stop'
+if(Test-Path Env:RS_TEST_NONCE){throw 'Reserved fixture variable already set'}
 $sha=git rev-parse HEAD
 if($LASTEXITCODE -or $sha -notmatch '^[0-9a-f]{40}$' -or (git status --porcelain) -or !(Test-Path tools/restore/run.ps1)){throw 'Clean repository root required'}
 $volume=docker volume create --label rs.disposable.restore
@@ -20,7 +21,8 @@ try{
         Write-Output "$phase seconds $([math]::Round($timer.Elapsed.TotalSeconds,2))"
     }
 }finally{
-    Remove-Item Env:RS_TEST_NONCE
+    Remove-Item Env:RS_TEST_NONCE -ErrorAction SilentlyContinue
     docker volume rm $volume | Out-Null
     if($LASTEXITCODE){throw 'Volume cleanup failed'}
+    Write-Output 'PASS transfer removed'
 }

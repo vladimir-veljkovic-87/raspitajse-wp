@@ -4,6 +4,8 @@ umask 077
 [[ -f /.dockerenv && $PWD == /fresh && $(ls /sys/class/net) == lo && ! -e /tmp/rs2715-db ]]
 [[ $PHASE == capture || $PHASE == restore ]]
 mountpoint -q /transfer
+[[ ! -e /tmp/rs2715-db.sock && ! -e /tmp/rs2715-disposable && ! -e /tmp/rs2715-content && ! -e /tmp/rs-documents ]]
+[[ -n $RS_TEST_NONCE && -z ${PYTHONOPTIMIZE:-} ]]
 git config --global --add safe.directory /repo
 git clone -q --shared /repo /fresh
 [[ $(git rev-parse HEAD) == "$EXPECTED" && -z $(git status --porcelain) ]]
@@ -46,4 +48,5 @@ else
     trap 'kill "$pid" 2>/dev/null || true; wait || true' EXIT
 fi
 [[ ! -s /tmp/dry/blocked && ! -s /tmp/fatal && -z $(git status --porcelain) ]]
+echo "PASS mail 0 background 0"
 echo "PASS $PHASE"
