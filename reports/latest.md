@@ -1,35 +1,44 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.74.5 — Podsetnik poslodavcu dan pre isteka oglasa
-- Task ID: 2.74.5
+- Task: Zadatak 2.74.6 — Nadzor zakazanih poslova u WordPress administraciji
+- Task ID: 2.74.6
 - Result: PASS
-- Recorded at (UTC): 2026-12-27T16:21:13Z
-- Source branch: feature/task-2.74.5-expiry-notices
-- Source HEAD: 3199a490af5075866e1c3815d9e61e18573ef843
+- Recorded at (UTC): 2026-12-27T17:14:52Z
+- Source branch: feature/task-2.74.6-scheduler-health
+- Source HEAD: b4f608ec03111ea879f04b8dd5c41df111623040
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.74.5](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T162113Z-zadatak-2_74_5.md)
+[Izveštaj 2.74.6](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T171452Z-zadatak-2_74_6.md)
 
 ## Lokalni PASS
-Specifikacija d5237f400bb91515746548cd452bb1fe01de2ca5. Potvrđeno polazište feature/task-2.74.4-expiry-race 7e08247f4730c3ca8c693d68501fb9610decd70e. Čisto stablo, potvrđen udaljeni feature/task-2.74.5-expiry-notices 3199a490af5075866e1c3815d9e61e18573ef843.
+Specifikacija 2e5c31a84253e4342b5ed09ed150c87c04c078d6. Potvrđeno polazište feature/task-2.74.5-expiry-notices 3199a490af5075866e1c3815d9e61e18573ef843. Čisto stablo i potvrđen udaljeni feature/task-2.74.6-scheduler-health b4f608ec03111ea879f04b8dd5c41df111623040.
 
-[Komande, simulacije i očekivani i izmereni brojevi po scenariju](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/3199a490af5075866e1c3815d9e61e18573ef843/tools/mail/EXPIRY-NOTICES.md)
+[Vodič za administratora, komande i rezultati](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/b4f608ec03111ea879f04b8dd5c41df111623040/tools/mail/SCHEDULER-HEALTH.md)
 
-## Implementacija
-Na početnom kodu prvih 50 isporučenih blokiralo je 51. oglas. U zasebnom testu dva radnika sa istim oglasom i rokom proizvela su dve prihvaćene poruke. U raspitajse-communications.php selektor izuzima isporučenu reviziju pre LIMIT. Preuzimanje koristi jedinstven unos bez prepisivanja, a radnik pod zaključavanjem osvežava podatke. Pravila ponavljanja ostaju ista. U tools/mail prošireni alerts.php i test.py, dodati notices.php, notice-workers.php i EXPIRY-NOTICES.md.
+## Izmene
+Alati → Zakazani poslovi zahteva manage_options pri registraciji i svakom pristupu. Dodatak raspitajse-communications učitava includes/class-scheduler-health.php i dopunjuje zbirni rezultat podsetnika brojem zaključanih stavki. Postojeći potrošač tools/raspitajse-staging-owned-cron-guard.php ostao je nepromenjen. Četiri ograničena zapisa bez autoload i istorije. Prikaz koristi stvarne termine i zonu sajta. Tolerancija 15 minuta, upozorenje posle 75 minuta bez satnog prolaza. Bez novog rasporeda ili izmene zaključavanja i pravila slanja.
 
-## Validacija završnog SHA
-Dva čista checkouta u izolovanom Dockeru bez spoljne mreže. Sintetički podaci, stvarni WordPress, WPJB, Superio child, communications, MariaDB i lokalni STARTTLS. PASS git diff --check, Bash i PHP lint, Python, 2.74.1–2.74.4 uključujući privatnost logova, Job Alerts, 50/1/0, kandidate i konkurentni upis. Account 82 PASS.
+U tools/mail dodati health.php i SCHEDULER-HEALTH.md, dopunjeni alerts.php, expiry-cron.php, notices.php i test.py.
 
-Brojevi redom označavaju pozive wp_mail, SMTP pokušaje i lokalna prihvatanja. Svi odgovaraju očekivanju.
-- Jedan satni raspored posle ponovljenih init ciklusa, samo ciljani wp-cron.php događaj, sledeći termin +3600 s, stari callbackovi odsutni. Dva poslodavca 2/2/2, ponavljanje 0/0/0. Provereni nalog i profil, pošiljalac, naslov, datum, sadržaj i jedini link. Bez kandidata ili tuđih podataka.
-- UTC−12 i UTC+12 simuliraju uzastopne lokalne datume. Danas, juče, prekosutra, nedostajući i nevažeći rok, nacrt i istekli bez slanja. Obnova pre obrade i novi rok posle uspeha zajedno 2/2/2 kada dospeju.
-- Serija 50/50/50 pa 1/1/1. Nezavisne konekcije i barijere pre INSERT i tokom SMTP, potvrđeno zaključavanje, oslobađanje i samo 1/1/1.
-- Eksplicitno odbijanje 1/1/0, prerano 0/0/0, oporavak 1/1/1. Tri odbijanja 3/3/0 bez četvrtog. Proverena odlaganja 900 i 3600 s, simulirano dospeće. Odbijanje 1/1/0 pa izvan perioda 0/0/0.
-- Simuliran gubitak rezultata posle prihvatanja 1/1/1. Stanje in_flight 600 s, bez trenutnog ponavljanja. Kod nepoznatog ishoda kasniji duplikat ostaje moguć. SQL optimizacija zavisi od redosleda polja serijalizovanog stanja.
+## Provere
+Dva čista checkouta u Dockeru bez mreže. Sintetički WordPress podaci, WPJB, Superio child, privremena MariaDB, lokalni STARTTLS. PASS lint PHP i Bash, Python, git diff --check i 82 provere naloga i privatnosti.
+
+| Provera | Očekivano | Izmereno |
+|---|---|---|
+| Job Alerts i nastavak | 20 / 1 | 20 / 1 |
+| Prihvaćeni podsetnici i istek | 2 / 1 | 2 / 1 |
+| Administrator i ostale uloge | pristup i tri odbijanja | prikaz i 3 × 403 |
+| Prikaz bez dokaza | četiri reda | četiri reda |
+| Nedostaje, kasni, zastareo | tri upozorenja | tri upozorenja |
+| Prazan, zaključan, greška, oporavak | četiri ishoda | četiri ishoda |
+| Konkurentni upis | novija greška i prethodni uspeh | oba sačuvana |
+| 60 ulaza sa privatnim poljima | jedan zapis ispod 512 bajtova | potvrđeno bez privatnih polja |
+| Prikaz i nadzor | bez upisa iz prikaza i slanja | 0 promena, 0 poziva, 0 SMTP pokušaja, 0 prihvaćenih |
+
+Simulirani kvar nadzora nije prekinuo evaluator. Administrativni callback testiran direktno pod realnim ulogama. Posle četiri neuspešna pokušaja konkurentnog upisa beleženje može izostati. Pregled uključuje i direktne prolaze evaluatora.
 
 ## Granice
-Lokalna kopija codex-report.sh prilagođena putanji i numeraciji bez serverskih proba. Bez SSH-a, staginga, spoljnog slanja, merge-a i deploya. Hosting i stvarna isporučivost nisu provereni. Rollback nije potreban.
+2.74.1–2.74.5 lokalno potvrđuju transport, privatnost, Job Alerts, istek, zaštitu obnove i podsetnike. Hosting cron i stvarna isporučivost ostaju neprovereni. SMTP prihvatanje ne potvrđuje prijem u sanduče, a izgubljen odgovor može ostaviti nepoznat ishod. Lokalna kopija codex-report.sh prilagođena putanji i numeraciji bez serverskih proba. Bez SSH-a, staginga, spoljnih poruka, merge-a i deploya. Rollback nije potreban.
 Production touched: NO
