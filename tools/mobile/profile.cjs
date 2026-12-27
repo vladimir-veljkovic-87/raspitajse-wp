@@ -60,7 +60,19 @@ function observers(){
             if(e.value>.001) m.shifts.push([e.value,...e.sources.map(s=>[label(s.node),s.previousRect.y,s.currentRect.y])]);
         }
     }).observe({type:'layout-shift',buffered:true});
-    if(!new URLSearchParams(location.search).has('filter-title')) return;
+    const filtered=new URLSearchParams(location.search).has('filter-title');
+    const expected=filtered?'Inženjer Beograd 0 ':'Projektant Novi Sad 9 ';
+    const stamp=()=>Math.round(performance.now());
+    document.addEventListener('click',e=>{
+        if(e.isTrusted && e.target.closest('.rs-filter-open')) m.tap??=stamp();
+    },true);
+    document.addEventListener('focusin',e=>{
+        if(m.tap && e.target.matches('dialog[open] [name="filter-title"]') &&
+            e.target.checkVisibility({visibilityProperty:true,opacityProperty:true})) m.open??=stamp();
+    });
+    document.addEventListener('input',e=>{
+        if(e.isTrusted && m.open && e.target.matches('dialog[open] [name="filter-title"]')) m.input??=stamp();
+    });
     let previous=false;
     requestAnimationFrame(function visible(){
         const now=Math.round(performance.now());
@@ -70,9 +82,14 @@ function observers(){
         const shown=e=>e?.checkVisibility({opacityProperty:true,visibilityProperty:true});
         const covered=shown(cover);
         if(covered) m.cover=true;
-        if(document.querySelector('.rs-filter-open')) m.controls??=now;
+        const button=document.querySelector('.rs-filter-open');
+        if(button) m.controls??=now;
+        if(!covered && shown(button)){
+            const b=button.getBoundingClientRect();
+            if(button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))) m.available??=now;
+        }
         let hit=false;
-        if(titles.length===1 && title.textContent.trim().startsWith('Inženjer Beograd 0 ') && shown(title)){
+        if(titles.length===(filtered?1:10) && title.textContent.trim().startsWith(expected) && shown(title)){
             const r=title.getClientRects()[0];
             if(r && r.width && r.height && r.top>=0 && r.bottom<=innerHeight){
                 m.ready??=now;
@@ -81,9 +98,41 @@ function observers(){
         }
         if(hit && previous) m.visible??=now;
         previous=hit;
-        if(!m.visible || !m.controls) requestAnimationFrame(visible);
+        if(!m.visible || !m.available) requestAnimationFrame(visible);
     });
 }
+async function interact(open,url,version){
+    const p=await open(390,true);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.name));
+    await limit(p);
+    await p.addInitScript(observers);
+    await p.goto(url,{waitUntil:'commit'});
+    await p.waitForFunction(()=>measurement.visible && measurement.available);
+    await p.getByRole('button',{name:'Filteri',exact:true}).tap();
+    const search=p.getByRole('dialog',{name:'Filteri'}).getByRole('textbox',{name:'Pretraga oglasa'});
+    assert(await search.evaluate(e=>e===document.activeElement));
+    await p.keyboard.press('End');
+    await p.keyboard.type('x');
+    const value=await search.inputValue();
+    assert(value.endsWith('x'));
+    await p.waitForLoadState('load');
+    await p.waitForFunction(()=>document.querySelector('.jobs-ordering .select2-container'));
+    assert.equal(await search.inputValue(),value);
+    assert(await search.evaluate(e=>e===document.activeElement));
+    const times=await p.evaluate(()=>{
+        const {visible,controls,available,tap,open,input}=measurement;
+        const nav=performance.getEntriesByType('navigation')[0];
+        return {visible,controls,available,tap,open,input,gap:open-visible,dom:Math.round(nav.domContentLoadedEventEnd)};
+    });
+    console.log('interaction',JSON.stringify(times));
+    assert(times.tap>=times.visible && times.open>=times.tap && times.input>=times.open);
+    if(version==='after') assert(times.input<times.dom);
+    assert.deepEqual(errors,[]);
+    await p.context().close();
+    return times;
+}
+
 module.exports=async function profile(open,base,list,out){
     const calibrationResult=await calibration(open,base);
     for(const version of ['before','after']){
@@ -155,16 +204,19 @@ module.exports=async function profile(open,base,list,out){
                     f.requests=local.size;
                     f.bytes=[...local.values()].reduce((t,r)=>t+r.bytes,0);
                     console.log('filter',JSON.stringify(f));
-                    assert(f.filterMs>0 && f.lcp>0 && stats.cover===1);
-                    assert.equal(!!f.cover,version==='before');
+                    assert(f.filterMs>0 && f.lcp>0 && stats.cover===(version==='before'?1:0));
+                    assert(!f.cover);
                     if(!i)await p.screenshot({path:out+'/'+version+'-filtered.png'});
                 }
                 if(kind==='list') assert.equal(stats.filter,50);
                 assert(!stats.preload);
                 assert.deepEqual(failures,[]);
                 assert.deepEqual(errors,[]);
-                samples.push(stats);
+                const filteredUrl=p.url();
                 await p.context().close();
+                stats.interaction=await interact(open,list,version);
+                stats.filtered.interaction=await interact(open,filteredUrl,version);
+                samples.push(stats);
             }
             result[kind]=samples;
             fs.writeFileSync(out+'/'+version+'.json',JSON.stringify(result,null,2));

@@ -10,11 +10,9 @@ function superio_child_enqueue_styles() {
 		]);
 	}
 	if ( is_post_type_archive('job_listing') || is_singular('job_listing') ) {
-		wp_enqueue_script('rs-job-ui', get_stylesheet_directory_uri().'/assets/js/job-ui.js', ['jquery'], '2.73.1', true);
+		wp_enqueue_script('rs-job-ui', get_stylesheet_directory_uri().'/assets/js/job-ui.js', ['jquery'], '2.73.8', true);
 		wp_localize_script('rs-job-ui','rsJobLabels',[
-			'filters'=>__('Filteri','superio-child'), 'close'=>__('Zatvori','superio-child'),
-			'reset'=>__('Poništi filtere','superio-child'), 'search'=>__('Pretraga oglasa','superio-child'),
-			'location'=>__('Lokacija','superio-child'), 'file'=>__('Priloži CV','superio-child'),
+			'file'=>__('Priloži CV','superio-child'),
 			'message'=>__('Poruka','superio-child'),
 		]);
 	}
@@ -22,10 +20,31 @@ function superio_child_enqueue_styles() {
 
 add_action( 'wp_enqueue_scripts', 'superio_child_enqueue_styles', 200 );
 
-// Filter responses already contain server-rendered results. Keep the archive's
-// normal loader for initial visits, and leave all other templates alone.
+// Archive markup is complete here. Bind the existing form before footer dependencies.
+add_action( 'wp_footer', static function () {
+    if ( ! is_post_type_archive( 'job_listing' ) ) {
+        return;
+    }
+    $labels = [
+        'filters' => __( 'Filteri', 'superio-child' ),
+        'close' => __( 'Zatvori', 'superio-child' ),
+        'reset' => __( 'Poništi filtere', 'superio-child' ),
+        'search' => __( 'Pretraga oglasa', 'superio-child' ),
+        'location' => __( 'Lokacija', 'superio-child' ),
+    ];
+    $script = file_get_contents( __DIR__ . '/assets/js/job-filters.js' );
+    wp_print_inline_script_tag(
+        "(function(rsJobLabels){\n" . $script . "\n})(" . wp_json_encode( $labels, JSON_HEX_TAG ) . ');',
+        [ 'id' => 'rs-job-filters' ]
+    );
+}, 1 );
+
+// Keep server-rendered results and the early controls reachable together.
 add_action( 'get_header', static function () {
-    if ( is_post_type_archive( 'job_listing' ) && isset( $_GET['filter-title'] ) ) {
+    if ( is_post_type_archive( 'job_listing' ) && ( isset( $_GET['filter-title'] )
+        || ( function_exists( 'superio_get_jobs_layout_sidebar' ) && 'main' === superio_get_jobs_layout_sidebar()
+            && superio_get_jobs_show_offcanvas_filter() && is_active_sidebar( superio_get_jobs_filter_sidebar() )
+            && ! in_array( superio_get_jobs_layout_type(), [ 'half-map', 'half-job-details', 'fullwidth' ], true ) ) ) ) {
         global $superio_options;
         $superio_options['preload'] = false;
     }
