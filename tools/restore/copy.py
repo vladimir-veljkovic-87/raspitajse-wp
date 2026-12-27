@@ -9,6 +9,7 @@ public=Path('/tmp/rs2715-content/uploads')
 private=Path('/tmp/rs-documents')
 sha=os.environ['EXPECTED']
 phase=os.environ['PHASE']
+mode=os.environ['ORDER_MODE']
 client=['--no-defaults','--socket=/tmp/rs2715-db.sock']
 db=['mariadb',*client,'-BN','rs2715']
 dump=['mariadb-dump',*client,'--single-transaction','--quick','--hex-blob','--skip-comments','--order-by-primary']
@@ -56,7 +57,7 @@ def validate(folder,target,seal):
     manifest=folder/'manifest.json'
     check(info(manifest)[1]==seal)
     m=json.loads(manifest.read_bytes())
-    check(m['sha']==sha and m['format']==1 and all(m['versions']))
+    check(m['mode']==mode and m['sha']==sha and m['format']==1 and all(m['versions']))
     for group in ('public','documents'):
         check(len(m['files'][group])==1)
         for relative in m['files'][group]:
@@ -68,6 +69,53 @@ def reject(call):
     try: call()
     except (ValueError,OSError): return
     raise RuntimeError('negative test failed')
+def verify_storage(connection,expected):
+    def scalar(query):
+        return subprocess.check_output(connection+['-e',query]).decode().strip()
+    check(expected in ('hpos','posts'))
+    enabled=scalar("SELECT option_value FROM rs2715_options WHERE option_name='woocommerce_custom_orders_table_enabled'")
+    check(enabled==('yes' if expected=='hpos' else 'no'))
+    check(scalar("SELECT COUNT(*) FROM rs2715_posts WHERE post_type='shop_order'")==('0' if expected=='hpos' else '2'))
+    if expected=='hpos':
+        names=set(scalar('SHOW TABLES').splitlines())
+        check({'rs2715_wc_orders','rs2715_wc_order_addresses','rs2715_wc_order_operational_data','rs2715_wc_orders_meta'}<=names)
+        check(scalar("SELECT COUNT(*) FROM rs2715_posts WHERE post_type='shop_order_placehold'")=='2')
+        orders='rs2715_wc_orders'
+    else:
+        orders='rs2715_posts'
+    check(scalar(f"""SELECT COUNT(DISTINCT o.id) FROM {orders} o
+        JOIN rs2715_woocommerce_order_items i ON i.order_id=o.id
+        WHERE i.order_item_type='line_item'""")=='2')
+
+def order_negatives(seal):
+    reject(lambda:verify_storage(db,'posts' if mode=='hpos' else 'hpos'))
+    if mode!='hpos': return
+    for problem in ('table','item'):
+        with TemporaryDirectory(dir=work) as tmp:
+            folder=Path(tmp)/'trial'
+            shutil.copytree(root,folder)
+            export=folder/'db.sql'
+            if problem=='table':
+                data=export.read_bytes()
+                check(b'`rs2715_wc_order_addresses`' in data)
+                export.write_bytes(data.replace(b'`rs2715_wc_order_addresses`',b'`rs2715_unused`'))
+            else:
+                with export.open('ab') as out:
+                    out.write(b"\\nUPDATE rs2715_woocommerce_order_items SET order_id=0 WHERE order_item_type='line_item' LIMIT 1;\\n")
+            # A correctly resealed package, imported only into a new throwaway DB.
+            manifest=folder/'manifest.json'
+            m=json.loads(manifest.read_bytes())
+            m['files']=payload(folder)
+            manifest.write_text(json.dumps(m,sort_keys=True))
+            check(info(manifest)[1]!=seal and payload(folder)==json.loads(manifest.read_bytes())['files'])
+            scratch='drill_'+os.urandom(10).hex()
+            sql('CREATE DATABASE '+scratch)
+            isolated=[*db[:-1],scratch]
+            with export.open('rb') as stream:
+                subprocess.run(isolated,stdin=stream,check=True)
+            reject(lambda:verify_storage(isolated,'hpos'))
+    print('PASS resealed HPOS missing table and broken item rejected')
+
 def negatives(seal):
     target=(public,private)
     reject(lambda:validate(root,(root/'public',root/'documents'),seal))
@@ -107,6 +155,7 @@ check(Path('/.dockerenv').exists() and Path('/tmp/rs2715-disposable').exists() a
 start=time.monotonic()
 if phase=='capture':
     check(not any(root.iterdir()))
+    verify_storage(db,mode)
     before=snapshot()
     originals=[tree(public),tree(private)]
     with (root/'db.sql').open('xb') as out:
@@ -122,7 +171,7 @@ if phase=='capture':
     files=payload(root)
     check([files['public'],files['documents']]==originals==[tree(public),tree(private)] and snapshot()==before)
     versions=json.loads((work/'versions').read_text())+[sql('SELECT VERSION()').decode().strip()]
-    manifest.write_text(json.dumps(dict(format=1,sha=sha,versions=versions,files=files,db=before),sort_keys=True))
+    manifest.write_text(json.dumps(dict(format=1,mode=mode,sha=sha,versions=versions,files=files,db=before),sort_keys=True))
     print('seal',info(manifest)[1])
     print('PASS bytes dump public private manifest',files['db'][0],*[sum(x[0] for x in group.values()) for group in originals],manifest.stat().st_size)
 else:
@@ -135,6 +184,8 @@ else:
     for name,dest in [('public',public),('documents',private)]:
         shutil.copytree(root/name,dest,dirs_exist_ok=True)
         check(tree(dest)==m['files'][name])
+    verify_storage(db,mode)
+    order_negatives(seal)
     actual=snapshot()
     check(actual['tables']==m['db']['tables'])
     check(actual['schema']==m['db']['schema'])

@@ -1,7 +1,7 @@
 <?php
 if(!defined('DISABLE_WP_CRON') || !DISABLE_WP_CRON || !is_file('/tmp/rs2715-disposable')) exit(2);
 function blocked_restore(){
-    file_put_contents('/tmp/dry/blocked','1',FILE_APPEND);
+    file_put_contents('/tmp/dry/blocked',current_filter().PHP_EOL,FILE_APPEND);
     throw new RuntimeException('unavailable');
 }
 foreach(['woocommerce_pre_payment_complete','woocommerce_payment_complete','woocommerce_before_pay_action',
@@ -10,6 +10,8 @@ foreach(['woocommerce_pre_payment_complete','woocommerce_payment_complete','wooc
     'raspitajse_employer_job_expiry_notice_evaluator','raspitajse_job_listing_expiry_evaluator'] as $event)
     $GLOBALS['wp_filter'][$event][PHP_INT_MIN][]=['function'=>'blocked_restore','accepted_args'=>0];
 fixture_filter('action_scheduler_allow_async_request_runner',fn()=>false);
+// No checkout notification dispatch during synthetic source construction.
+if(getenv('PHASE')==='capture') fixture_filter('woocommerce_email_actions',fn()=>[]);
 fixture_filter('woocommerce_available_payment_gateways',fn()=>[]);
 fixture_filter('pre_schedule_event',fn($pre,$event)=>getenv('PHASE')==='capture' && in_array($event->hook,[
     'raspitajse_candidate_job_alert_evaluator','raspitajse_employer_job_expiry_notice_evaluator',
