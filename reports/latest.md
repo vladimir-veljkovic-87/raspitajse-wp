@@ -1,52 +1,31 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.74.2 — Zakazana obaveštenja kandidatima o novim oglasima
-- Task ID: 2.74.2
+- Task: Zadatak 2.74.3 — Automatski istek oglasa i zaštita profila kandidata
+- Task ID: 2.74.3
 - Result: PASS
-- Recorded at (UTC): 2026-12-27T10:56:07Z
-- Source branch: feature/task-2.74.2-job-alerts
-- Source HEAD: f51c92c33012d20052bac8ab7c7dd9c2ce7ed786
+- Recorded at (UTC): 2026-12-27T14:03:49Z
+- Source branch: feature/task-2.74.3-job-expiry
+- Source HEAD: 0f7137891325bb90f1830ecf6d708c89e45cbc5b
 - Source working tree clean: YES
 - Staging deploy marker: unavailable
 - Staging environment: unavailable
 
-[Izveštaj 2.74.2](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T105607Z-zadatak-2_74_2.md)
+[Izveštaj 2.74.3](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261227T140349Z-zadatak-2_74_3.md)
 
 ## Lokalni PASS
+Polazište feature/task-2.74.2-job-alerts f51c92c33012d20052bac8ab7c7dd9c2ce7ed786. Specifikacija d7c30da3d43a511b955e2ba9f1015af2fcb81c9c. Udaljeni feature/task-2.74.3-job-expiry 0f7137891325bb90f1830ecf6d708c89e45cbc5b potvrđen, stablo čisto.
 
-Specifikacija 66578279a5b3be50f260ea37c15aa9dbe76e51fc. Početni SHA f993df4efd571da3a89637c538aff7f157658b89. Potvrđen udaljeni HEAD feature/task-2.74.2-job-alerts f51c92c33012d20052bac8ab7c7dd9c2ce7ed786. Čisto radno stablo.
+Reprodukovani su prepisivanje živog zaključavanja posle keširanog promašaja, istek posle obnove roka i blokiranje serije nemogućim datumima. U raspitajse-communications.php uvedeni su jedinstveni INSERT, provera vlasnika iz baze, osvežavanje podataka pre odluke i provera dana pre LIMIT. Testovi u tools/mail obuhvataju alerts.php, expiry.php, expiry-cron.php, expiry.py, test.py i run.sh.
 
-[Tabela, stanja i komande](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/f51c92c33012d20052bac8ab7c7dd9c2ce7ed786/tools/mail/JOB-ALERTS.md) · [Integracioni testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/f51c92c33012d20052bac8ab7c7dd9c2ce7ed786/tools/mail)
+[Komande i tabela po događaju](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/0f7137891325bb90f1830ecf6d708c89e45cbc5b/tools/mail/JOB-EXPIRY.md)
 
-Commit 76b70c60 proširuje tools/mail/run.sh i test.py, dodaje alerts.php i alert-workers.php. Završni commit dodaje JOB-ALERTS.md i ažurira README.md. Provereni scenariji nisu otkrili aplikativnu grešku. Poslovna pravila i mehanizmi ponavljanja ostali su nepromenjeni.
+## Validacija
+- Dva čista checkouta završnog SHA u Dockeru bez spoljne mreže. Sintetički podaci, stvarni WordPress, WPJB, Superio child, communications, privremena MariaDB i lokalni STARTTLS. PASS git diff --check, PHP lint, bash -n, Python, 2.74.1 SMTP i privatnost logova, 2.74.2 sve četiri učestalosti, konkurencija, ponavljanja i nastavak serije. Account i privatnost 82 PASS.
+- Jedan satni događaj nakon više init ciklusa, šest starih callbackova odsutno. Lokalni wp-cron.php obradio samo ciljani istek, naredni termin +3600 s. Simulirani dospeli termin i zastareli rok zaključavanja. Stvarni sat, Europe/Belgrade i privremena zona sa datumom različitim od UTC.
+- Istekao jučerašnji oglas. Današnji, sutrašnji, obnovljeni, nevažeći i odsutni rok, nacrt i ranije istekli bez promene. Otisci dva profila kandidata sa starim rokovima, poslodavca i kontrolnih oglasa ostali isti.
+- Serija 50/1/0 uz 50 nemogućih datuma. Dva PHP procesa, odbijen drugi vlasnik aktivnog zaključavanja. Obnova između izbora i provere sačuvana. Posle simuliranog isteka stari vlasnik stao, nezavisna provera potvrdila novog vlasnika i potom oslobađanje.
+- wp_mail / SMTP pokušaji / prihvaćeno za pripremu, datume, seriju, preklapanje, obnovu, preuzimanje, cron i ponavljanje pojedinačno 0/0/0. Job Alert 1/1/1 samo pravom kandidatu sa jedinim aktivnim pogotkom. Bez starih obaveštenja.
 
-## Rezultati Job Alert proba
-
-Brojevi označavaju SMTP pokušaje i prihvaćene poruke. Regresije 2.74.1 su odvojene.
-
-| Slučaj | Očekivano | Izmereno | Stanje |
-|---|---|---|---|
-| Dnevno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
-| Nedeljno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
-| Dvonedeljno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
-| Mesečno | 3/3 | 3/3 | 5 različitih oglasa, zatim prazan period |
-| Prerano, ponovljeno, prazno ili obrisano | 0/0 | 0/0 | Bez novih isporuka |
-| Dva istovremena radnika i ponavljanje | 1/1 | 1/1 | Drugi zatekao aktivno zaključavanje |
-| Odbijanje i uspešan pokušaj posle jednog sata | 2/1 | 2/1 | retryable_failed → delivered |
-| Tri odbijanja | 3/0 | 3/0 | terminal_failed, prazna evidencija isporuke |
-| WP-Cron i nastavak | 2/2 | 2/2 | 20 + 1 obrađenih, 19 praznih |
-| Ukupno | 20/16 | 20/16 | 0 neočekivanih duplikata |
-
-Stvarni WPJB upiti, sintetički zapisi, pravi lokalni STARTTLS prijemnik. Provereni primaoci, pošiljalac, Reply-To, tačni naslovi i lokalne veze oglasa, isključenje nacrta, isteklih i nepodudarnih oglasa. Lokalna kopija testnog bootstrap-a simulira oznaku staging za politiku pošiljaoca. Docker bez spoljne mreže, privremena MariaDB, sistemska isporuka zabranjena.
-
-Za kalendarske granice i odložene pokušaje korišćeno je kontrolisano vreme servisa. Provereni su uključeni donji i isključeni gornji trenutak. Dva stvarna PHP procesa preklopljena su tokom SMTP pregovora. Pre ponavljanja posle odbijanja evidencija je bila prazna. Treći pokušaj proveravan je šest sati posle drugog.
-
-Više stvarnih init ciklusa zadržalo je isti pojedinačni termin. Stari WPJB callback je odjavljen. Dospelost dva ciljna događaja pomerena je lokalno. Stvarni wp-cron.php obradio je evaluator i nastavak. Potvrđen je sledeći satni termin, prvobitno zakazivanje nastavka za 300 sekundi i njegovo uklanjanje nakon izvršenja. Nijedan drugi događaj nije pokrenut.
-
-## Ograničenja i bezbednost
-
-Ako SMTP prihvati poruku i potvrda se izgubi ili proces stane pre trajnog upisa, naredni pokušaj može proizvesti duplikat. Nepoznat ishod nije simuliran kao eksplicitno odbijanje. Hosting cron, stvarna isporučivost i monitoring ostaju zasebni.
-
-Oba paketa prošla su iz zasebnih čistih klonova završnog SHA. PASS za 2.74.1, tools/account/run.sh sa 82 PASS zapisa, komunikacije, privatnost, PHP, Bash i Python sintaksu i git diff --check. Privremena kopija helpera prilagođena je lokalnim putanjama, višedelnoj oznaci i linku bez serverskih provera. Bez inventara, SSH-a, stvarnog staginga, spoljne pošte, izmena serverskog rasporeda, merge-a i deploya. Rollback nije potreban.
-
+## Ograničenja
+Ponovna provera i završni upis nisu atomski. Hosting cron i stvarna isporučivost nisu provereni. Lokalna kopija codex-report.sh prilagođena putanji, numeraciji i radu bez serverskih proba. Bez SSH-a, staginga, deploya, merge-a ili spoljnog slanja. Rollback nije potreban.
 Production touched: NO
