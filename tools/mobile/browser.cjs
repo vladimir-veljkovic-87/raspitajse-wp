@@ -56,6 +56,7 @@ async function run(){
         await p.screenshot({path:out+'/'+phase+'-detail.png'});
         console.log(await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelectorAll('.btn-apply').length,typeof wp_job_board_pro_opts]));
         let candidates;
+        if(phase==='after' && process.env.RS_PLAN==='basic') await require('./filter-history.cjs')(open,list,out);
         if(phase==='after'){
             candidates=await require('./flow.cjs')(open,list,base,out,detail);
         }
