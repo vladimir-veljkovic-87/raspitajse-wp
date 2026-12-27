@@ -1,22 +1,22 @@
-# Zadatak 2.74.5 — Podsetnik poslodavcu dan pre isteka oglasa
+# Zadatak 2.74.6 — Nadzor zakazanih poslova u WordPress administraciji
 
-U vladimir-veljkovic-87/raspitajse-wp potvrdi polazište feature/task-2.74.4-expiry-race na 7e08247f4730c3ca8c693d68501fb9610decd70e. Radi na feature/task-2.74.5-expiry-notices. Sačuvaj istoriju i postojeći rad.
+U vladimir-veljkovic-87/raspitajse-wp potvrdi polazište feature/task-2.74.5-expiry-notices na 3199a490af5075866e1c3815d9e61e18573ef843. Radi na feature/task-2.74.6-scheduler-health. Sačuvaj postojeći rad i istoriju.
 
 ## Cilj
 
-Dokaži da poslodavac dobija jedan podsetnik po oglasu i roku koji ističe sutra po kalendaru sajta. Iskoristi postojeće testove i dopuni samo nedostajuće dokaze. Ispravi potvrđene greške u projektnom dodatku bez promene poslovnih pravila.
+Administrator treba na jednom mestu da vidi da li rade Job Alerts, podsetnici poslodavcima i automatski istek oglasa. Iskoristi postojeću projektnu dijagnostiku ako postoji. Dopuni je u dodatku, nezavisno od Child teme. Ne ponavljaj kompletan inventar.
 
-## Lokalna implementacija i verifikacija
+## Implementacija
 
-1. U izolovanom tools/mail okruženju sa WordPressom, WPJB, Superio child, raspitajse-communications, privremenom MariaDB i lokalnim STARTTLS prijemnikom proveri raspitajse_employer_job_expiry_notice_evaluator. Više init ciklusa mora ostaviti jedan satni termin. Pokreni samo ciljani događaj kroz lokalni wp-cron.php i potvrdi sledeći termin i odsustvo paralelnih starih WPJB obaveštenja.
-2. Sa dva poslodavca proveri stvarne primaoce, pošiljaoca, sadržaj i vezu sa pravim oglasom, bez tuđih podataka ili poruka kandidatu. Pokrij sutrašnji rok, danas, juče, prekosutra, nedostajući i nevažeći datum, nacrt, istekli oglas i slučaj kada se lokalni datum razlikuje od UTC. Obnova pre obrade mora ukloniti stari povod, a novi rok omogućiti podsetnik kada dospe.
-3. Ponovi obradu istog roka i preklopi dva PHP procesa sa nezavisnim konekcijama. Dokaži odsustvo duplikata pri potvrđenom uspehu. Sa 51 dospelim oglasom proveri da ranije isporučeni zapisi ne blokiraju poslednji oglas u narednom prolazu. Ako se problem potvrdi, sačuvaj ograničenu obradu po prolazu i dodaj regresiju.
-4. Proveri eksplicitno SMTP odbijanje, prerani ponovni pokušaj, uspešan oporavak, najviše tri pokušaja i izlazak iz dozvoljenog perioda. Proveri stanje i zaključavanje po oglasu. Razdvoji nepoznat ishod slanja od potvrđenog odbijanja. Ne uvodi nova pravila ponavljanja.
+1. Pregledaj postojeće potrošače i format podataka sa raspitajse_candidate_job_alert_evaluator_observation, raspitajse_employer_job_expiry_notice_evaluator_observation i raspitajse_job_listing_expiry_evaluator_observation. Poveži ih sa stvarnim WP-Cron terminima. Razlikuj redovni Job Alert prolaz od nastavka serije.
+2. Dodaj pregled samo za čitanje u postojećoj administraciji ili Tools meniju uz proveru manage_options pri registraciji i svakom pristupu. Po poslu prikaži sledeći termin, poslednje zabeleženo izvršenje i poslednji uspešan prolaz, relevantne zbirne brojače i razumljiv razlog upozorenja. Razlikuj nedostajući raspored, kašnjenje, odsustvo dokaza, uspešan prazan prolaz, preskok zbog zaključavanja i greške. Budući termin sam ne dokazuje uspešno izvršenje. Dokumentuj prag kašnjenja prema satnom rasporedu. Prikaži zonu sajta.
+3. Čuvaj samo ograničen zbirni zapis po poslu, bez automatskog učitavanja, bez istorije koja raste. Dozvoli samo poznate brojače, vremena i šifre. Bez ID-jeva korisnika i oglasa, adresa, sadržaja poruka, tokena, sirovih grešaka ili proizvoljnih podataka iz hookova. Greška nadzora ne sme prekinuti posao ili promeniti njegov ishod. Prikaz ne sme pokretati obradu, popravljati raspored ili slati poruke. Bez novih cron poslova, javnih ruta ili ručnog retry dugmeta.
+4. Napiši kratak vodič za administratora za svako upozorenje. Odvoji prihvatanje SMTP poruke od stvarne isporuke i nepoznatog ishoda. Ne menjaj pravila slanja, rasporede ili postojeća zaključavanja.
 
-## Prihvatanje
+## Provere i objava
 
-Iz čistog checkouta završnog SHA ponovi nove testove, regresije 2.74.1–2.74.4, relevantne provere komunikacija i privatnosti, lint i git diff --check. Dokumentuj komande, simulacije, stanja i očekivane i izmerene brojeve wp_mail poziva, SMTP pokušaja i prihvaćenih poruka. Lokalni PASS zahteva dokaze za sve navedene slučajeve. Za nedovršene provere prijavi PARTIAL sa razlogom.
+U izolovanom lokalnom Dockeru bez spoljne mreže sa sintetičkim podacima, privremenom MariaDB i lokalnim SMTP prijemnikom proveri stvarne prolaze sva tri posla i nastavak Job Alerts. Testiraj nedostajući i zakasneli termin, prvi prikaz bez dokaza, prazan prolaz, zaključavanje, grešku i oporavak, konkurentne zapise, ograničenu veličinu i odbacivanje privatnih podataka. Proveri administratorski prikaz i direktno odbijanje pristupa kandidatu, poslodavcu i gostu. Dokaži da sam prikaz ne pokreće obradu.
 
-Commituj i pushuj feature granu, potvrdi udaljeni SHA i čisto stablo. Objavi datirani izveštaj 2.74.5 i ažuriraj reports/latest.md na codex-reports uz očuvanje istorije.
+Iz čistog checkouta završnog SHA ponovi relevantne regresije 2.74.1–2.74.5, privatnost, lint i git diff --check. Dokumentuj komande i sanitizovanu tabelu očekivano/izmereno. Lokalni PASS zahteva dokaze navedenih provera. Za nedovršeno prijavi PARTIAL i razlog. Sažmi šta je lokalno potvrđeno u 2.74 i šta ostaje za hosting i realnu isporučivost.
 
-Samo sintetički podaci u Dockeru bez spoljne mreže. Ne objavljuj adrese, sadržaj mejlova, tajne ili sirove logove. Bez kompletnog inventara, SSH-a, staginga, produkcije, spoljnih mejlova, promene serverskog rasporeda, core/vendor izmena, merge-a i deploya.
+Commituj i pushuj feature granu, proveri udaljeni SHA i čisto stablo. Objavi datirani izveštaj 2.74.6 i ažuriraj reports/latest.md na codex-reports uz očuvanje istorije. Bez SSH-a, staginga, produkcije, spoljnih poruka, izmena core/vendor koda, merge-a i deploya.
