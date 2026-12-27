@@ -39,7 +39,7 @@ class Sink(socketserver.StreamRequestHandler):
                 attempts.append(1)
                 reply('250 ok')
             elif verb==b'RCPT' and auth:
-                if event=='winner':
+                if event in ('winner','parallel'):
                     started.set()
                     assert release.wait(15)
                 recipients.append(re.search(rb'<([^>]+)>',line)[1].decode())
@@ -223,6 +223,75 @@ def alerts():
     if errors.exists():
         assert not re.search(r'@|password|action=rp|rs_document|fixture|SMTP|Batch\d+Key|Alertdaily',errors.read_text(),re.I)
 
+def notices():
+    global mode,event
+    import expiry
+    mode='notices'
+    calls=Path('/tmp/expiry-mails')
+    def worker(op,bg=False):
+        cmd=['php','tools/mail/alerts.php','notice-'+op]
+        if bg: return subprocess.Popen(cmd,stdout=subprocess.DEVNULL)
+        subprocess.run(cmd,check=True,timeout=60,stdout=subprocess.DEVNULL)
+    def parallel():
+        started.clear()
+        release.clear()
+        with worker('stale',True) as stale:
+            try:
+                expiry.wait_for('n-ready',stale)
+                with worker('winner',True) as winner:
+                    try:
+                        assert started.wait(12)
+                        worker('check')
+                    finally:
+                        release.set()
+                    assert winner.wait(timeout=10)==0
+            finally:
+                Path('/tmp/n-release').touch()
+            assert stale.wait(timeout=10)==0
+        worker('replay')
+    def case(name,labels=(),reject=0):
+        global event
+        event='reject-'+name if reject else name
+        attempts.clear()
+        received.clear()
+        calls.write_text('')
+        if name=='parallel': parallel()
+        else: worker(name)
+        counts=(len(calls.read_text()),len(attempts),len(received))
+        print('notice',name,*counts,flush=True)
+        assert counts==(len(labels)+reject,len(labels)+reject,len(labels))
+        date=json.loads(Path('/tmp/n-date').read_text())
+        for (envelope,m),label in zip(received,labels):
+            owner='profile3' if label in ('Beta','Parallel') else 'fixture0'
+            assert envelope==[owner+'@example.invalid']==[a.addr_spec for a in m['To'].addresses]
+            assert not m['Cc'] and not m['Bcc'] and not m.is_multipart()
+            for key,local in [('From','noreply-system'),('Reply-To','no-reply')]:
+                assert [a.addr_spec for a in m[key].addresses]==[local+'@stage.raspitajse.com']
+            title='Notice'+label
+            assert str(m['Subject'])=='Vaš oglas „'+title+'“ ističe sutra'
+            body=m.get_content()
+            assert '„'+title+'“ ističe '+date+'.' in body
+            assert re.findall(r'Notice\w+',body)==[title]
+            assert re.findall(r'https?://[^"]+',body)==['http://127.0.0.1:18731/?job_listing='+title.lower()]
+            assert not re.search(r'@|fixture|profile3|Studio|Kandidat|/tmp/',body,re.I)
+    case('seed')
+    case('cron',['Alpha','Beta'])
+    case('repeat')
+    case('later',['Alpha','Renew'])
+    case('batch',['Batch'+str(i) for i in range(50)])
+    case('last',['Batch50'])
+    case('parallel',['Parallel'])
+    case('reject',reject=1)
+    case('early')
+    case('recover',['Retry'])
+    case('terminal',reject=3)
+    case('unknown',['Unknown'])
+    case('window',reject=1)
+    case('outside')
+    errors=Path('/tmp/php-errors')
+    if errors.exists():
+        assert not re.search(r'@|fixture|profile3|Notice(?:Alpha|Beta|Batch|Retry|Unknown)|SMTP|password',errors.read_text(),re.I)
+
 class Server(socketserver.TCPServer):
     def handle_error(self,*args):
         print('SMTP protocol failure',flush=True)
@@ -231,6 +300,7 @@ with Server(('127.0.0.1',18732),Sink) as server:
     try:
         run()
         alerts()
+        notices()
     except Exception as e:
         print('FAIL',mode,event,type(e).__name__,[x.lineno for x in traceback.extract_tb(e.__traceback__) if x.filename==__file__])
         raise SystemExit(1)

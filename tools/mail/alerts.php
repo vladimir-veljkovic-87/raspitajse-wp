@@ -36,12 +36,13 @@ fixture('pre_option_active_plugins',fn()=>['cmb2/init.php','woocommerce/woocomme
     'raspitajse-communications/raspitajse-communications.php']);
 fixture('pre_http_request',fn()=>new WP_Error('offline'));
 $expiryTest=str_starts_with($argv[1],'expiry-');
-if($expiryTest) fixture('wp_mail',static function($args){
+$noticeTest=str_starts_with($argv[1],'notice-');
+if($expiryTest || $noticeTest) fixture('wp_mail',static function($args){
     file_put_contents('/tmp/expiry-mails','1',FILE_APPEND);
     return $args;
 });
 fixture('pre_schedule_event',fn($pre,$event)=>class_exists(Evaluator::class,false) && in_array($event->hook,
-    $expiryTest?[Raspitajse_Communications_Job_Listing_Expiry::HOOK]:[Evaluator::HOOK,Evaluator::CONTINUATION_HOOK],true)?$pre:false,2);
+    $noticeTest?[Raspitajse_Communications_Employer_Job_Expiry_Notification::HOOK]:($expiryTest?[Raspitajse_Communications_Job_Listing_Expiry::HOOK]:[Evaluator::HOOK,Evaluator::CONTINUATION_HOOK]),true)?$pre:false,2);
 fixture('wp_job_board_pro_get_settings',fn()=>[
     'job_alert_notice_subject'=>'Čas {{alert_title}}',
     'job_alert_notice_content'=>'{{alert_title}} {{job_data}} {{newest_job_title}} {{newest_job_url}}',
@@ -97,6 +98,10 @@ function events_for($hook){
     return $rows;
 }
 $op=$argv[1];
+if ($noticeTest) {
+    require __DIR__.'/notices.php';
+    exit;
+}
 if ($expiryTest) {
     require __DIR__.'/expiry.php';
     exit;

@@ -1105,7 +1105,7 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
         );
         $key = self::claim_key( $job_id, $expiry_date );
 
-        if ( add_option( $key, $claim, '', 'no' ) ) {
+        if ( self::insert_claim( $key, $claim ) ) {
             return $claim;
         }
 
@@ -1115,7 +1115,7 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
         }
 
         if ( null === $snapshot ) {
-            return add_option( $key, $claim, '', 'no' )
+            return self::insert_claim( $key, $claim )
                 ? $claim
                 : self::error( 'already_claimed' );
         }
@@ -1133,9 +1133,22 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
             return self::error( 'already_claimed' );
         }
 
-        return add_option( $key, $claim, '', 'no' )
+        return self::insert_claim( $key, $claim )
             ? $claim
             : self::error( 'already_claimed' );
+    }
+
+    // A cached option miss must never permit an upsert over a live owner.
+    private static function insert_claim( $key, $claim ) {
+        global $wpdb;
+        $rows = $wpdb->query(
+            $wpdb->prepare(
+                "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+                $key,
+                maybe_serialize( $claim )
+            )
+        );
+        return 1 === $rows;
     }
 
     /**
@@ -1191,6 +1204,9 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
 
         $outcome = null;
         try {
+            // The previous owner may have delivered after our initial read.
+            wp_cache_delete( $job_id, 'post_meta' );
+            wp_cache_delete( $job_id, 'posts' );
             if ( ! self::is_eligible_job( $job_id, $tomorrow ) ) {
                 $outcome = self::outcome( 'skipped', true );
             } else {
@@ -1450,6 +1466,10 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
     private static function due_job_ids( $tomorrow ) {
         global $wpdb;
 
+        // Filter the canonical state() serialization before LIMIT. A different
+        // expiry revision must still be evaluated. PHP rechecks after claiming.
+        $revision = serialize( 'expiry_date' ) . serialize( $tomorrow )
+            . serialize( 'status' ) . serialize( self::STATUS_DELIVERED );
         $sql = $wpdb->prepare(
             "SELECT posts.ID
             FROM {$wpdb->posts} AS posts
@@ -1459,11 +1479,18 @@ final class Raspitajse_Communications_Employer_Job_Expiry_Notification {
             WHERE posts.post_type = 'job_listing'
                 AND posts.post_status = 'publish'
                 AND expiry.meta_value = %s
+                AND NOT EXISTS (
+                    SELECT 1 FROM {$wpdb->postmeta} AS sent
+                    WHERE sent.post_id = posts.ID AND sent.meta_key = %s
+                        AND BINARY sent.meta_value LIKE %s
+                )
             GROUP BY posts.ID
             ORDER BY MIN(expiry.meta_value) ASC, posts.ID ASC
             LIMIT %d",
             '_job_expiry_date',
             $tomorrow,
+            self::META_STATE,
+            '%' . $wpdb->esc_like( $revision ) . '%',
             self::BATCH_SIZE
         );
 
