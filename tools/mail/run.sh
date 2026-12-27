@@ -15,6 +15,7 @@ cd /fresh
 sed '/^php -d realpath_cache_size/,$d' tools/mobile/start.sh >/tmp/setup-site.sh
 source /tmp/setup-site.sh
 sed -e "/^fixture_filter('pre_wp_mail'/d" \
+    -e '/^require_once .*class-candidate-application-tracking.php/d' \
     -e "/^fixture_filter('pre_option_active_plugins'/i require '/fresh/tools/mail/config.php';" \
     -e "s/active_plugins',fn()=>\\[/active_plugins',fn()=>[...\\\$extra,/" \
     -e "s/get_settings',fn()=>\\[/get_settings',fn()=>[...\\\$templates,/" \

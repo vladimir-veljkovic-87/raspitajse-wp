@@ -76,13 +76,19 @@ def check(index,recipient,kind):
     sender=expected+'@example.invalid' if mode=='enabled' else (
         ('noreply-system' if expected=='system' else 'noreply')+'@stage.raspitajse.com')
     assert [a.addr_spec for a in m['From'].addresses]==[sender]
+    if mode=='enabled' and expected!='system':
+        assert m['From'].addresses[0].display_name==('Test' if custom else 'Čačak')
+    else:
+        assert 'Vaš' in m['From'].addresses[0].display_name
     assert ([a.addr_spec for a in m['Reply-To'].addresses] if m['Reply-To'] else [])==(['reply@example.invalid'] if custom else [])
     subject=str(m['Subject'])
-    assert subject==kind+' čćžšđ' if kind else 'Čačak' in subject and 'Password Reset' in subject
+    assert subject==kind+' čćžšđ' if kind else subject=='[Čačak] Password Reset'
     body=m.get_content()
     assert m.get_content_charset()=='utf-8' and ('Čćžšđ' in body if kind else 'action=rp' in body)
     assert not any(x in body for x in ('/tmp/','/fresh/','/uploads/','%PDF','{{'))
     assert ('rs_document=' in body)==(kind=='Prijava')
+    if kind=='Prijava':
+        assert 'object=' in body
     links=re.findall(r'https?://[^\s"<>]+',body)
     assert any(x.startswith('http://127.0.0.1:18731') for x in links)
     assert all(re.match(r'http://127\.0\.0\.1:18731(?:/|$)',x) or x=='http://www.w3.org/1999/xhtml' for x in links)

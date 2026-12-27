@@ -2,6 +2,8 @@
 if (!defined('ABSPATH') || wp_get_environment_type()!=='local' || !is_file('/tmp/rs2715-disposable')) exit;
 function trace_event($code) { file_put_contents('/tmp/events',$code."\n",FILE_APPEND); }
 if ($event==='hooks') {
+    if (class_exists('Raspitajse_Communications_Transport',false)!==($mode!=='absent')) exit;
+    if ($mode!=='absent' && Raspitajse_Communications_Transport::is_enabled()!==($mode==='enabled')) exit;
     $hooks=[];
     foreach (['wp_mail','wp_mail_from','wp_mail_from_name','phpmailer_init','pre_wp_mail'] as $hook) {
         foreach ($GLOBALS['wp_filter'][$hook]->callbacks as $prio=>$callbacks) {
@@ -20,7 +22,8 @@ add_action('phpmailer_init',function($m){
         !$m->SMTPAuth || $m->SMTPSecure!=='tls') exit;
     trace_event('smtp');
 },PHP_INT_MAX);
-add_action('wp_mail_failed',fn($e)=>trace_event($e->get_error_code()));
+add_action('wp_mail_failed',fn($e)=>trace_event(in_array($e->get_error_code(),['smtp_unconfigured','wp_mail_failed'],true)
+    ? $e->get_error_code() : 'unexpected_error'));
 add_action('wp_mail_succeeded',fn()=>trace_event('accepted'));
 if (in_array($event,['candidate','employer'],true)) {
     $password='Aa9'.bin2hex(random_bytes(12));
