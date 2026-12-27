@@ -1,18 +1,22 @@
-# Zadatak 2.74.4 — Zaštita obnovljenog oglasa pri istovremenom isteku
+# Zadatak 2.74.5 — Podsetnik poslodavcu dan pre isteka oglasa
 
-U vladimir-veljkovic-87/raspitajse-wp potvrdi feature/task-2.74.3-job-expiry na 0f7137891325bb90f1830ecf6d708c89e45cbc5b i nastavi na feature/task-2.74.4-expiry-race. Sačuvaj istoriju i postojeći rad.
+U vladimir-veljkovic-87/raspitajse-wp potvrdi polazište feature/task-2.74.4-expiry-race na 7e08247f4730c3ca8c693d68501fb9610decd70e. Radi na feature/task-2.74.5-expiry-notices. Sačuvaj istoriju i postojeći rad.
 
 ## Cilj
 
-U Raspitajse_Communications_Job_Listing_Expiry::run() provere owns_claim i is_due_job prethode wp_update_post. Test 2.74.3 obnavlja rok pre ponovne provere. Sada proveri šta se događa kada se obnova završi POSLE uspešne provere i PRE završnog upisa. Uspešno obnovljen oglas ne sme zbog stare odluke dobiti status expired.
+Dokaži da poslodavac dobija jedan podsetnik po oglasu i roku koji ističe sutra po kalendaru sajta. Iskoristi postojeće testove i dopuni samo nedostajuće dokaze. Ispravi potvrđene greške u projektnom dodatku bez promene poslovnih pravila.
 
-## Izvršenje
+## Lokalna implementacija i verifikacija
 
-1. Prati stvarni put obnove roka i promene statusa u projektnom kodu i WPJB. U izolovanom tools/mail okruženju sa pravim WordPressom i privremenom MariaDB koristi dva PHP procesa, zasebne konekcije i determinističku sinhronizaciju sa vremenskim ograničenjem. Na početnom SHA pokaži redosled čitanja, potvrđene obnove i upisa. Bez oslanjanja na sleep. Razdvoji simulirane korake od stvarne obnove.
-2. Ako se trka potvrdi, uvedi najmanju ciljanu zaštitu u projektnom dodatku koja vezuje odluku za sam upis. Pri upisu moraju važiti vlasništvo nad zaključavanjem, objavljen status i važeći dospeli rok. Još jedna odvojena provera ostavlja isti problem. Sačuvaj WordPress/WPJB prelaze statusa, potrebne hookove, invalidaciju keša i druga polja oglasa. Bez trajnih promena šeme, zaključavanja cele tabele ili dugih transakcija preko spoljnih poziva. Ako zaštita već postoji, dokaži je testom.
-3. Proveri obnovu i povlačenje oglasa pre upisa, preuzimanje zaključavanja od drugog procesa, dva konkurentna izvršenja, običan istek i ponavljanje. Proveri i obrnut redosled prema postojećim pravilima obnove. Potvrdi stanje iz nezavisne konekcije i svežeg WP procesa. Odbačena odluka ne sme izazvati prelaz u expired, lažni brojač uspeha ili mejl. Stvarni istek mora proizvesti tačno jedan očekivani prelaz. Proveri oslobađanje sopstvenog zaključavanja posle greške i očuvanje tuđeg.
-4. Ponovi 2.74.1–2.74.3, uključujući 50/1/0, zaštitu kandidata i Job Alerts, relevantne regresije i lint, git diff --check iz čistog checkouta završnog SHA. Dokumentuj komande i sanitizovane rezultate pre i posle. Ne menjaj poslovna pravila. Ako bezbedno rešenje zahteva promenu vendor koda ili nedokazane pretpostavke, prijavi PARTIAL i precizan razlog.
+1. U izolovanom tools/mail okruženju sa WordPressom, WPJB, Superio child, raspitajse-communications, privremenom MariaDB i lokalnim STARTTLS prijemnikom proveri raspitajse_employer_job_expiry_notice_evaluator. Više init ciklusa mora ostaviti jedan satni termin. Pokreni samo ciljani događaj kroz lokalni wp-cron.php i potvrdi sledeći termin i odsustvo paralelnih starih WPJB obaveštenja.
+2. Sa dva poslodavca proveri stvarne primaoce, pošiljaoca, sadržaj i vezu sa pravim oglasom, bez tuđih podataka ili poruka kandidatu. Pokrij sutrašnji rok, danas, juče, prekosutra, nedostajući i nevažeći datum, nacrt, istekli oglas i slučaj kada se lokalni datum razlikuje od UTC. Obnova pre obrade mora ukloniti stari povod, a novi rok omogućiti podsetnik kada dospe.
+3. Ponovi obradu istog roka i preklopi dva PHP procesa sa nezavisnim konekcijama. Dokaži odsustvo duplikata pri potvrđenom uspehu. Sa 51 dospelim oglasom proveri da ranije isporučeni zapisi ne blokiraju poslednji oglas u narednom prolazu. Ako se problem potvrdi, sačuvaj ograničenu obradu po prolazu i dodaj regresiju.
+4. Proveri eksplicitno SMTP odbijanje, prerani ponovni pokušaj, uspešan oporavak, najviše tri pokušaja i izlazak iz dozvoljenog perioda. Proveri stanje i zaključavanje po oglasu. Razdvoji nepoznat ishod slanja od potvrđenog odbijanja. Ne uvodi nova pravila ponavljanja.
 
-Commituj i pushuj feature granu, proveri udaljeni SHA i čisto stablo. Objavi datirani izveštaj 2.74.4 i ažuriraj reports/latest.md na codex-reports uz očuvanje istorije. Lokalni PASS zahteva dokaz ponašanja pri konkurentnom upisu i očuvane regresije.
+## Prihvatanje
 
-Samo lokalni sintetički podaci, izolovani Docker bez spoljne mreže i lokalni SMTP prijemnik za testove. Bez kompletnog inventara, SSH-a, staginga, produkcije, spoljnih poruka, tajni, ličnih podataka, izmena core/vendor koda, merge-a ili deploya.
+Iz čistog checkouta završnog SHA ponovi nove testove, regresije 2.74.1–2.74.4, relevantne provere komunikacija i privatnosti, lint i git diff --check. Dokumentuj komande, simulacije, stanja i očekivane i izmerene brojeve wp_mail poziva, SMTP pokušaja i prihvaćenih poruka. Lokalni PASS zahteva dokaze za sve navedene slučajeve. Za nedovršene provere prijavi PARTIAL sa razlogom.
+
+Commituj i pushuj feature granu, potvrdi udaljeni SHA i čisto stablo. Objavi datirani izveštaj 2.74.5 i ažuriraj reports/latest.md na codex-reports uz očuvanje istorije.
+
+Samo sintetički podaci u Dockeru bez spoljne mreže. Ne objavljuj adrese, sadržaj mejlova, tajne ili sirove logove. Bez kompletnog inventara, SSH-a, staginga, produkcije, spoljnih mejlova, promene serverskog rasporeda, core/vendor izmena, merge-a i deploya.
