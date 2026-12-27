@@ -1,6 +1,7 @@
 # Local browser regression
 
-The current -Profile command measures [filter result visibility](FILTER-PERFORMANCE.md).
+The current -Profile command measures [filter access and result visibility](FILTER-ACCESS.md).
+For [2.73.7](FILTER-PERFORMANCE.md) use the test commit documented there.
 For the historical [2.73.6 comparison](PERFORMANCE.md) use its documented test commit.
 
 From the clean repository root in PowerShell with Docker Desktop, the local raspitajse-data-readiness-2715 image, Node 24, Chrome and playwright-core 1.55.0 available to Node:
