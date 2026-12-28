@@ -1,37 +1,55 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.75.8 — Izvršivi nadzor prenosa i povratka za 22 staging putanje
-- Task ID: 2.75.8
-- Result: PASS
-- Recorded at (UTC): 2026-12-28T12:36:58Z
+- Task: Zadatak 2.75.9 — Operativna priprema staginga i odluka o terminu za backup
+- Task ID: 2.75.9
+- Result: PARTIAL
+- Recorded at (UTC): 2026-12-28T15:39:01Z
 - Source branch: feature/task-2.75.8-release-supervisor
 - Source HEAD: bf00de9681479558daf05e035d6f7383bb9b7616
 - Source working tree clean: YES
-- Staging deploy marker: NOT_MEASURED
+- Staging deploy marker: 8bba193a0c81813dc9d4c022f0fbe2b05f9640da
 - Staging environment: unavailable
 
-[Izveštaj 2.75.8](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261228T123658Z-zadatak-2_75_8.md)
+[Izveštaj 2.75.9](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261228T153901Z-zadatak-2_75_9.md)
 
-## Odluka
-PASS za lokalnu implementaciju i testove. Izolacija i backup nepotvrđeni. Deploy nije odobren. Specifikacija e432bb815a95b7c638acaf44d620978b1ac52a76. Polazište 7c313dae65cfa702afce54ac3ea2476bf316f539. [2.75.6](20261228T115350Z-zadatak-2_75_6.md) i [2.75.7](20261228T121856Z-zadatak-2_75_7.md). Commitovi 86dba8572599339cee1a0ceb681f31e0b4aa541a i bf00de9681479558daf05e035d6f7383bb9b7616. Udaljeni feature/task-2.75.8-release-supervisor potvrđen na drugom SHA. Radno stablo čisto.
+## Odluka za vlasnika
+PARTIAL. Lokalna priprema završena. Predlog je odobriti samo pripremu objekata i pomoćnika nakon potvrde okidača. Termin izolacije i kopije nije potvrđen. Deploy nije odobren.
 
-## Obuhvat
-deployment/release-supervisor-2758.sh, deployment/recover-changed-2754.sh, deployment/tests/supervisor-2758.sh i [uputstvo](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/bf00de9681479558daf05e035d6f7383bb9b7616/deployment/SUPERVISOR-2758.md). Podrazumevani poziv odbijen bez upisa. Izvršenje zahteva eksplicitnu odluku operatora. Nema automatskog povezivanja sa deploy skriptom.
+Specifikacija 2991194dc3b9dadb5943c2db6277af10e7de7647. [2.75.7](20261228T121856Z-zadatak-2_75_7.md), [2.75.8](20261228T123658Z-zadatak-2_75_8.md), [uputstvo](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/bf00de9681479558daf05e035d6f7383bb9b7616/deployment/SUPERVISOR-2758.md).
 
-Fiksni par 8bba193a0c81813dc9d4c022f0fbe2b05f9640da → 4340255ac3909ee3f3f83de864244e881c87f09c. Otisak plana iz izveštaja 6dc4b895 je 8a353d7976999924a9a205172b63eac41ea48bf491e05ebcb4518c0d33030726. Provera 17 odsustava, pet prethodnih sadržaja i režima, odsutnih template-jobs i wp-private-message. Odvojeni sirovi Git blobovi za 22 putanje. functions.php i style.css pripremljeni i provereni sa 0600 pre rsync i na cilju. Nema chmod nad checkoutom.
+## Izvršeno
+GitHub kandidat feature/task-2.75.2-hpos-restore potvrđen na 4340255ac3909ee3f3f83de864244e881c87f09c. Pomoćni commit bf00de9681479558daf05e035d6f7383bb9b7616 potvrđen na feature/task-2.75.8-release-supervisor. Tri lokalna fajla dobijena preko git cat-file blob iz deployment/ tog punog commita, ponovo pročitana i bajt-identična izvornim blobovima. SHA-256 u nastavku.
 
-Runner pa runtime, ekskluzivno objavljivanje nedostajućeg runtime fajla vezom bez zamene, provere vlasnika, inode-a, dozvola, sadržaja i fdinfo. Snapshot na staroj imenovanoj grani. Lokalna grana kandidata i origin referenca moraju unapred odgovarati novom SHA. Posle promene grane i prenosa svih fajlova objavljuju se manifest pa marker, zatim se primenjuje verify-changed-2755. Povratak preko zapečaćenih slotova, povratak prethodne grane i ponovna provera. Oslobađanje obrnutim redom. Kod 70 zahteva intervenciju uz zadržanu spoljnu izolaciju.
+```
+release-supervisor-2758.sh ddead804b0174f31eef105805d0300d6d4592b38f6010ea0c1021ce8ba262912
+recover-changed-2754.sh 2fcaea239b9957ce139572da63facc8842abf0da51b21001d4e4bc4b8af22551
+verify-changed-2755.sh cf230d9a7d845253f7032559d4d525dd215ff1d4c9cf080ca96756316058f21a
+```
 
-## Testovi
-Svež checkout, Docker --network none, stvarni Git objekti i lokalne reference, privremene kopije. Testna zamena samo naloga i fiksnih korena, rsync omotač za konkurenciju i greške. Nadzor bez /dev/fd i bez poziva Python-a ili dd. Stari Python verifikator korišćen samo u odvojenoj uporednoj regresiji. Priprema testnih direktorijuma ispravljena prema prethodnom opažanju 0755 i prisustvu assets/js.
+2026-12-28 15:38:01–15:38:12 UTC. Stroga provera poznatog ključa i profila, naloga, kanonskih korena, regularnog markera i HEAD-a pre i posle. Isti 8bba193a0c81813dc9d4c022f0fbe2b05f9640da na imenovanoj feature/task-2.71.3-wp-7.1.5-postdeploy-verifier. Stari commit dostupan. git switch postoji među ugrađenim komandama, nije pokrenut. Indeks regularan, bez index.lock. Nula izvršnih ili linkovanih standardnih hookova osim izuzetih .sample, bez podešenih core.hooksPath, filter.*, core.fsmonitor, core.attributesFile i core.sparseCheckout. Nema .git/info/attributes. U verzionisanim atributima oba commita lokalno nema filter=. Bez izvršavanja hookova i filtera.
 
-- PASS git diff --check od polazišta i bash -n nad deployment skriptama i testovima.
-- PASS odbijen podrazumevani poziv i sačuvana kolizija bez prenosa. Drugi proces nije dobio ni deljenu bravu između prenosa.
-- PASS 22/22, provera kandidata i dozvola. Prekid nakon 9, pogrešan režim izvora nakon 17 i namerna greška pariteta posle 22 vratili su prethodni HEAD, granu, marker, manifest, sadržaj, režime i odsustva uz proveru tracking reference. Nezavisno poređenje kopije posle uklanjanja zasebnog testnog uzroka greške verifikacije.
-- PASS zamena inode-a i neplanirani upis izazvali su intervenciju, bez prepisivanja neočekivanog sadržaja. Spoljna izolacija je odgovornost operatora.
-- PASS changed-recovery-2754, tri deployment harness regresije i compare-verifiers-2755 sa prihvatanjem čiste kopije i odbijanjem devet negativnih slučajeva.
+Za svih 245 dodavanja između Git commitova provereni samo metapodaci u repozitorijumu, uključujući prepreke na roditeljima. Nula postojećih odredišta ili prepreka, pa nema ni istoimenih ignorisanih kolizija. Ovo nije dokaz čistoće sadržaja checkouta. Nema osvežavanja indeksa, ponavljanja pregleda web stabla ili simulacija.
 
-## Otvoreno
-Potvrditi hPanel, granu, automatizaciju i sve pisce, termin i izolaciju. Posebno odobriti pribavljanje objekata i referenci bez promene checkouta, spoljne proverene alate, slot i prostor, stvarne lockove, okruženje, HPOS i konzistentnu proverenu kopiju svih slojeva. Provere putanja zahtevaju isključene spoljne pisce. Nema garancije automatskog povratka posle nasilnog prekida. Povratak koda ne vraća bazu ili priloge.
+## Odluke i prepreke
+| Faza i uslov | Dokaz | Ko i najmanji sledeći korak |
+|---|---|---|
+| Priprema Git | Na hostu nedostaju kandidat, lokalna grana i origin tracking ref | Vlasnik potvrđuje da priprema ne aktivira prenos. Codex uz odobrenje radi samo ciljani fetch iz uputstva bez tagova i promene checkouta, potvrđuje SHA i pravi lokalnu granu samo ako nedostaje. |
+| Priprema alata | deploy-tools i 2758 odsutni, kućni direktorijum vlasnika 0710 sa pravom upisa | Codex uz dozvolu kreira privatne direktorijume 0700 izvan weba i repozitorijuma. Samo navedene tri skripte u $HOME/deploy-tools/2758, 0600 za bash, bez linkova. Proveriti vlasnika, broj veza 1 i sva tri SHA-256 prema nezavisnim blobovima pre korišćenja. |
+| Termin izolacije | Nema potvrđenog autentifikovanog hPanel pristupa. Pisci i održavanje nepotvrđeni | Vlasnik šalje polja ispod, imenuje operatora i odobrava termin zasebno. |
+| Termin kopije | deploy-state je vlasnikov upisiv direktorijum 0755, recovery slot za fiksni par odsutan. Kvota, sadržaj postojećih kopija i aktuelni HPOS nepoznati | Operator potvrđuje kapacitet i privatno odredište. Slobodan slot za povratak koda nije backup. Predlog je šifrovano skladište van weba i repozitorijuma, pristup samo ovlašćenom operatoru, 14 dana uz produženje ako oporavak još traje. |
+| Kasniji deploy | Lokalna validacija 2.75.8, bez odobrenja aktivnog izvršenja | Nova odluka tek posle potvrde povratka, čistog checkouta, nepromenjenih referenci, prava 0600, slobodnog slota i ponovljene provere preduslova pod izolacijom. |
 
-Lokalna kopija report helpera prilagođena putanji i numeraciji bez serverskih provera. Bez SSH, ponovnog inventara, hostinga, privatnih podataka, stvarnog backupa, promene hPanela, merge-a ili deploya. Production touched: NO
+### Polja iz hPanela bez tajni
+- Git repozitorijum, grana, relativni staging cilj, auto-deploy uključen/isključen, drugi okidači i ko ih pauzira. Bez URL-ova i ključeva.
+- Staging cron po nameni, rasporedu, statusu i mogućnosti pauze, bez komandi. Auto-update za jezgro, dodatke i teme. Režim održavanja, da li blokira web, API i administratore, izuzeci i odgovorno lice.
+- Preostali prostor i inode kvota, veličina potrebne kopije, datum poslednje kopije, učestalost, zadržavanje, zasebna pokrivenost staging baze, javnog stabla i privatnih priloga, mogućnost izdvojenog vraćanja. Bez sadržaja kopija.
+
+### Poseban termin, bez izvršenja sada
+1. Pauzirati Git automatizaciju i CI za prenose, zatim auto-update i ručne izmene. Ograničiti web, API i administratore za nove upise. Zaustaviti cron, WP-Cron i Action Scheduler za pozadinske upise, sačekati završetak aktivnih poslova i potvrditi blokadu pošte, plaćanja i integracija. Održavanje samo po sebi ne zaustavlja CLI ili redove.
+2. Uz odobrenje preuzeti runner pa runtime bez čekanja i ponoviti identitet. Potvrditi staging okruženje i tačnu staging bazu, autoritativno HPOS skladište, sinhronizaciju i zaostatke. Proveriti pokrivenost privatnih priloga i njihove veze bez iznošenja podataka. Pod istom izolacijom snimiti kod i stanje, bazu i oba skupa fajlova. Proveriti manifest, otiske i povratak istog preseka na izdvojenom odredištu.
+3. Pri neslaganju stati, ne nastavljati ka deployu. Neispravnu kopiju odbaciti kao dokaz. Ako integritet nije siguran zadržati spoljnu izolaciju, sačuvati dokaze i uključiti operatora. Povratak svih slojeva samo uz odobrenje. Posle potvrde integriteta otpustiti runtime pa runner, proveriti zaštite, postepeno vratiti pristup, kontrolisane poslove pa prethodno odobrenu automatizaciju. Ne puštati zaostatke ili spoljne efekte automatski.
+
+### Predlog odobrenja, još nije dato
+„Potvrđujem da priprema neće pokrenuti automatski deploy. Odobravam samo ciljani unos kandidata 4340255a u staging Git repozitorijum, pripremu njegovih referenci bez promene checkouta i postavljanje tri proverene skripte iz bf00de96 u privatni deploy-tools/2758. Bez izvršavanja skripti, izolacije, backupa, promene sajta ili deploya.”
+
+Samo izveštaj putem lokalno prilagođenog helpera bez runtime proba. Nema serverskih upisa, serverskog fetch-a, prebacivanja grana, prenosa skripti, aktivnih lockova, PHP-a, WP-CLI, čitanja konfiguracije WordPressa, baze, logova ili privatnih dokumenata, izmene hPanela, backupa, merge-a ili deploya. Production touched: NO
