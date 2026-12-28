@@ -29,7 +29,7 @@ lock(){
     local path=$1 fd=$2
     regular "$path"
     if [[ $fd == 8 ]]; then exec 8<"$path"; else exec 9<"$path"; fi
-    [[ /dev/fd/$fd -ef $path ]] || fail descriptor
+    [[ /dev/fd/$fd -ef $path || /proc/self/fd/$fd -ef $path ]] || fail descriptor
     flock -xn "$fd" || fail busy
 }
 lock /tmp/raspitajse-staging-owned-cron-runner.lock 8
