@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $PWD == /fresh && -f /.dockerenv && $(ls /sys/class/net) == lo && ! -e /dev/fd ]]
+case ${1:-original} in
+    original) supervisor=release-supervisor-2758; flag=--execute-isolated-backed-up-approved;;
+    staging-only) supervisor=release-supervisor-27511; flag=--approve-isolated-staging-deploy-without-full-backup;;
+    *) exit 2;;
+esac
 d=$(mktemp -d)
 trap 'rm -rf -- "$d"' EXIT
 old=8bba193a0c81813dc9d4c022f0fbe2b05f9640da
@@ -12,7 +17,7 @@ state=$d/deploy-state
 tools=$d/deploy-tools/2758
 mkdir -p "$site" "$tools" "$state" "$d/bin"
 git clone -q --shared --no-checkout . "$repo"
-for f in release-supervisor-2758 recover-changed-2754 verify-changed-2755; do
+for f in "$supervisor" recover-changed-2754 verify-changed-2755; do
     sed "s|^home=.*|home=$d|;s|== u601262303|== $(id -un)|;s|/tmp/raspitajse-staging-|$d/raspitajse-staging-|g;s|/tmp/.rs-runtime|$d/.rs-runtime|" "deployment/$f.sh" >"$tools/$f.sh"
 done
 cd "$repo"
@@ -63,13 +68,42 @@ run(){
     export CASE=$1
     echo 0 >"$d/count"
     rc=0
-    bash "$tools/release-supervisor-2758.sh" "${@:2}" >"$d/log" 2>&1 || rc=$?
+    bash "$tools/$supervisor.sh" "${@:2}" >"$d/log" 2>&1 || rc=$?
     tail -5 "$d/log"
     for l in "$d"/raspitajse-staging-*.lock; do flock -xn "$l" true; done
 }
 run default
 [[ $rc == 2 && ! -e $d/raspitajse-staging-runtime.lock ]]
-flag=--execute-isolated-backed-up-approved
+if [[ $supervisor == release-supervisor-27511 ]]; then
+    run legacy --execute-isolated-backed-up-approved
+    [[ $rc == 2 && ! -e $d/raspitajse-staging-runtime.lock ]]
+    echo PASS-default-and-legacy-denied
+    mv "$site" "$d/alternate"
+    ln -s "$d/alternate" "$site"
+    run wrong-target "$flag"
+    [[ $rc != 0 && ! -e $d/raspitajse-staging-runtime.lock ]]
+    unlink "$site"
+    mv "$d/alternate" "$site"
+    echo PASS-wrong-target
+    for name in owned-cron-runner runtime; do
+        lock=$d/raspitajse-staging-$name.lock
+        [[ -e $lock ]] || touch "$lock"
+        exec 7<"$lock"
+        flock -xn 7
+        rc=0
+        bash "$tools/$supervisor.sh" "$flag" 7<&- >"$d/log" 2>&1 || rc=$?
+        [[ $rc != 0 && ! -e $state/recovery-$old-$new ]]
+        exec 7<&-
+        flock -xn "$lock" true
+        echo "PASS-busy-$name"
+    done
+    git update-ref "refs/remotes/origin/$branch" "$old" "$new"
+    run wrong-sha "$flag"
+    [[ $rc != 0 && ! -e $state/recovery-$old-$new && $(cat "$d/count") == 0 ]]
+    git update-ref "refs/remotes/origin/$branch" "$new" "$old"
+    inventory | cmp - "$d/prior"
+    echo PASS-wrong-sha
+fi
 echo collision >"$site/${paths[0]}"
 run collision "$flag"
 [[ $rc != 0 && $(cat "$site/${paths[0]}") == collision && $(cat "$d/count") == 0 ]]
