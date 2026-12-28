@@ -16,7 +16,8 @@ snap=$state/recovery-$old-$new
 fail(){ echo "FAIL recovery: $1" >&2; exit 1; }
 [[ $(id -un) == u601262303 && $HOME == "$home" ]] || fail identity
 [[ ${2:-} == "$old" && ${3:-} == "$new" ]] || fail pair
-[[ ( $1 == snapshot && $# == 3 ) || ( $1 == restore && $# == 4 && $4 =~ ^[0-9a-f]{64}$ ) ]] || fail arguments
+[[ ( $1 == snapshot && $# == 3 ) || ( $1 == restore && $# == 4 && $4 =~ ^[0-9a-f]{64}$ ) ||
+   ( $1 == check-locks && $# == 3 && ${RECOVERY_MODE:-} == inherited ) ]] || fail arguments
 for root in "$site" "$state" "$repo" "$repo/.git"; do
     [[ -d $root && $(realpath -e "$root") == "$root" ]] || fail root
 done
@@ -51,6 +52,7 @@ lock(){
 }
 lock /tmp/raspitajse-staging-owned-cron-runner.lock 8
 lock /tmp/raspitajse-staging-runtime.lock 9
+if [[ $1 == check-locks ]]; then exit 0; fi
 cd "$repo"
 head=$(git rev-parse --verify HEAD)
 [[ $head == "$old" || $head == "$new" ]] || fail head
@@ -89,7 +91,11 @@ for p in "${paths[@]}"; do
     done
     files+=("$site/$p")
     blob=$(git show "$new:$p" | hash)
-    expected+=("644:$blob")
+    mode=644
+    if [[ ${RECOVERY_MODE:-} == inherited && ${RECOVERY_PROFILE:-} == report2757 && ( $p == wp-content/themes/superio-child/functions.php || $p == wp-content/themes/superio-child/style.css ) ]]; then
+        mode=600
+    fi
+    expected+=("$mode:$blob")
 done
 comm=wp-content/plugins/raspitajse-communications
 tree=$(git ls-tree -r --name-only "$new" -- "$comm")
