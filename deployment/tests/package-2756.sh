@@ -33,5 +33,6 @@ mv combined drill
 bash -n drill
 if grep -En '[<>]\(' drill; then exit 3; fi
 cd "$t"
+chmod 700 old new
 tar -czf /out/both.tgz old new
 sha256sum /out/both.tgz
