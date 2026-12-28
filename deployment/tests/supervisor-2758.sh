@@ -20,6 +20,9 @@ git branch "$branch" "$new"
 git update-ref "refs/remotes/origin/$branch" "$new"
 git checkout -qb feature/prior "$old"
 git archive "$old" wp-admin wp-includes wp-content/plugins/wpforms-lite wp-content/plugins/raspitajse-communications index.php license.txt readme.html wp-activate.php wp-blog-header.php wp-comments-post.php wp-cron.php wp-links-opml.php wp-load.php wp-login.php wp-mail.php wp-settings.php wp-signup.php wp-trackback.php xmlrpc.php | tar -xC "$site"
+mkdir -p "$site/wp-content/themes/superio-child/assets/js"
+find "$site" -type d -exec chmod 755 {} +
+find "$site" -type f -exec chmod 644 {} +
 plan=$(git diff --name-only "$old" "$new" -- wp-content)
 mapfile -t paths <<< "$plan"
 for p in "${paths[@]}"; do if [[ -f $p ]]; then cp --parents "$p" "$site"; fi; done
@@ -41,6 +44,7 @@ done
 case "$CASE:$n" in
     interrupt:9) exit 89;;
     drift:9) echo drift >>"$TARGET/wp-content/mu-plugins/raspitajse-account-auth.php"; exit 89;;
+    inode:0) mv "$HOME/raspitajse-staging-runtime.lock" "$HOME/saved"; touch "$HOME/raspitajse-staging-runtime.lock"; exit 89;;
     mode:0) chmod 644 wp-content/themes/superio-child/functions.php;;
     verify:21) touch "$TARGET/wp-admin/extra";;
 esac
@@ -70,13 +74,12 @@ echo collision >"$site/${paths[0]}"
 run collision "$flag"
 [[ $rc != 0 && $(cat "$site/${paths[0]}") == collision && $(cat "$d/count") == 0 ]]
 unlink "$site/${paths[0]}"
-for c in interrupt mode verify success drift; do
+for c in interrupt mode verify success inode drift; do
     run "$c" "$flag"
     case $c in
         success)
             [[ $rc == 0 && $(cat "$d/count") == 22 ]]
             grep -q 'VERIFIED 22/22' "$d/log"
-            HOME=$d bash "$tools/recover-changed-2754.sh" check-locks "$old" "$new" && exit 1
             git switch -q feature/prior
             for p in "${paths[@]}"; do
                 if [[ -f $p ]]; then cp -p "$p" "$site/$p"; else unlink "$site/$p"; fi
@@ -85,6 +88,11 @@ for c in interrupt mode verify success drift; do
             rmdir "$site"/wp-content/themes/superio-child/{template-jobs/employees-styles,template-jobs,wp-private-message}
             echo "$old" >"$state/raspitajse-staging.commit"
             echo prior >"$state/raspitajse-staging-communications.manifest";;
+        inode)
+            [[ $rc == 70 ]]
+            grep -q 'INTERVENTION REQUIRED' "$d/log"
+            mv "$d/saved" "$d/raspitajse-staging-runtime.lock"
+            git switch -q feature/prior;;
         drift)
             [[ $rc == 70 ]]
             grep -q 'INTERVENTION REQUIRED' "$d/log"

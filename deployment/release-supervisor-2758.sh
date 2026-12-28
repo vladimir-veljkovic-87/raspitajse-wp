@@ -25,7 +25,7 @@ regular(){ [[ ! -L $1 && -f $1 && -O $1 && $(stat -c %h "$1") == 1 ]]; }
 sha(){ sha256sum | cut -c1-64; }
 stamp(){
     regular "$1" || exit 41
-    stat -c %d:%i:%a "$1"
+    stat -c %d:%i:%a:%y:%z "$1"
     sha <"$1"
 }
 for f in "$tools"/{release-supervisor-2758,recover-changed-2754,verify-changed-2755}.sh; do regular "$f"; done
@@ -79,6 +79,11 @@ metadata(){
 }
 rollback(){
     locks
+    # Never let restore mistake an untouched slot collision for our write.
+    local j
+    for ((j=started; j<22; j++)); do
+        check "$site/${paths[j]}" "${before[j]}" "${mode[j]}"
+    done
     recover restore "$seal"
     if [[ $(git rev-parse HEAD) == "$new" ]]; then
         identity "$new" "$branch"
@@ -150,6 +155,7 @@ seal=$(recover snapshot)
 echo "SNAPSHOT $seal"
 baseline
 locks
+started=0
 armed=yes
 git -c core.hooksPath=/dev/null switch --no-overwrite-ignore "$branch"
 identity "$new" "$branch"
@@ -164,6 +170,7 @@ for i in "${!paths[@]}"; do
     esac
     parents "$p" after
     check "$site/$p" "${before[i]}" "${mode[i]}"
+    started=$((i+1))
     (cd "$src"; rsync -a --checksum --no-times -- "$p" "$site/$p")
     check "$site/$p" "${after[i]}" "${mode[i]}"
     echo "TRANSFER $((i+1))"
