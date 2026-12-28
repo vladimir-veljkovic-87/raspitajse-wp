@@ -28,6 +28,23 @@ regular(){
 lock(){
     local path=$1 fd=$2
     regular "$path"
+    if [[ ${RECOVERY_MODE:-standalone} == inherited ]]; then
+        # fdinfo is per open file description. A competing lock on the
+        # same inode, an unlocked duplicate open or a read lock cannot pass.
+        [[ /proc/self/fd/$fd -ef $path ]] || fail descriptor
+        local tag seq kind advisory access pid object start end extra
+        while read -r tag seq kind advisory access pid object start end extra; do
+            if [[ $tag == lock: && $kind == FLOCK && $advisory == ADVISORY &&
+                  $access == WRITE && $start == 0 && $end == EOF && -z $extra &&
+                  ${object##*:} == "$(stat -c %i "$path")" ]]; then
+                regular "$path"
+                [[ /proc/self/fd/$fd -ef $path ]] || fail descriptor
+                return
+            fi
+        done <"/proc/self/fdinfo/$fd"
+        fail unlocked
+    fi
+    [[ ${RECOVERY_MODE:-standalone} == standalone ]] || fail mode
     if [[ $fd == 8 ]]; then exec 8<"$path"; else exec 9<"$path"; fi
     [[ /dev/fd/$fd -ef $path || /proc/self/fd/$fd -ef $path ]] || fail descriptor
     flock -xn "$fd" || fail busy
