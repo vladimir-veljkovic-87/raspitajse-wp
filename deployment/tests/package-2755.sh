@@ -34,6 +34,7 @@ for file in recover-changed-2754 verify-changed-2755; do
     if grep -Eq 'u601262303|/home/|public_html|/tmp/raspitajse-staging-' "$d/$file"; then exit 2; fi
 done
 cp deployment/tests/drill-2755.sh "$d/drill"
+if grep -En '[<>]\(' "$d"/{drill,recover-changed-2754,verify-changed-2755}; then exit 3; fi
 for script in "$d"/{drill,recover-changed-2754,verify-changed-2755}; do bash -n "$script"; done
 [[ $(du -sk "$d" | cut -f1) -lt 8192 ]]
 [[ -z $(find "$d" ! -type d ! -type f -print -quit) ]]

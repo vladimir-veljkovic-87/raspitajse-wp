@@ -34,7 +34,9 @@ git add -f .
 git commit -qm after
 b=$(git rev-parse HEAD)
 git update-ref "refs/remotes/origin/$branch" "$b"
-mapfile -t plan < <(git diff --no-renames --name-only "$a" "$b" -- wp-content)
+# Process substitution opens /dev/fd/N, which is absent in the hosting jail.
+changed_paths=$(git diff --no-renames --name-only "$a" "$b" -- wp-content)
+mapfile -t plan <<< "$changed_paths"
 [[ ${#plan[@]} == 22 ]]
 sed "s/^old=.*/old=$a/; s/^new=.*/new=$b/" "$d/recover-changed-2754" >"$d/recover"
 sed "s/^old=.*/old=$a/; s/^new=.*/new=$b/" "$d/verify-changed-2755" >"$d/verify"
