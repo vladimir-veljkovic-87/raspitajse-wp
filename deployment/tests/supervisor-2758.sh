@@ -92,14 +92,14 @@ if [[ $supervisor == release-supervisor-27511 ]]; then
         flock -xn 7
         rc=0
         bash "$tools/$supervisor.sh" "$flag" 7<&- >"$d/log" 2>&1 || rc=$?
-        [[ $rc != 0 && ! -e $state/recovery-$old-$new ]]
+        [[ $rc == 71 && ! -e $state/recovery-$old-$new ]]
         exec 7<&-
         flock -xn "$lock" true
         echo "PASS-busy-$name"
     done
     git update-ref "refs/remotes/origin/$branch" "$old" "$new"
     run wrong-sha "$flag"
-    [[ $rc != 0 && ! -e $state/recovery-$old-$new && $(cat "$d/count") == 0 ]]
+    [[ $rc == 73 && ! -e $state/recovery-$old-$new && $(cat "$d/count") == 0 ]]
     git update-ref "refs/remotes/origin/$branch" "$new" "$old"
     inventory | cmp - "$d/prior"
     echo PASS-wrong-sha

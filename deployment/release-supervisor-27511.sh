@@ -29,7 +29,7 @@ stamp(){
     stat -c %d:%i:%a:%y:%z "$1"
     sha <"$1"
 }
-for f in "$tools"/{release-supervisor-2758,recover-changed-2754,verify-changed-2755}.sh; do regular "$f"; done
+for f in "$tools"/{release-supervisor-27511,recover-changed-2754,verify-changed-2755}.sh; do regular "$f"; done
 export RECOVERY_MODE=inherited RECOVERY_PROFILE=report2757
 recover(){ bash "$tools/recover-changed-2754.sh" "$1" "$old" "$new" "${@:2}"; }
 locks(){
@@ -116,7 +116,7 @@ trap finish EXIT
 trap 'exit 72' INT TERM HUP
 r0=$(stamp "$runner")
 exec 8<"$runner"
-flock -xn 8
+flock -xn -E 71 8
 if [[ ! -e $runtime ]]; then
     [[ ! -L $runtime ]]
     private=$(mktemp /tmp/.rs-runtime.XXXXXXXXXX)
@@ -125,10 +125,11 @@ if [[ ! -e $runtime ]]; then
 fi
 t0=$(stamp "$runtime")
 exec 9<"$runtime"
-flock -xn 9
+flock -xn -E 71 9
 locks
 prior=$(git symbolic-ref --short HEAD)
 [[ $prior == feature/* || $prior == staging ]]
+[[ $(git rev-parse "refs/remotes/origin/$branch") == "$new" ]] || exit 73
 identity "$old" "$prior"
 initial=$(metadata)
 plan=$(git diff --no-renames --name-only "$old" "$new" -- wp-content)
