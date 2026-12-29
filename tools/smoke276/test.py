@@ -80,6 +80,12 @@ assert query(f"""SELECT COUNT(*) FROM rs2715_posts p JOIN rs2715_postmeta m ON m
  WHERE p.ID={app} AND p.post_author={candidate} AND p.post_type='job_applicant'
  AND m.meta_key='_applicant_job_id' AND m.meta_value='{job}'""")==b'1'
 print('PASS job page and application bound to candidate and job')
+import os
+if os.getenv('SMOKE_BROWSER') == '1':
+    query("DELETE FROM rs2715_usermeta WHERE meta_key='session_tokens'")
+    assert query("SELECT COUNT(*) FROM rs2715_usermeta WHERE meta_key='session_tokens'")==b'0'
+    assert query("SELECT COUNT(*) FROM rs2715_posts WHERE post_type='private_message'")==b'0'
+    raise SystemExit(0)
 assert 'rs_application' not in get(2,'/?pagename=prijave&job_id='+job)
 assert query(f"SELECT COUNT(*) FROM rs2715_posts WHERE post_type='job_listing' AND post_author={other}")==b'0'
 # Same application, with fresh tokens belonging to the other account.

@@ -20,4 +20,16 @@ while read -r path; do
     printf '%s  %s\n' "${hash%% *}" "$path"
 done <<<"$paths" | docker exec -i "$id" sha256sum -c --quiet -
 echo 'PASS isolated candidate 22/22'
-docker exec "$id" bash tools/smoke276/start.sh
+if [[ ${1:-} == browser ]]; then
+    export RS_CONTAINER=$id
+    docker exec -d -e SMOKE_BROWSER=1 "$id" bash -c 'bash tools/smoke276/start.sh >/tmp/prep 2>&1'
+    for i in {1..40}; do
+        if docker exec "$id" test -f /tmp/browser-ready; then break; fi
+        sleep 1
+    done
+    docker exec "$id" test -f /tmp/browser-ready
+    node tools/smoke276/browser.cjs "${2:?evidence directory}"
+    docker exec "$id" bash -c '! grep -Ei "PHP (Fatal|Parse|Warning)|Uncaught|database error" /tmp/server >/dev/null'
+else
+    docker exec "$id" bash tools/smoke276/start.sh
+fi

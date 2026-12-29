@@ -25,3 +25,7 @@ server=$!
 trap 'kill "$server" "$pid" 2>/dev/null || true; wait || true' EXIT
 sleep 1
 python3 tools/smoke276/test.py
+if [[ ${SMOKE_BROWSER:-} == 1 ]]; then
+    touch /tmp/browser-ready
+    wait "$server"
+fi
