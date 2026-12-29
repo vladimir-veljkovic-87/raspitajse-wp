@@ -1,35 +1,34 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.75.11 — Priprema staging deploya bez punog backupa
-- Task ID: 2.75.11
+- Task: Zadatak 2.75.12 — Kontrolisani deploy koda na stage.raspitajse.com
+- Task ID: 2.75.12
 - Result: PASS
-- Recorded at (UTC): 2026-12-28T21:10:24Z
-- Source branch: feature/task-2.75.11-staging-code-rollback
-- Source HEAD: 857f14857bc202229345afa5b0017ad9166a9d9f
+- Recorded at (UTC): 2026-12-29T20:06:35Z
+- Source branch: feature/task-2.75.12-runner-lock
+- Source HEAD: 521f5abba699d4b6a719412d46e75f9eb9095351
 - Source working tree clean: YES
-- Staging deploy marker: unavailable
+- Staging deploy marker: 4340255ac3909ee3f3f83de864244e881c87f09c
 - Staging environment: unavailable
 
-[Izveštaj 2.75.11](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261228T211024Z-zadatak-2_75_11.md)
+[Izveštaj 2.75.12](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261229T200635Z-zadatak-2_75_12.md)
 
-## Odluka
-PASS samo za lokalnu pripremu. Pun backup staginga i izdvojena proba vraćanja stvarnih podataka imaju status WAIVED_BY_OWNER. Nisu izvršeni. Nema odobrenja za brisanje podataka, postavljanje alata ili deploy.
+## Ishod
+PASS samo za prenos koda na stage.raspitajse.com. Termin 29.12.2026. 21:04:19–22:04:19 Europe/Belgrade. Supervisor pokrenut jednom u 21:05:37, izlaz 0 u 21:05:49. Nezavisna provera na serveru završena u 21:05:50. Vlasnik je operator i hitni kontakt putem razgovora i zadržava izolaciju.
 
-Revidirana specifikacija 8a38d9bef8f165971ca575aeaf27d25bf6d8911d zamenjuje 8cc28eb3. Polazište bf00de9681479558daf05e035d6f7383bb9b7616 i [izveštaj 2.75.10](20261228T161116Z-zadatak-2_75_10.md). Potvrđena udaljena pomoćna grana feature/task-2.75.11-staging-code-rollback na 857f14857bc202229345afa5b0017ad9166a9d9f. Fiksni par 8bba193a0c81813dc9d4c022f0fbe2b05f9640da → 4340255ac3909ee3f3f83de864244e881c87f09c.
+## Instalacija i odobrenje
+Faza A potvrđena. Supervisor iz 857f14857bc202229345afa5b0017ad9166a9d9f, SHA-256 3728e9e9ff05cb846e59c474bfd91f7f16b7a14f02367cf0c8fe43e30a6571a4. Provereni recovery, verifier, spoljni runner i guard. Vlasnik je zamenio cron stavku. Jednokratni izuzetak je dokumentovan u deployment/SUPERVISOR-27511.md i deployment/OWNED-CRON-27512.md na pomoćnoj grani 521f5abba699d4b6a719412d46e75f9eb9095351. git diff --check PASS. Bez izmene izvršnog supervisora ili sadržaja oba commita. Pomoćna grana nije deployovana.
 
-## Alat
-[deployment/release-supervisor-27511.sh](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/857f14857bc202229345afa5b0017ad9166a9d9f/deployment/release-supervisor-27511.sh) SHA-256 3728e9e9ff05cb846e59c474bfd91f7f16b7a14f02367cf0c8fe43e30a6571a4. Originalni supervisor, uputstvo i pomoćnici nepromenjeni. Dodato [uputstvo za vlasnika](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/857f14857bc202229345afa5b0017ad9166a9d9f/deployment/SUPERVISOR-27511.md) i proširena deployment/tests/supervisor-2758.sh.
+## Izolacija i preduslovi
+- Fizička odvojenost cache-a i nezavisna odlazna mrežna blokada NEPOTVRĐENE. Vlasnik prihvata procesnu izolaciju samo za ovaj prenos. Operater potvrdio isključena automatska ažuriranja, nepovezanu Git integraciju i odsustvo drugih poznatih izvršilaca. Nema vidljivih konkurentnih radnika. Normalan runner odbija obe feature grane pre PHP-a i preskače rad pod zauzetom bravom.
+- Originalni .htaccess sačuvan van web prostora. Izolacioni SHA-256 de624218611dfa0133e4c6b100f4bab351a06d599d295caff168780508cbad18, isti inode i ctime pre i posle. Statička provera bezuslovnog pravila i 15 PHP putanja. Tri statička HTTP odgovora pre i tri posle sa 403 i očekivanom oznakom. Bez zahteva ka PHP-u.
+- Staging baza i oba URL-a potvrđeni read-only. HPOS autoritativan, sinhronizacija isključena. Tri istorijska odstupanja prihvaćena samo za prenos. Devet dospelih poslova bez pokušaja, aktivnih poslova i rezervacija 0. Bez pokretanja reda. Provereni slobodan prostor, slot, Git reference, čisto stanje, hookovi, filteri, 245 novih putanja bez kolizija i otisak plana.
 
-Nova skripta prihvata samo eksplicitni argument --approve-isolated-staging-deploy-without-full-backup. Zadržava fiksni staging profil, identitet, redosled runner pa runtime, provere nasleđenih deskriptora, otiske plana i stanja, 22 putanje i 0600 za functions.php i style.css. Ograničeni snimak čuva kod, prisustvo roditelja, marker i manifest. Ne vraća bazu, uploads ni privatne priloge.
+## Prenos i oporavak
+- Pre prenosa feature/task-2.71.3-wp-7.1.5-postdeploy-verifier, HEAD i marker 8bba193a0c81813dc9d4c022f0fbe2b05f9640da.
+- Posle prenosa feature/task-2.75.2-hpos-restore, čist checkout, HEAD i marker 4340255ac3909ee3f3f83de864244e881c87f09c. Verifier PASS. Nezavisna provera bajtova i dozvola 22/22, functions.php i style.css 0600. Manifest odgovara commitu i izračunatom communications SHA-256 2202c43389ed53fb9708f7e9bdd5dfb31998246c40dd32ffe65137edc152fa7f.
+- Runner pa ekskluzivno kreirana runtime brava. Oslobođene obrnutim redom. Obe potvrđene slobodne ponovnim neblokirajućim zaključavanjem i oslobađanjem. Identitet runner brave očuvan.
+- Sačuvan ograničeni snimak koda i metapodataka. Seal 4887a00fbaf0067f90e11352517979ebd89975f7e5f8ff7c1d6a1e78dc241c1b. Rollback nije bio potreban. Pun backup i proba vraćanja podataka WAIVED_BY_OWNER.
 
-## Provere
-Svež checkout u Dockeru bez mreže, privremene kopije, stvarni Git objekti, bez /dev/fd. PASS git diff --check, bash -n i čist checkout. Prva proba otkrila je referencu na staro ime pri proveri fajla. Ispravljeno u završnom commitu, uz proveru izlaza 71 za zauzete brave i 73 za pogrešnu tracking referencu.
-
-- PASS nova varijanta odbija poziv bez odobrenja, stari argument, symlink umesto cilja, pogrešan SHA i zauzeće svake brave.
-- PASS oba profila odbijaju koliziju, potvrđuju 22/22 i vraćaju kod posle prekida na 9, pogrešne dozvole izvora i neuspešne provere posle 22. Provereni Git identitet, prethodna odsustva, sadržaj, dozvole, marker i manifest.
-- PASS oba profila zahtevaju intervenciju i očuvanje spoljne izolacije pri zameni inode-a brave ili neočekivanoj izmeni. Završni izlaz 0.
-
-## Granice i naredne odluke
-Vlasnik posebno odobrava prenos novog alata i posebno izolovani staging deploy bez punog backupa. Mora imenovati operatora, potvrditi odvojenost od produkcije, blokirati sve pisce i spoljne efekte, potvrditi bazu i HPOS bez migracija ili pokretanja WordPressa. Pri neizvesnom integritetu održati izolaciju. Ponovno otvaranje samo posle potvrde integriteta i zaštita uz odluku vlasnika.
-
-Lokalno prilagođen report helper za putanju i numeraciju bez serverskih provera. Bez SSH, hPanela, stvarnih podataka, inventara, serverskih izmena, merge-a ili deploya. Production touched: NO
+## Runtime i ponovno otvaranje
+Staging ostaje izolovan. Bez pokretanja WordPressa, migracija, poslovnih upisa i puštanja poslova. Runtime i zaštita podataka nisu provereni u ovom prenosu. Zahtevaju zasebno odobrenje i pune zaštite. Otvaranje zahteva odluku vlasnika. Lokalno prilagođen report helper za putanju, numeraciju i direktno potvrđen marker bez runtime probe.
+Production touched: NO
