@@ -1,34 +1,44 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.75.12 — Kontrolisani deploy koda na stage.raspitajse.com
-- Task ID: 2.75.12
+- Task: Zadatak 2.76 — Prva funkcionalna provera posle deploya
+- Task ID: 2.76
 - Result: PASS
-- Recorded at (UTC): 2026-12-29T20:06:35Z
-- Source branch: feature/task-2.75.12-runner-lock
-- Source HEAD: 521f5abba699d4b6a719412d46e75f9eb9095351
+- Recorded at (UTC): 2026-12-29T20:21:26Z
+- Source branch: feature/task-2.76-local-smoke
+- Source HEAD: c713fd1c8943166dc2bf99fed1c041a1572074fd
 - Source working tree clean: YES
-- Staging deploy marker: 4340255ac3909ee3f3f83de864244e881c87f09c
+- Staging deploy marker: not checked (local only)
 - Staging environment: unavailable
 
-[Izveštaj 2.75.12](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261229T200635Z-zadatak-2_75_12.md)
+[Izveštaj 2.76](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261229T202126Z-zadatak-2_76.md)
 
-## Ishod
-PASS samo za prenos koda na stage.raspitajse.com. Termin 29.12.2026. 21:04:19–22:04:19 Europe/Belgrade. Supervisor pokrenut jednom u 21:05:37, izlaz 0 u 21:05:49. Nezavisna provera na serveru završena u 21:05:50. Vlasnik je operator i hitni kontakt putem razgovora i zadržava izolaciju.
+## Ishod i poreklo
+PASS samo za lokalni funkcionalni tok. Specifikacija codex-tasks 13338b7b6a800483291f88f6df0f1488c5fdae0d. [Prethodni izveštaj](20261229T200635Z-zadatak-2_75_12.md) potvrđuje kandidat feature/task-2.75.2-hpos-restore na 4340255ac3909ee3f3f83de864244e881c87f09c. Čisto polazište. Nije korišćena pomoćna grana 521f5abb kao izvor aplikacije.
 
-## Instalacija i odobrenje
-Faza A potvrđena. Supervisor iz 857f14857bc202229345afa5b0017ad9166a9d9f, SHA-256 3728e9e9ff05cb846e59c474bfd91f7f16b7a14f02367cf0c8fe43e30a6571a4. Provereni recovery, verifier, spoljni runner i guard. Vlasnik je zamenio cron stavku. Jednokratni izuzetak je dokumentovan u deployment/SUPERVISOR-27511.md i deployment/OWNED-CRON-27512.md na pomoćnoj grani 521f5abba699d4b6a719412d46e75f9eb9095351. git diff --check PASS. Bez izmene izvršnog supervisora ili sadržaja oba commita. Pomoćna grana nije deployovana.
+[Objavljeni testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/c713fd1c8943166dc2bf99fed1c041a1572074fd/tools/smoke276) na feature/task-2.76-local-smoke, udaljeni SHA c713fd1c8943166dc2bf99fed1c041a1572074fd potvrđen. Dodati samo run.sh, start.sh, config.php, router.php i test.py u tools/smoke276. Reprodukcija iz korena te grane komandom bash tools/smoke276/run.sh uz postojeću lokalnu sliku raspitajse-data-readiness-2715.
 
-## Izolacija i preduslovi
-- Fizička odvojenost cache-a i nezavisna odlazna mrežna blokada NEPOTVRĐENE. Vlasnik prihvata procesnu izolaciju samo za ovaj prenos. Operater potvrdio isključena automatska ažuriranja, nepovezanu Git integraciju i odsustvo drugih poznatih izvršilaca. Nema vidljivih konkurentnih radnika. Normalan runner odbija obe feature grane pre PHP-a i preskače rad pod zauzetom bravom.
-- Originalni .htaccess sačuvan van web prostora. Izolacioni SHA-256 de624218611dfa0133e4c6b100f4bab351a06d599d295caff168780508cbad18, isti inode i ctime pre i posle. Statička provera bezuslovnog pravila i 15 PHP putanja. Tri statička HTTP odgovora pre i tri posle sa 403 i očekivanom oznakom. Bez zahteva ka PHP-u.
-- Staging baza i oba URL-a potvrđeni read-only. HPOS autoritativan, sinhronizacija isključena. Tri istorijska odstupanja prihvaćena samo za prenos. Devet dospelih poslova bez pokušaja, aktivnih poslova i rezervacija 0. Bez pokretanja reda. Provereni slobodan prostor, slot, Git reference, čisto stanje, hookovi, filteri, 245 novih putanja bez kolizija i otisak plana.
+## Izolacija i identitet
+- Docker --network none, samo lo, 0 montiranih direktorijuma, bez objavljenih portova ili preuzimanja slike. Sve HTTP probe išle su na loopback. Sveža MariaDB preko zasebnog soketa bez TCP-a. Sintetički nalozi i podaci, nova konfiguracija, lokalno brojanje presretnute pošte, sendmail isključen. Bez deljenog cache-a. WP HTTP blokiran, WP-Cron i auto-update isključeni, zakazivanje WP događaja odbijeno, asinhroni runner onemogućen. Bez plaćanja ili spoljnih isporuka.
+- Provera sirovih Git blobova prema opsegu prethodnog prenosa 22/22. SHA-256 communications 2202c43389ed53fb9708f7e9bdd5dfb31998246c40dd32ffe65137edc152fa7f odgovara objavljenom manifestu. Kopirani MU fajlovi poređeni po bajtovima. Učitavanje provereno za Superio i superio-child, funkciju rs_contact_recipient i ulazne datoteke CMB2, WooCommerce, WP Job Board Pro, WC Paid Listings, WP Private Message, Raspitajse Communications i Commerce.
+- PHP 8.3.37 CLI server umesto prijavljenog 8.2 na hostingu. Izabrane lokalne MU komponente, bez hosting dodataka, stvarnih opcija, podataka, cache servisa i mrežnih integracija. Sintetičke sesije preko wp_set_auth_cookie, lokalna taksonomija i podešavanja polja. Nisu testirani prijavljivanje lozinkom, JavaScript u browseru ni stvarni SMTP.
 
-## Prenos i oporavak
-- Pre prenosa feature/task-2.71.3-wp-7.1.5-postdeploy-verifier, HEAD i marker 8bba193a0c81813dc9d4c022f0fbe2b05f9640da.
-- Posle prenosa feature/task-2.75.2-hpos-restore, čist checkout, HEAD i marker 4340255ac3909ee3f3f83de864244e881c87f09c. Verifier PASS. Nezavisna provera bajtova i dozvola 22/22, functions.php i style.css 0600. Manifest odgovara commitu i izračunatom communications SHA-256 2202c43389ed53fb9708f7e9bdd5dfb31998246c40dd32ffe65137edc152fa7f.
-- Runner pa ekskluzivno kreirana runtime brava. Oslobođene obrnutim redom. Obe potvrđene slobodne ponovnim neblokirajućim zaključavanjem i oslobađanjem. Identitet runner brave očuvan.
-- Sačuvan ograničeni snimak koda i metapodataka. Seal 4887a00fbaf0067f90e11352517979ebd89975f7e5f8ff7c1d6a1e78dc241c1b. Rollback nije bio potreban. Pun backup i proba vraćanja podataka WAIVED_BY_OWNER.
+## Očekivani i stvarni rezultati
+| Korak | Očekivanje | Zabeleženo |
+|---|---|---|
+| WordPress početna | 200 i naslov test sajta | PASS 200 i Smoke276 |
+| Administrator | Autentifikovana kontrolna tabla | PASS inicijalni WooCommerce ekran 200, zatim Dashboard sa widgetima i admin trakom 200 |
+| Poslodavac | Iz praznog skupa kroz formu i pregled objaviti oglas | PASS oba POST 200, publish i vlasnik potvrđeni u bazi |
+| Kandidat | Učitati naslov i opis oglasa i dobrovoljno poslati prijavu | PASS 200, multipart sa sintetičkim PDF-om, WJBP AJAX status true, prijava vezana za autora i oglas |
+| Drugi poslodavac | Bez obrasca za tu prijavu i bez prava slanja | PASS nema obrasca, admin-ajax 403 pre nastanka prepiske čak i uz nonce vrednosti za njegovu sopstvenu sesiju |
+| Vlasnik | Poslati kroz obrazac prikazan uz prijavu | PASS admin-ajax 200 i status true |
+| Primalac | Videti poslatu poruku | PASS sanduče 200, tačan naslov i tekst, jedina poruka odgovara ID-u razgovora |
+| Drugi poslodavac | Bez čitanja razgovora | PASS stranica 200 bez naslova i teksta, izbor istog razgovora preko AJAX-a 403 |
+| Sporedni efekti odbijanja | Bez poruka ili zakazanih isporuka | PASS pre i posle oba negativna slučaja identični zapisi poruka, otisci obaveštenja i cron opcije, ID i statusi Action Scheduler poslova i lokalni brojač pošte |
+| Greške | Bez fatalnih grešaka | PASS provera dnevnika HTTP servera, završni izlaz 0 |
 
-## Runtime i ponovno otvaranje
-Staging ostaje izolovan. Bez pokretanja WordPressa, migracija, poslovnih upisa i puštanja poslova. Runtime i zaštita podataka nisu provereni u ovom prenosu. Zahtevaju zasebno odobrenje i pune zaštite. Otvaranje zahteva odluku vlasnika. Lokalno prilagođen report helper za putanju, numeraciju i direktno potvrđen marker bez runtime probe.
-Production touched: NO
+Glavni tok koristi HTTP zahteve sa sesijama, stvarne forme, nonce vrednosti i WordPress ulazne tačke. Pomoćna putanja za negativni test izdaje nonce drugog poslodavca samo u izolovanoj kopiji. Ne poziva kontroler direktno. Zasebno je tools/account/run.sh završio sa 82 PASS oznake uključujući pomoćne testove i HTTP regresije. Oni nisu dokaz glavnog toka. git diff --check, bash -n i PHP lint novih skripti prošli.
+
+## Zapažanja i čišćenje
+Tokom pripreme razdvojeni privremeni direktorijumi regresija. Prva proba administracije vratila je 404 jer lokalni ruter nije dozvoljavao preusmerenje na admin.php za WooCommerce. Ispravljen samo testni ruter. Ponovljen kompletan tok u svežem kontejneru iz objavljenog test commita. MariaDB upozorenje o nedostupnoj MAC adresi u izolaciji nije sprečilo instalaciju. Privremeni kontejneri, baze, konfiguracije i dokumenti uklonjeni.
+
+Bez SSH-a, kontakta sa stagingom ili produkcijom, novog inventara, deploya, merge-a i izvršavanja poslova. Izolacija staginga nije menjana. Izuzetak 2.75.12 je potrošen. Staging runtime, zaštita podataka i otvaranje zahtevaju posebne odluke vlasnika. Production touched: NO
