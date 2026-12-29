@@ -1,44 +1,43 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76 — Prva funkcionalna provera posle deploya
-- Task ID: 2.76
+- Task: Zadatak 2.76.1 — Prijava lozinkom i dvosmerna prepiska u browseru
+- Task ID: 2.76.1
 - Result: PASS
-- Recorded at (UTC): 2026-12-29T20:21:26Z
-- Source branch: feature/task-2.76-local-smoke
-- Source HEAD: c713fd1c8943166dc2bf99fed1c041a1572074fd
+- Recorded at (UTC): 2026-12-29T21:04:11Z
+- Source branch: feature/task-2.76.1-browser-messaging
+- Source HEAD: 3cd2b10ad156fb45610663104e04c9fa347a7235
 - Source working tree clean: YES
 - Staging deploy marker: not checked (local only)
 - Staging environment: unavailable
 
-[Izveštaj 2.76](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261229T202126Z-zadatak-2_76.md)
+[Izveštaj 2.76.1](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261229T210411Z-zadatak-2_76_1.md)
 
-## Ishod i poreklo
-PASS samo za lokalni funkcionalni tok. Specifikacija codex-tasks 13338b7b6a800483291f88f6df0f1488c5fdae0d. [Prethodni izveštaj](20261229T200635Z-zadatak-2_75_12.md) potvrđuje kandidat feature/task-2.75.2-hpos-restore na 4340255ac3909ee3f3f83de864244e881c87f09c. Čisto polazište. Nije korišćena pomoćna grana 521f5abb kao izvor aplikacije.
+## Rezultat
+PASS za lokalni browser tok i nezavisnu regresiju 2.76. Specifikacija 18399074c44f543d673985fbc66e76e28c9f7b66. [Prethodni izveštaj](20261229T202126Z-zadatak-2_76.md). Čisto polazište c713fd1c8943166dc2bf99fed1c041a1572074fd. Aplikacija iz 4340255ac3909ee3f3f83de864244e881c87f09c. Oba pokretanja potvrdila 22/22 i otisak communications iz prethodnog testa.
 
-[Objavljeni testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/c713fd1c8943166dc2bf99fed1c041a1572074fd/tools/smoke276) na feature/task-2.76-local-smoke, udaljeni SHA c713fd1c8943166dc2bf99fed1c041a1572074fd potvrđen. Dodati samo run.sh, start.sh, config.php, router.php i test.py u tools/smoke276. Reprodukcija iz korena te grane komandom bash tools/smoke276/run.sh uz postojeću lokalnu sliku raspitajse-data-readiness-2715.
+[Testovi](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/3cd2b10ad156fb45610663104e04c9fa347a7235/tools/smoke276) na feature/task-2.76.1-browser-messaging. Commit 759d3651311c076a0e6a64f74961dfb198b7468b menja samo browser.cjs, run.sh, start.sh, router.php i test.py u tools/smoke276. Udaljeni HEAD 3cd2b10ad156fb45610663104e04c9fa347a7235 potvrđen sa [sedam pregledanih snimaka](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/3cd2b10ad156fb45610663104e04c9fa347a7235/tools/smoke276/evidence) bez lozinki, tokena i kolačića.
 
-## Izolacija i identitet
-- Docker --network none, samo lo, 0 montiranih direktorijuma, bez objavljenih portova ili preuzimanja slike. Sve HTTP probe išle su na loopback. Sveža MariaDB preko zasebnog soketa bez TCP-a. Sintetički nalozi i podaci, nova konfiguracija, lokalno brojanje presretnute pošte, sendmail isključen. Bez deljenog cache-a. WP HTTP blokiran, WP-Cron i auto-update isključeni, zakazivanje WP događaja odbijeno, asinhroni runner onemogućen. Bez plaćanja ili spoljnih isporuka.
-- Provera sirovih Git blobova prema opsegu prethodnog prenosa 22/22. SHA-256 communications 2202c43389ed53fb9708f7e9bdd5dfb31998246c40dd32ffe65137edc152fa7f odgovara objavljenom manifestu. Kopirani MU fajlovi poređeni po bajtovima. Učitavanje provereno za Superio i superio-child, funkciju rs_contact_recipient i ulazne datoteke CMB2, WooCommerce, WP Job Board Pro, WC Paid Listings, WP Private Message, Raspitajse Communications i Commerce.
-- PHP 8.3.37 CLI server umesto prijavljenog 8.2 na hostingu. Izabrane lokalne MU komponente, bez hosting dodataka, stvarnih opcija, podataka, cache servisa i mrežnih integracija. Sintetičke sesije preko wp_set_auth_cookie, lokalna taksonomija i podešavanja polja. Nisu testirani prijavljivanje lozinkom, JavaScript u browseru ni stvarni SMTP.
+## Metod
+WordPress 7.1.5, Superio i child, PHP 8.3.37, lokalna slika raspitajse-data-readiness-2715. Chrome 159.0.8154.58 sa JavaScriptom, Node 24.22.3 i Playwright Core 1.55.0 iz lokalnog npm cache-a. Tri odvojena konteksta 1280×900. Docker bez mreže ili mountova, privremena MariaDB preko soketa, samo loopback kroz docker exec. Playwright odbija druge izvore, servisni radnici blokirani. Lokalno presretanje pošte, blokirani odlazni WP HTTP, automatski poslovi i ažuriranja. Lokalna konfiguracija i sintetički podaci.
 
-## Očekivani i stvarni rezultati
-| Korak | Očekivanje | Zabeleženo |
+Priprema preko HTTP dela 2.76 kreirala je oglas i dobrovoljnu prijavu sa PDF-om. Pre browser faze potvrđeno nula pripremnih sesija i privatnih poruka. Pomoćne putanje zatvorene. Chrome koristi vidljive kontrole stvarnog obrasca Superio i WPJB, bez ubacivanja kolačića, direktnih poziva kontrolera ili kreiranja sesija testnim putem. Navigacija do stranica je preko lokalnih URL-ova. Link Odjava je deo testne navigacije i vodi na standardni shortcode za odjavu.
+
+## Očekivanja i dokazi
+| Provera | Očekivano | Dobijeno |
 |---|---|---|
-| WordPress početna | 200 i naslov test sajta | PASS 200 i Smoke276 |
-| Administrator | Autentifikovana kontrolna tabla | PASS inicijalni WooCommerce ekran 200, zatim Dashboard sa widgetima i admin trakom 200 |
-| Poslodavac | Iz praznog skupa kroz formu i pregled objaviti oglas | PASS oba POST 200, publish i vlasnik potvrđeni u bazi |
-| Kandidat | Učitati naslov i opis oglasa i dobrovoljno poslati prijavu | PASS 200, multipart sa sintetičkim PDF-om, WJBP AJAX status true, prijava vezana za autora i oglas |
-| Drugi poslodavac | Bez obrasca za tu prijavu i bez prava slanja | PASS nema obrasca, admin-ajax 403 pre nastanka prepiske čak i uz nonce vrednosti za njegovu sopstvenu sesiju |
-| Vlasnik | Poslati kroz obrazac prikazan uz prijavu | PASS admin-ajax 200 i status true |
-| Primalac | Videti poslatu poruku | PASS sanduče 200, tačan naslov i tekst, jedina poruka odgovara ID-u razgovora |
-| Drugi poslodavac | Bez čitanja razgovora | PASS stranica 200 bez naslova i teksta, izbor istog razgovora preko AJAX-a 403 |
-| Sporedni efekti odbijanja | Bez poruka ili zakazanih isporuka | PASS pre i posle oba negativna slučaja identični zapisi poruka, otisci obaveštenja i cron opcije, ID i statusi Action Scheduler poslova i lokalni brojač pošte |
-| Greške | Bez fatalnih grešaka | PASS provera dnevnika HTTP servera, završni izlaz 0 |
+| Pogrešna lozinka | Odbijanje, bez pristupa prijavama | Poruka o grešci, nema prijavljene sesije, zaštićeni dokument 403 |
+| Ispravne lozinke | Tri odvojena naloga | 3/3 prijavljena kroz obrazac |
+| Vlasnik oglasa | Slanje iz pregleda prijave | Vidljivo dugme, potvrda slanja i prijem kod kandidata, compose.png i received.png |
+| Kandidat | Otvaranje i odgovor | Izbor razgovora i slanje kroz obrazac, reply.png |
+| Vlasnik | Vidi odgovor u istom razgovoru | Isti ID, original pa odgovor, po jedna kopija, owner.png |
+| Drugi poslodavac | Nema prijave, sadržaja ili mogućnosti odgovora | Nema kontrole prijave, naslova, teksta, stavke ni forme za odgovor ni nakon osvežavanja direktne adrese, denied.png |
+| Odjava oba učesnika | Ponovno učitavanje ne otkriva razgovor | 2/2 bez prijavljene sesije, sadržaja i obrasca |
+| Nova prijava oba učesnika | Isti razgovor bez duplikata | 2/2 isti ID, obe poruke po jednom ispravnim redom, reopened-0.png i reopened-1.png |
+| Regresija 2.76 | Nezavisan uspešan tok | Izlaz 0, početna, administracija, oglas, prijava, sanduče, dva odbijanja 403 bez promena poruka, isporuka i redova |
 
-Glavni tok koristi HTTP zahteve sa sesijama, stvarne forme, nonce vrednosti i WordPress ulazne tačke. Pomoćna putanja za negativni test izdaje nonce drugog poslodavca samo u izolovanoj kopiji. Ne poziva kontroler direktno. Zasebno je tools/account/run.sh završio sa 82 PASS oznake uključujući pomoćne testove i HTTP regresije. Oni nisu dokaz glavnog toka. git diff --check, bash -n i PHP lint novih skripti prošli.
+Zabrana odgovora testirana je kroz odsustvo kontrole u browseru. Nije slat ručno konstruisan zahtev za odgovor. Browser izlaz 0, nula neobrađenih JS izuzetaka. Nema PHP fatalnih grešaka, upozorenja, grešaka parsiranja ili baze u proveravanom HTTP dnevniku. Slika sintetičkog kandidata nije prikazana kod vlasnika. MariaDB je pri regresiji prijavila upozorenje za nedostupnu MAC adresu bez uticaja na rad.
 
-## Zapažanja i čišćenje
-Tokom pripreme razdvojeni privremeni direktorijumi regresija. Prva proba administracije vratila je 404 jer lokalni ruter nije dozvoljavao preusmerenje na admin.php za WooCommerce. Ispravljen samo testni ruter. Ponovljen kompletan tok u svežem kontejneru iz objavljenog test commita. MariaDB upozorenje o nedostupnoj MAC adresi u izolaciji nije sprečilo instalaciju. Privremeni kontejneri, baze, konfiguracije i dokumenti uklonjeni.
+## Reprodukcija i čišćenje
+Uz lokalni Chrome i playwright-core dostupan Node-u, iz korena grane pokrenuti bash tools/smoke276/run.sh browser /tmp/rs2761-screens sa novim izlaznim direktorijumom, a zatim bash tools/smoke276/run.sh. Prvobitni test je stao na izboru razgovora jer .message-item bira i poruku i razgovor. Selektor .message-item[data-id] izdvaja razgovor. Ceo tok je zatim prošao iz nove baze. Bash sintaksa, PHP lint i git diff --check prošli.
 
-Bez SSH-a, kontakta sa stagingom ili produkcijom, novog inventara, deploya, merge-a i izvršavanja poslova. Izolacija staginga nije menjana. Izuzetak 2.75.12 je potrošen. Staging runtime, zaštita podataka i otvaranje zahtevaju posebne odluke vlasnika. Production touched: NO
+Privremeni kontejneri, baze, profili i izdvojena kopija Playwright-a uklonjeni. Bez poslovnih izmena, SSH-a, staging pristupa, inventara, deploya, merge-a ili stvarnih isporuka. Staging izolacija nepromenjena. Rezultat ne odobrava staging runtime niti ponovno otvaranje. Production touched: NO
