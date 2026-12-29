@@ -50,3 +50,24 @@ After confirmed integrity, check runtime and data protection separately under
 specific authorization. Only the owner may authorize reopening. Restore prior
 access gradually, then reviewed jobs and automation. Never release a backlog
 automatically. Record any new writes after reopening.
+
+## One-time owner exception for 2.75.12
+
+Only on stage.raspitajse.com, 2026-12-29 21:04:19 to 22:04:19 Europe/Belgrade,
+for one code-only transfer from 8bba193a0c81813dc9d4c022f0fbe2b05f9640da
+to 4340255ac3909ee3f3f83de864244e881c87f09c, the owner accepts process
+isolation in place of proof of physical cache separation and independent
+outbound integration blocking. Both remain unconfirmed. The owner is the
+operator and emergency contact in the approval conversation and maintains
+isolation on disconnect. Three historical HPOS discrepancies are accepted
+for code transfer only. All other checks and stop conditions still apply.
+
+Before starting, verify the unchanged unconditional web deny, canonical PHP
+entry points and absence of overriding rules, using static HTTP controls
+without invoking PHP. Confirm automated updates and Git automation disabled,
+no competing workers or active jobs, and the [external runner](OWNED-CRON-27512.md)
+refusing both feature branches before PHP. Require trusted local-only Git
+and file operations and both supervisor locks through verification or recovery.
+Keep web and worker isolation after lock release, failure or window expiry.
+Stop on uncertainty. No retries, runtime, migrations, queue runs or reopening.
+Restore the full requirements for any later runtime or other release.

@@ -55,3 +55,8 @@ and external isolation provision an absent lock by exclusive creation with umask
 077, validate a regular owned 0600 single-link file and record its device/inode.
 Never unlink, truncate, replace or repair a conflicting file automatically.
 Recheck the release state and protections before resuming the schedule.
+
+For the [one-time 2.75.12 transfer](SUPERVISOR-27511.md#one-time-owner-exception-for-27512),
+keep the single normal entry unchanged. Its branch check must continue to
+refuse the source and target after lock release, including rollback. The
+exception cannot authorize running jobs or switching to the staging branch.
