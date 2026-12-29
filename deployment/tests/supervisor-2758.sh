@@ -83,7 +83,7 @@ touch "$HOME/wp-called"
 exit 99
 STUB
 fi
-export runner
+export TEST_RUNNER_PATH="$runner"
 export HOME=$d PATH="$d/bin:$PATH" TARGET="$site"
 probe_external(){
     [[ $external == external ]] || return 0
@@ -110,7 +110,7 @@ done
 case "$CASE:$n" in
     success:0|success:9|success:21|interrupt:9)
         initial=$(runner_stamp)
-        bash "$runner" 8<&- 9<&- >"$HOME/result"
+        bash "$TEST_RUNNER_PATH" 8<&- 9<&- >"$HOME/result"
         grep -q '"result":"LOCKED"' "$HOME/result"
         grep -q '"executed_hooks":0' "$HOME/result"
         grep -q '"wordpress_bootstraps":0' "$HOME/result"
