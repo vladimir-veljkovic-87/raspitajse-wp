@@ -33,7 +33,12 @@ mapfile -t paths <<< "$plan"
 for p in "${paths[@]}"; do if [[ -f $p ]]; then cp --parents "$p" "$site"; fi; done
 chmod 600 "$site"/wp-content/themes/superio-child/{functions.php,style.css}
 echo "$old" >"$state/raspitajse-staging.commit"
-echo prior >"$state/raspitajse-staging-communications.manifest"
+prior_manifest(){
+    local digest
+    digest=$(cd wp-content/plugins/raspitajse-communications; find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)
+    printf 'format=1\ncommit=%s\ncommunications_sha256=%s\n' "$old" "$digest" >"$state/raspitajse-staging-communications.manifest"
+}
+prior_manifest
 runner_lock=$d/raspitajse-staging-owned-cron-runner.lock
 echo sentinel >"$runner_lock"
 runner_stamp(){
@@ -57,7 +62,41 @@ sed -e "s|/home/u601262303/|$d/|g;s|/tmp/raspitajse-staging-owned-cron-runner.lo
     }' >"$runner"
 bash -n "$runner"
 grep -q '^echo ready' "$runner"
+external=${2:-no}
+if [[ $external == external ]]; then
+    mkdir -m700 "$d/deploy-tools/27512"
+    runner=$d/deploy-tools/27512/owned-cron-27512.sh
+    sed -e "s|/home/u601262303|$d|g;s|== u601262303|== $(id -un)|;s|/tmp/raspitajse-staging-owned-cron-runner.lock|$runner_lock|;s|/usr/local/bin/wp|$d/bin/wp|;s|/usr/bin/php|/bin/true|" \
+        /fresh/deployment/owned-cron-27512.sh | awk '
+        {print}
+        /^check_lock_identity$/ && ++hits == 2 {
+            print "if [[ ${PAUSE_TEST:-} == yes ]]; then echo ready >\"$HOME/ready\"; read -r reply <\"$HOME/release\"; FINISHED=1; exit 0; fi"
+        }' >"$runner"
+    chmod 600 "$runner"
+    cat >"$d/bin/wp" <<'STUB'
+#!/bin/bash
+set -eu
+[[ $PWD == "$HOME/repo/raspitajse-wp" &&
+   $1 == "--path=$HOME/domains/raspitajse.com/public_html/public_html_stage" &&
+   $3 == "--require=$PWD/tools/raspitajse-staging-owned-cron-guard.php" && $4 == eval ]] || exit 98
+touch "$HOME/wp-called"
+exit 99
+STUB
+fi
+export runner
 export HOME=$d PATH="$d/bin:$PATH" TARGET="$site"
+probe_external(){
+    [[ $external == external ]] || return 0
+    [[ $(git rev-parse HEAD) == "$1" ]]
+    if (cd /; bash "$runner") >"$d/result"; then exit 1; fi
+    grep -q normal_mode_requires_staging_branch "$d/result"
+    [[ ! -e $d/wp-called ]]
+    if (cd /; bash "$runner" --check-only) >"$d/result"; then exit 1; fi
+    grep -q snapshot_failed "$d/result"
+    [[ -f $d/wp-called ]]
+    unlink "$d/wp-called"
+    echo "PASS-external-refs-$2"
+}
 cat >"$d/bin/rsync" <<'END'
 #!/usr/bin/env bash
 set -eu
@@ -71,7 +110,7 @@ done
 case "$CASE:$n" in
     success:0|success:9|success:21|interrupt:9)
         initial=$(runner_stamp)
-        bash "$HOME/tools/runner" 8<&- 9<&- >"$HOME/result"
+        bash "$runner" 8<&- 9<&- >"$HOME/result"
         grep -q '"result":"LOCKED"' "$HOME/result"
         grep -q '"executed_hooks":0' "$HOME/result"
         grep -q '"wordpress_bootstraps":0' "$HOME/result"
@@ -119,8 +158,18 @@ for bad in absent symlink hardlink; do
     mv "$d/saved-lock" "$runner_lock"
 done
 initial=$(runner_stamp)
+if [[ $external == external ]]; then
+    guard=$repo/tools/raspitajse-staging-owned-cron-guard.php
+    mv "$guard" "$d/original"
+    echo invalid >"$guard"
+    if bash "$runner" --check-only >"$d/result"; then exit 1; fi
+    grep -q guard_identity "$d/result"
+    mv "$d/original" "$guard"
+    echo PASS-guard-rejection
+fi
+probe_external "$old" baseline
 mkfifo "$d/ready" "$d/release"
-timeout 20 bash "$runner" >"$d/result" &
+PAUSE_TEST=yes timeout 20 bash "$runner" >"$d/result" &
 pid=$!
 timeout 10 grep -qx ready "$d/ready"
 rc=0
@@ -178,6 +227,7 @@ for c in interrupt mode verify success inode drift; do
         success)
             [[ $rc == 0 && $(cat "$d/count") == 22 ]]
             grep -q 'VERIFIED 22/22' "$d/log"
+            probe_external "$new" deployed
             git switch -q feature/prior
             for p in "${paths[@]}"; do
                 if [[ -f $p ]]; then cp -p "$p" "$site/$p"; else unlink "$site/$p"; fi
@@ -185,7 +235,7 @@ for c in interrupt mode verify success inode drift; do
             chmod 600 "$site"/wp-content/themes/superio-child/{functions.php,style.css}
             rmdir "$site"/wp-content/themes/superio-child/{template-jobs/employees-styles,template-jobs,wp-private-message}
             echo "$old" >"$state/raspitajse-staging.commit"
-            echo prior >"$state/raspitajse-staging-communications.manifest";;
+            prior_manifest;;
         inode)
             [[ $rc == 70 ]]
             grep -q 'INTERVENTION REQUIRED' "$d/log"
@@ -202,6 +252,7 @@ for c in interrupt mode verify success inode drift; do
         *)
             [[ $rc != 0 ]]
             grep -q 'ROLLBACK VERIFIED' "$d/log"
+            probe_external "$old" "rollback-$c"
             case $c in
                 interrupt) [[ $(cat "$d/count") == 10 ]];;
                 mode) [[ $(cat "$d/count") == 17 ]];;
