@@ -34,7 +34,29 @@ for p in "${paths[@]}"; do if [[ -f $p ]]; then cp --parents "$p" "$site"; fi; d
 chmod 600 "$site"/wp-content/themes/superio-child/{functions.php,style.css}
 echo "$old" >"$state/raspitajse-staging.commit"
 echo prior >"$state/raspitajse-staging-communications.manifest"
-touch "$d/raspitajse-staging-owned-cron-runner.lock"
+runner_lock=$d/raspitajse-staging-owned-cron-runner.lock
+echo sentinel >"$runner_lock"
+runner_stamp(){
+    stat -c %d:%i:%a:%h:%y:%z "$runner_lock"
+    sha256sum "$runner_lock"
+}
+export -f runner_stamp
+export runner_lock
+# Execute the real lock path with inert dependencies. Pause immediately
+# after successful acquisition, before the watchdog or any job can start.
+mkdir "$d/tools"
+runner=$d/tools/runner
+touch "$d/tools/raspitajse-staging-owned-cron-guard.php"
+printf '#!/bin/bash\ntouch "%s/wp-called"\nexit 99\n' "$d" >"$d/bin/wp"
+chmod +x "$d/bin/wp"
+sed -e "s|/home/u601262303/|$d/|g;s|/tmp/raspitajse-staging-owned-cron-runner.lock|$runner_lock|;s|/usr/local/bin/wp|$d/bin/wp|;s|/usr/bin/php|/bin/true|" \
+    /fresh/tools/raspitajse-staging-owned-cron-runner.sh | awk '
+    {print}
+    /^check_lock_identity$/ && ++hits == 2 {
+        print "echo ready >\"$HOME/ready\"; read -r reply <\"$HOME/release\"; FINISHED=1; exit 0"
+    }' >"$runner"
+bash -n "$runner"
+grep -q '^echo ready' "$runner"
 export HOME=$d PATH="$d/bin:$PATH" TARGET="$site"
 cat >"$d/bin/rsync" <<'END'
 #!/usr/bin/env bash
@@ -46,6 +68,17 @@ for lock in "$HOME"/raspitajse-staging-*.lock; do
     flock -sn -E 71 "$lock" true 8<&- 9<&- || rc=$?
     [[ $rc == 71 ]] || exit 88
 done
+case "$CASE:$n" in
+    success:0|success:9|success:21|interrupt:9)
+        initial=$(runner_stamp)
+        bash "$HOME/tools/runner" 8<&- 9<&- >"$HOME/result"
+        grep -q '"result":"LOCKED"' "$HOME/result"
+        grep -q '"executed_hooks":0' "$HOME/result"
+        grep -q '"wordpress_bootstraps":0' "$HOME/result"
+        [[ ! -e $HOME/wp-called && $(runner_stamp) == "$initial" ]]
+        echo "$CASE:$n" >>"$HOME/contention"
+        ;;
+esac
 case "$CASE:$n" in
     interrupt:9) exit 89;;
     drift:9) echo drift >>"$TARGET/wp-content/mu-plugins/raspitajse-account-auth.php"; exit 89;;
@@ -74,6 +107,37 @@ run(){
 }
 run default
 [[ $rc == 2 && ! -e $d/raspitajse-staging-runtime.lock ]]
+for bad in absent symlink hardlink; do
+    mv "$runner_lock" "$d/saved-lock"
+    case $bad in
+        symlink) ln -s "$d/saved-lock" "$runner_lock";;
+        hardlink) ln "$d/saved-lock" "$runner_lock";;
+    esac
+    if bash "$runner" >"$d/result"; then exit 1; fi
+    grep -q '"reason":"lock_file_invalid"' "$d/result"
+    if [[ $bad == absent ]]; then [[ ! -e $runner_lock ]]; else unlink "$runner_lock"; fi
+    mv "$d/saved-lock" "$runner_lock"
+done
+initial=$(runner_stamp)
+mkfifo "$d/ready" "$d/release"
+timeout 20 bash "$runner" >"$d/result" &
+pid=$!
+timeout 10 grep -qx ready "$d/ready"
+rc=0
+bash "$tools/$supervisor.sh" "$flag" >"$d/log" 2>&1 || rc=$?
+# Original uses flock's default conflict status. The staging-only variant
+# explicitly reserves 71 for contention.
+if [[ $supervisor == release-supervisor-27511 ]]; then
+    [[ $rc == 71 ]]
+else
+    [[ $rc == 1 ]]
+fi
+[[ ! -e $state/recovery-$old-$new && ! -e $d/raspitajse-staging-runtime.lock ]]
+timeout 5 bash -c 'echo done >"$HOME/release"'
+wait "$pid"
+flock -xn "$runner_lock" true
+[[ $(runner_stamp) == "$initial" && ! -e $d/wp-called ]]
+echo PASS-runner-first
 if [[ $supervisor == release-supervisor-27511 ]]; then
     run legacy --execute-isolated-backed-up-approved
     [[ $rc == 2 && ! -e $d/raspitajse-staging-runtime.lock ]]
@@ -131,6 +195,9 @@ for c in interrupt mode verify success inode drift; do
             [[ $rc == 70 ]]
             grep -q 'INTERVENTION REQUIRED' "$d/log"
             grep -qx drift "$site/${paths[1]}"
+            [[ $(runner_stamp) == "$initial" && ! -e $d/wp-called ]]
+            printf '%s\n' interrupt:9 success:0 success:9 success:21 | cmp - "$d/contention"
+            echo PASS-supervisor-first
             echo PASS-drift; break;;
         *)
             [[ $rc != 0 ]]

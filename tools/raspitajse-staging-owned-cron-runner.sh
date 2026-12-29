@@ -157,15 +157,31 @@ done
 [[ -f "${DEPLOY_MARKER}" ]] || fail_closed "deploy_marker_missing"
 [[ -f "${DEPLOY_MANIFEST}" && ! -L "${DEPLOY_MANIFEST}" ]] || fail_closed "deploy_manifest_missing"
 
-exec 9>"${LOCK_FILE}" || fail_closed "lock_file_unavailable"
-if ! "${FLOCK_BIN}" -n 9; then
+# The release supervisor pins the existing inode, contents, mtime and ctime.
+# Linux flock accepts an exclusive lock on a read-only descriptor.
+valid_lock() {
+  [[ ! -L "$LOCK_FILE" && -f "$LOCK_FILE" && -O "$LOCK_FILE" &&
+     $(stat -c %h "$LOCK_FILE") == 1 ]]
+}
+valid_lock || fail_closed "lock_file_invalid"
+lock_id=$(stat -c %d:%i "$LOCK_FILE") || fail_closed "lock_file_unavailable"
+exec 9<"$LOCK_FILE" || fail_closed "lock_file_unavailable"
+check_lock_identity() {
+  valid_lock && [[ /proc/self/fd/9 -ef "$LOCK_FILE" &&
+    $(stat -c %d:%i "$LOCK_FILE") == "$lock_id" ]] || fail_closed "lock_file_changed"
+}
+check_lock_identity
+"${FLOCK_BIN}" -xn -E 71 9 || {
+  [[ $? == 71 ]] || fail_closed "lock_failed"
+  check_lock_identity
   RESULT="LOCKED"
   REASON="overlap_lock_active"
   for index in 0 1 2; do STATUSES[${index}]="skipped_after_failure"; done
   RUNTIME_ENVIRONMENT="staging"
   emit_result
   exit 0
-fi
+}
+check_lock_identity
 
 "${PHP_BIN}" -r '
   $pid=(int)$argv[1]; $seconds=(int)$argv[2]; sleep($seconds);
