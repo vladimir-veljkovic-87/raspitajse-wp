@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 310">
+<defs>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#79d6e6"/><stop offset="1" stop-color="#278bc8"/></linearGradient>
+<g id="house"><path fill="#fff8ec" d="M0 0h42v40H0z"/><path fill="#ff9164" d="M-4 0 7-11h27L46 0Z"/><path fill="#3e7196" d="M6 6h6v9H6zm12 0h6v9h-6zm12 0h6v9h-6zM6 21h6v9H6zm12 0h7v19h-7zm12 0h6v9h-6z"/></g>
+<path id="tree" d="M0 0Q-13-3 0-70Q15-2 0 0" fill="#157b80"/>
+</defs>
+<circle cx="402" cy="115" r="79" fill="#ffd375"/>
+<path fill="white" d="M91 92q1-14 20-12 14-36 44-6 22-6 30 18zm357-16q4-11 16-10 14-24 34 0 14-2 20 10z"/>
+<path d="M8 216Q53 176 90 187T188 164L248 124Q260 118 276 133L342 185 442 121 479 134 548 86 620 150V254H8Z" fill="#acdbef"/>
+<path d="M116 224 237 173Q251 167 272 175L319 193 436 149 506 170 620 91V250Z" fill="#70b9dc"/>
+<path fill="url(#water)" d="M0 218Q218 204 620 211V310H0Z"/>
+<path stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7" d="M57 234h79m21 10h35m95-20h68m-35 12h85m-165 20h120m-297 6h74"/>
+<path d="M160 225h74l-13 12h-47Z" fill="#19507c"/><path d="M201 138v82h-45Z" fill="white"/><path d="M206 157v63h30Z" fill="#ff986d"/>
+<path d="M313 214q32-35 87-39t96-35l124-35v139z" fill="#36a79e"/>
+<use href="#tree" x="495" y="160"/><use href="#tree" x="509" y="162"/><use href="#tree" x="586" y="143"/>
+<use href="#house" x="530" y="132"/><use href="#house" x="481" y="164"/><use href="#house" x="386" y="181"/>
+<path d="M435 201v-78h26v78" fill="#fff4cf"/><path d="m430 123 18-42 18 42" fill="#e86c50"/><path fill="#225578" d="M445 130h6v14h-6z"/>
+<use href="#house" x="420" y="180"/><use href="#house" x="551" y="176"/>
+<use href="#tree" x="361" y="213"/><use href="#tree" x="469" y="217"/><use href="#tree" x="540" y="209"/>
+<path d="M339 211q92-6 165 5l116-25v119H426l74-42-137-37z" fill="#17658c"/>
+<path d="M12 145Q24 55 155 50T270 32" stroke="#428bbc" fill="none" stroke-dasharray="5 7" stroke-width="2"/>
+<path d="m272 29 17-2-14-19 7-2 22 16q25-6 27 0t-26 9l-16 19h-7l9-18-19 2-8-9 5-1z" fill="#2a90cc" transform="rotate(-10 300 28)"/>
+</svg>
