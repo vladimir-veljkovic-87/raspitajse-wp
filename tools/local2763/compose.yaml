@@ -1,0 +1,42 @@
+x-base: &base
+  image: raspitajse-data-readiness-2715:latest
+  pull_policy: never
+  restart: "no"
+  security_opt: [no-new-privileges:true]
+  stop_grace_period: 45s
+  logging:
+    driver: "none"
+services:
+  db:
+    <<: *base
+    network_mode: none
+    mem_limit: 1200m
+    cpus: 0.65
+    volumes: [database:/database, sql:/sql, "./:/kit:ro"]
+    command: [bash, /kit/db.sh]
+  web:
+    <<: *base
+    network_mode: none
+    image: rs2763-php:8.3.37-gd
+    mem_limit: 1800m
+    cpus: 1.10
+    depends_on: [db]
+    volumes: [site:/data, sql:/sql, pipe:/pipe, box:/box, "./:/kit:ro"]
+    command: [bash, /kit/web.sh]
+  gateway:
+    <<: *base
+    mem_limit: 256m
+    cpus: 0.25
+    depends_on: [web]
+    networks: [front]
+    volumes: [pipe:/pipe, box:/box:ro, "./:/kit:ro"]
+    command: [python3, /kit/gateway.py]
+networks:
+  front:
+    internal: true
+volumes:
+  database:
+  site:
+  box:
+  sql:
+  pipe:
