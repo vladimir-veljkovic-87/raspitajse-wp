@@ -1,42 +1,30 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76.3 — Trajno lokalno WordPress okruženje za Windows
-- Task ID: 2.76.3
+- Task: Zadatak 2.76.4 — Demonstracioni podaci za lokalni Raspitajse
+- Task ID: 2.76.4
 - Result: PASS
-- Recorded at (UTC): 2026-12-30T07:19:54Z
-- Source branch: feature/task-2.76.3-local-dev
-- Source HEAD: fde367c247a7311a9741e0c5bebd1e64f839e0f8
+- Recorded at (UTC): 2026-12-30T09:34:58Z
+- Source branch: feature/task-2.76.4-demo-data
+- Source HEAD: ac045b1ef1ad1728d3cfe81205be85ff3e49514d
 - Source working tree clean: YES
 - Staging deploy marker: not checked (local only)
 - Staging environment: unavailable
 
-[Izveštaj 2.76.3](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261230T071954Z-zadatak-2_76_3.md)
+[Izveštaj 2.76.4](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261230T093458Z-zadatak-2_76_4.md)
 
 ## Rezultat
-PASS za lokalno korišćenje i vraćanje u izdvojene volumene. Projekat ostavljen pokrenut za vlasnika. Specifikacija 663dc4f9d88aa75c1b18111febd94dcb88f48f84. Zasebno radno stablo iz c9669675c3e0111d2b6425ea10f2ff5f60f3b5ac. Potvrđen remote feature/task-2.76.3-local-dev fde367c247a7311a9741e0c5bebd1e64f839e0f8. [Kod i uputstvo](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/fde367c247a7311a9741e0c5bebd1e64f839e0f8/tools/local2763). Samo tools/local2763, 26 fajlova. Bez promena poslovnog koda. Aplikacija iz 4340255ac3909ee3f3f83de864244e881c87f09c, provera 22/22 pre i posle i na obnovi. Superio sa child temom i izbor dodataka prema smoke276, bez njegovog rutera i pomoćnih sesija.
+PASS za lokalnu demonstraciju. Specifikacija 654146a4f4ff75aa642dfb4b743fc89323b519e0. [Prethodni izveštaj](20261230T071954Z-zadatak-2_76_3.md). Čist izdvojeni worktree iz fde367c247a7311a9741e0c5bebd1e64f839e0f8. [Alati i uputstvo](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/ac045b1ef1ad1728d3cfe81205be85ff3e49514d/tools/demo2764) na potvrđenom udaljenom feature/task-2.76.4-demo-data ac045b1ef1ad1728d3cfe81205be85ff3e49514d. Samo tools/demo2764. Git diff --check PASS. Aplikacija ostaje 4340255ac3909ee3f3f83de864244e881c87f09c, lokalni manifest 22/22.
 
-## Lokalna bezbednost
-Docker Desktop Linux 29.9.3, Compose 5.7.0, lokalni named pipe, zaseban projekat i interna mreža sa jednim gateway servisom bez podrazumevane rute. WordPress i MariaDB imaju samo loopback. Unix soketi, DB skip_networking uključen i event scheduler OFF. Nema Docker socket mounta, Docker objavljenih portova, javnog SMTP-a ili DB-a. Zbog ograničenja interne mreže upotrebljen Windows Node posrednik do kontejnera preko docker exec. Proverena samo dva IPv4 loopback listenera. CSP istog porekla za resurse i forme. Nema autostarta, promene firewall-a niti drugih projekata.
+## Proba
+- Odvojena obnova šifrovane kopije 2.76.3, privremena MariaDB i sajt bez mreže. Prva proba otkrila je dva dodatna profila zbog automatskog kreiranja pri registraciji. Ispravljen uvoz da koristi već kreiran profil odgovarajućeg vlasnika. Za objavu se najpre čuva nacrt i vezuju potrebni termini. Poslovna pravila nisu menjana.
+- U čistoj ponovljenoj probi nastavak posle prekida na 11 naloga završio je tačno 20 poslodavaca, 100 kandidata, 50 oglasa, dve prijave i dve dvosmerne prepiske. Ponovni unos nije izmenio zbirni otisak korisnika, korisničkih metapodataka, postova, meta, termina i veza. Nema duplikata. Probno uklonjen samo jedan neizmenjen sopstveni oglas. Izmenjeni oglas i onaj sa novom referencom ostali su, ponovna kontrola prijavila izmenu i stala. Nema opšteg automatskog brisanja. Probni kontejneri i volumeni uklonjeni.
 
-Novi ključevi i sintetički nalozi, lokalno sanduče hvata wp_mail bez slanja. Spoljni HTTP blokiran, nema spoljnih mreža u PHP servisu, onemogućeni gateway-i plaćanja, WC isporuke, automatski poslovi i ažuriranja. Cron putanja 403, AS bez aktivnih ili završenih akcija u uzorku. CLI validacija WP okruženja i blokade HTTP-a prošla. Proces web korisnika nema pristup datoteci početnih lozinki. Prečice Start, Stop, Backup i lokalno preuzimanje pristupa napravljene bez prepisivanja. Privatne putanje i pristup nisu deo javnog izveštaja.
+## Radna lokalna kopija
+- Pregled bez upisa, bez aktivnih veza za uređivanje i svežih edit brava na kontrolnim tačkama. Potvrđeni identiteti servisa i slika, postojeći limiti 3256 MiB i 2 CPU, web i DB bez mreže, gateway na internoj mreži, samo loopback listeneri. Svež privatni backup 158225931 bajt i zasebna obnova potvrđeni pre unosa. Gateway privremeno zaustavljen za unos. Prethodni skup proveren otiscima pre i posle, uključujući stare naloge i njihove metapodatke, postove, postmeta, veze, ključeve i prethodne uploads. Bez zamene radnih volumena. Backup prethodi novom skupu.
+- Tačno 120 novih naloga i 120 povezanih profila, 170 jedinstvenih oznaka postova uključujući oglase, 62 označena termina. 20 poslodavaca, 100 kandidata, 50 objavljenih oglasa sa 50 različitih opisa u 20 gradova na četiri tržišta. Početni oglas ostaje, ukupno 51. Tekstualni inicijali, fiktivni kontakti i rezervisani domeni. Rokovi, kategorije, tipovi i lokacije u podržanim poljima. Plate u EUR date u opisu i demo metapodatku zbog podrazumevanog simbola valute, bez menjanja globalnih podešavanja.
+- Dve sintetičke prijave sa dva privatna PDF dokumenta preko stvarnih HTTP formi, vezane za sopstveni oglas svakog od dva poslodavca. Po jedna poruka i odgovor u oba razgovora. Ostalih 48 demo oglasa nema prijave. Stabilni identifikatori i veze u lokalnoj evidenciji. Ponovni poziv na radnom projektu odbio novi upis. Očuvani prvobitni nalozi. Lokalni pristup odvojen preko prečica. Bez lozinki u izveštaju i Git-u.
 
-## Provere
-- PHP 8.3.37 sa GD, WordPress 7.1.5, MariaDB 10.11.19, Chrome 159.0.8154.58, Node 24.22.3, Playwright 1.55.0. Inicijalizacija ograničena na prazno stanje. Prva priprema oglasa odbijena zbog vlasništva, zatim objavljena pod odgovarajućim sintetičkim vlasnikom u inicijalizaciji. Nema promene poslovnog pravila. Prvobitni HTML upload selektor bio je skriven. Administratorski wp.apiFetch je korišćen iz prijavljenog browsera za kreiranje i izmenu nacrta i unos medija. Nedostatak GD je otklonjen dodatnim lokalnim slojem. Potvrđeno prihvatanje PDF i PNG i dostupnost medija.
-- PASS login lozinkom sva tri naloga, administratorska tabla, naslov oglasa, izmenjeni nacrt, medij u biblioteci i prijem WordPress poruke u web sandučetu. Stop i Start izvršeni tokom konzistentnog backupa. Ponovljen pregled u čistim browser kontekstima nakon restarta, izlaz 0. Start proveren i kroz Windows PowerShell bez automatskog otvaranja prozora. Završna provera sajt 200, admin bez prijave 302, pošta 200.
-- PASS backup posle urednog gašenja baze, AES-256-GCM, DPAPI CurrentUser i privatni ACL, SHA-256 i manifest. Obuhvata bazu, sajt, medije, privatne dokumente, ključeve, poštu i alat. Nova tri probna volumena, provera autentikacije arhive pre ekstrakcije, zasebno pokrenuta obnovljena baza i WordPress CLI bez mreže. Potvrđena sva tri početna pristupa, oglas, izmenjen nacrt, PDF, postojanje pošte i manifest. Proba ne prepisuje radne podatke. Privremeni volumeni i pomoćni kontejneri uklonjeni. Oporavak zahteva sačuvan Windows profil i lokalne slike. Ovo nije nezavisna rezervna kopija za slučaj gubitka laptopa.
-- PASS nezavisni HTTP i browser testovi 2.76 i 2.76.1 iz čistog 3cd2b10ad156fb45610663104e04c9fa347a7235, nula JS izuzetaka. MariaDB upozorenje o MAC adresi u izolovanom testu bez uticaja na rezultat. Privremeno regresiono stablo i QA zavisnosti uklonjeni. git diff --check prošao.
-
-## Resursi
-Docker stats, pojedinačni uzorci, nisu maksimumi. Memorija u MiB i CPU u procentima jednog logičkog CPU.
-
-| Servis | Limit MiB / CPU | Mirovanje | Browser provera |
-|---|---|---|---|
-| Web | 1800 / 1.10 | 80.53 / 0.01% | 76.78 / 10.05% |
-| DB | 1200 / 0.65 | 85.70 / 0.03% | 85.43 / 0.07% |
-| Gateway i pošta | 256 / 0.25 | 20.59 / 0.03% | 21.75 / 18.82% |
-
-Ukupno 3256 MiB i 2 CPU kvote. Windows posrednik zasebno 74162176 bajtova radne memorije u uzorku. Docker Desktop, WSL i browser nisu uključeni i njihov dodatni trošak nije meren. Prostor pre rada oko 238 GB slobodno. Volumeni du u KiB sajt 358220, baza 199384, sanduče 12, IPC 4 i 8. Šifrovana kopija 158189283 bajta uz manifest 800 bajtova.
-
-Postojeća slika iz tools/data-readiness/Dockerfile, php:8.3-cli-bookworm i Debian paketi, ID c07fba030730d8cd085683d74a2b69afe551bb12ad8b652a5b7ab40a90b1d532. Nova slika iz lokalne osnove i zvaničnih Debian razvojnih paketa i PHP GD, bez slanja radnog stabla u build, ID e997c5c37898ade0a2389ffee5e9e6f295ffedc2a1dd78e138043524a374b851. Docker system df prijavio 1.22 i 1.23 GB, deljeno 1.217 GB, jedinstveno 14.41 kB i 13.37 MB. Nisu sabirane deljene veličine. Rast WSL diska i build cache nisu procenjivani.
-
-Hostinger 2.76.2 ostaje PARTIAL. Bez SSH-a, kontakta sa hostingom, deploya, merge-a i promene staginga. Production touched: NO
+## Posle Stop i Start
+- Ponovna provera brojeva i manifesta PASS. Chrome 159.0.8154.58 sa Playwright Core 1.55.0 u odvojenim kontekstima. Lista 10 na prvoj strani. Pretraga Recepcioner daje dva rezultata, lokacija Split tri. Otvoren detalj prvog oglasa preko liste. Vlasnik iz Prijava otvara odgovarajući razgovor, oba učesnika vide dve poruke u istom razgovoru. Drugi poslodavac ne vidi ulaz u tu prijavu, naslov prvog razgovora ili obrazac za odgovor tom razgovoru. Ima sopstvenu zasebnu prepisku sa sličnim tekstom. Provera privatnosti je kroz browser, bez izlaganja privatnih fajlova.
+- Početna ima prijavu i korisničke stranice, ali nema direktan link do cele liste. U pregledanom prikazu nema vidljivog polja za pretragu po naslovu. Filteri su provereni preko URL parametara, ne kroz vidžet. Lokalni linkovi i prečice predati vlasniku direktno.
+- Nula aktivnih ili završenih AS poslova u uzorku. Bez obrade redova, stvarnih isporuka, naplate, SSH-a, hostinga, merge-a i deploya. Radni servisi ostavljeni pokrenuti. Početna, lista, detalj i sanduče vratili 200. Production touched: NO
