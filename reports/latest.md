@@ -1,34 +1,40 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76.7 — Lokalna početna stranica Raspitajse i navigacija
-- Task ID: 2.76.7
+- Task: Zadatak 2.76.8 — Priprema privatnog pregleda na Hostinger Business
+- Task ID: 2.76.8
 - Result: PASS
-- Recorded at (UTC): 2026-12-30T16:15:33Z
-- Source branch: feature/task-2.76.7-home
-- Source HEAD: 4c2b218967ce89dbb45ab84d337511e23784aae7
+- Recorded at (UTC): 2026-12-30T16:41:57Z
+- Source branch: feature/task-2.76.8-staging-preview
+- Source HEAD: 7cb856c71ec6a49b0528b2310ed9ba81db6129e4
 - Source working tree clean: YES
 - Staging deploy marker: not checked (local only)
 - Staging environment: unavailable
 
-[Izveštaj 2.76.7](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261230T161534Z-zadatak-2_76_7.md)
+[Izveštaj 2.76.8](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261230T164157Z-zadatak-2_76_8.md)
 
-## Rezultat
-PASS za proverenu lokalnu primenu. [Početna](http://127.0.0.1:8080/) i [Poslovi](http://127.0.0.1:8080/?page_id=210) ostavljeni pokrenuti.
-- Specifikacija bbfc69240261dc0c003b0de2f302b6619711f58b. Osnova 2e4e607c899a197244c566c6f2bc7abdbc87ac3f.
-- feature/task-2.76.7-home, udaljeni HEAD 4c2b218967ce89dbb45ab84d337511e23784aae7.
-- Dodati samo wp-content/plugins/raspitajse-home i [tools/home2767 sa postupkom, testovima i četiri snimka](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/4c2b218967ce89dbb45ab84d337511e23784aae7/tools/home2767).
-- Lokalna SVG ilustracija, tipografski natpis, sistemska slova, zajednička navigacija i GET forma. Ponovo se koriste Criteria, WordPressReader i katalog, bez kopiranja SQL-a ili promena rangiranja. Grupno punjenje keša, bez upita u karticama.
-- Prethodno elementFromPoint na linku vraća fiksni apus-page-loading. Superio ga uklanja kroz JS fadeOut. Na sopstvenim prikazima nema tog sloja. Tema nije menjana.
+## Status
+- Lokalna priprema PASS.
+- Statički demo PASS u lokalnoj simulaciji. Na Hostingeru nije dostupan novi pregled.
+- Udaljeni WordPress runtime BLOCKED. 2.76.2 ostaje PARTIAL.
+- Prenos i deploy NISU IZVRŠENI.
 
-## Provere
-- PASS pre primene. Identitet, izolacija, mirovanje, privatni backup i odvojena obnova 158902191 bajta. Samo probni volumeni uklonjeni. Isključivanje početne vraća prethodni prikaz. Isključivanje pretrage nudi arhivu bez forme. Prazan skup 200 i nedostupan izvor 503 simulirani u izdvojenim WP procesima.
-- PASS PHP lint 3/3, čisti PHP testovi pretrage, git diff --check.
-- PASS Chrome 1440 i 390 sa JS i bez JS, 320 bez JS. Bez horizontalnog skrolovanja, tastatura, mobilni meni, šest najnovijih po ID-u prema listi, paginacija, reset, detalj i povratak. Recepcioner 2, Split 3, presek 1. U pregledanim novim prikazima nema uočenih PHP ili JS grešaka ni pokušaja spoljnih zahteva. Browser blokira izlazak van lokalnog porekla.
-- Gost pristupa prijavi. Kandidat ima Poruke, Nalog i Odjavu. Poslodavac dodatno ima Objavi oglas i Prijave. Odredišta proverena sa sintetičkim nalozima, HTTP 200. Nisu izvršavane poslovne radnje.
-- PASS posle Stop/Start. HTTP 200 na korenu, šest kartica, manifest 22/22, regresija 2.76.6 desktop i telefon na 51 oglasu. Sačuvani page_on_front 13, postojeći sadržaj, volumeni i prečice.
-- Povratak iz feature worktree-a u PowerShell-u preko ./tools/home2767/apply.ps1 rs2763-web-1 disable. Ponovno uključivanje sa enable. Povratak radnog sajta nije bio potreban.
+## Izvori i isporuka
+- codex-tasks 613c43bd989adaaeb4cb17c440bc0d76d83fe517, osnova 4c2b218967ce89dbb45ab84d337511e23784aae7.
+- feature/task-2.76.8-staging-preview, potvrđen udaljeni SHA 7cb856c71ec6a49b0528b2310ed9ba81db6129e4.
+- raspitajse-home i raspitajse-job-search, [tools/preview2768 — postupak, testovi, hPanel i rollback](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/7cb856c71ec6a49b0528b2310ed9ba81db6129e4/tools/preview2768).
+- localPage zadržava lokalnu zaštitu. Zajednički staging prikaz zahteva pouzdani boolean, tačan WP staging, kanonske HTTPS URL-ove, Host i dve eksplicitne potvrđene stranice. Ovo nije autentifikacija. Bez uključivanja WP može prikazati prethodnu temu.
 
-## Granice
-Mobilni prikazi su emulacija u Chrome-u. Administratorska traka ostavljena kroz WP hookove, bez posebnog browser testa administratora. Nisu proveravane performanse na javnom skupu. Pre staginga potrebna posebna provera izolacije i odobrena konfiguracija oba modula. 2.76.2 ostaje PARTIAL.
-Bez SSH, hostinga, staginga, udaljenog deploya i merge-a.
+## Lokalni dokazi
+- PASS git diff --check, PHP lint i čista regresija. Docker bez mreže, sveža sintetička MariaDB i WP sa minimalnim registracijama tipova i taksonomije. PHP 8.3.37, 8.2 nije pronađen. Bez tvrdnje o punom vendor okruženju.
+- PASS lokalna i staging grana prikaza, 16 negativnih varijanti na korenu i listi uključujući pogrešne URL-ove, HTTP, produkciju, nepostojeći i pogrešno tipiziran prekidač, zamenu ili nedostatak ID-a, slug, lozinku i isključivanje svakog dodatka.
+- U toku razvoja otklonjeno dvostruko učitavanje MU u probi. Provera statičkog izvoza prilagođena internim SVG referencama i prelomu reda iz stvarnog naslova.
+- Dve izgradnje sa identičnim manifestom 0904496cfb8687df6b40ac77bfa595a3cee647a8a5ec5e871a7376a70849c7b0. Svih 17 fajlova provereno. Paket i pojedinačni otisci ostali lokalni. Početna i lista iz stvarnog prikaza, dvanaest sintetičkih demo detalja, CSS, SVG i JS. Bez WP, prijave i poslovnih upisa u paketu.
+- PASS Chrome 1440, 390, 320, naslov 2, Split 3, presek 1, ćirilica, dijakritika, literalni znaci, reset, strane, detalj, povratak. Nema spoljnih pokušaja u simulaciji. Playwright presreće sve rute, bez otvaranja porta. Zabrana pre i posle, gost odbijen i u privatnom režimu, ovlašćeni kontekst dobio tačne bajtove. Nije dokaz za LiteSpeed, TLS, lozinke ili stvarne alternative pristupa.
+
+## Odluka za 2.76.9
+Preporuka je samo statički skup iz manifesta uz posebnu saglasnost vlasnika za režim i obim. Tražiti hPanel potvrdu odvojenog korena izvan oba stabla, zaštitu pre PHP-a na svim rutama i resursima, TLS, zabranu izvršavanja i keširanja, proveru aliasa i povratak na deny-all. Ako nije moguće dokazati bez uticaja na roditeljski direktorijum, ostati na lokalnom prikazu.
+Za WP nedostaju dokaz izlazne izolacije web/CLI/cron i zaštita od regeneracije drop-in fajla, uz zahtev za čistim stablom, zasebnom bazom, sesijama i isključenim poslovnim efektima. Aplikacioni filteri nisu dovoljni.
+
+## Safety
+Marker 4340255ac3909ee3f3f83de864244e881c87f09c i izolacija 27512 su istorijski podaci. Raniji izuzetak potrošen. Bez pristupa hostingu, SSH, DNS promena, udaljenog PHP-a, prenosa, merge-a ili promene vlasnikovog radnog sajta.
 - Production touched: NO
