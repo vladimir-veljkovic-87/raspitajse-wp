@@ -59,19 +59,30 @@ function results(int $id, bool $front): array {
     return compact('catalog','criteria','page','items');
 }
 
-// Only these two local views own their document. The original jobs renderer runs at 2.
+// Only these two verified views own their document. The original jobs renderer runs at 2.
 add_action('template_redirect', static function () {
-    if (wp_get_environment_type() !== 'local' || is_feed() || is_preview() || is_embed()) {
+    if (is_feed() || is_preview() || is_embed()) {
         return;
     }
-    $id = searchId();
+    $local = wp_get_environment_type() === 'local';
+    if ($local) {
+        $id = searchId();
+    } else {
+        if (!function_exists('Raspitajse\Search\previewPage') || !class_exists(WordPressReader::class)) {
+            return;
+        }
+        $id = \Raspitajse\Search\previewPage();
+        if (!$id) {
+            return;
+        }
+    }
     $front = is_front_page() && is_page() && !post_password_required();
     if (!$front && (!$id || !is_page($id) || is_front_page())) {
         return;
     }
     $archive = home_url('/?post_type=job_listing');
     $jobs = $id ? get_permalink($id) : $archive;
-    $links = destinations();
+    $links = $local ? destinations() : [];
     $status = 200;
     $data = null;
     if ($id) {

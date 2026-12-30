@@ -9,6 +9,8 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/Search.php';
 require_once __DIR__.'/WordPressReader.php';
 
+require_once __DIR__.'/Preview.php';
+
 function localPage(): int {
     return wp_get_environment_type() === 'local' ? (int)get_option('rs_jobs_local_page') : 0;
 }

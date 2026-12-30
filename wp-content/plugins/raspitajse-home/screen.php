@@ -29,8 +29,8 @@ $account = static function () use ($links) {
 <header><nav class="wrap" aria-label="Glavna navigacija">
 <a class="brand" href="<?= esc_url(home_url('/')) ?>">RASPITAJ<span>SE</span></a>
 <a href="<?= esc_url($jobs) ?>" <?= !$front?'aria-current="page"':'' ?>>Poslovi</a>
-<div class="account"><?php $account() ?></div>
-<details><summary aria-label="Meni"><?php $icon('menu') ?></summary><div><?php $account() ?></div></details>
+<?php if ($links): ?><div class="account"><?php $account() ?></div>
+<details><summary aria-label="Meni"><?php $icon('menu') ?></summary><div><?php $account() ?></div></details><?php endif ?>
 </nav></header>
 <main id="main">
 <section class="intro <?= $front?'coast':'list' ?>"><div class="wrap">
