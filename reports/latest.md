@@ -1,9 +1,9 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76.11 — C2 read-only baza i lokalni oporavak C3
+- Task: Zadatak 2.76.11 — C3 nepodudaranje sa C1
 - Task ID: 2.76.11
 - Result: PARTIAL
-- Recorded at (UTC): 2027-01-01T22:28:30Z
+- Recorded at (UTC): 2027-01-01T22:36:26Z
 - Source branch: feature/task-2.76.11-private-staging
 - Source HEAD: 9bc499346bfd23e0a93fee9cdadf66be2643e17d
 - Source working tree clean: YES
@@ -12,12 +12,13 @@
 
 ## Task report
 
-## 2.76.11 — C2 završen, C3 delimično pripremljen, ukupno PARTIAL
+## C3 — STOP zbog nepodudaranja SQL izvoza
 
-Nastavak u terminu 01.01.2027. 21:27:55 – 02.01.2027. 01:27:55 Europe/Belgrade. Prethodni izveštaj a044e207cdeeef1aa0aa0a3c485e86abd2478e96.
+Rezultat PARTIAL, prenos BLOCKED. Termin 01.01.2027. 21:27:55 – 02.01.2027. 01:27:55 Europe/Belgrade. Jednokratna dopuna odobrenja iskorišćena jednom oko 23:36. Prethodni izveštaj 8a275eca96ab1e743a7672de71b1b940fa46ea30.
 
-- C2 PASS za početnu zasebnu bazu. Prethodno puna prava. Posle intervencije vlasnika read-only provera iz staging konteksta potvrdila identitet novog korisnika i baze, nula tabela, rutina i događaja. Samo SELECT na novoj šemi. Nema drugih utvrđenih privilegija. Prava za inicijalizaciju nisu uključena. Nema prenosa korisnika.
-- Marker, koren i SHA-256 zabrane 27512 potvrđeni. Obe brave otpuštene. Potvrđen alternativni Python 3.11 van PATH sa simbolom renameat2. Nije testirano stvarno premeštanje na serveru. Staro stablo sadrži i ugnježdena pravila sa handler i rewrite direktivama. Nema dozvole da se ona automatski prihvate kao bezopasna.
-- Automatizovana kontrola odbila je ponovno računanje otiska stare baze jer bi postupak čitao pristupne vrednosti iz konfiguracije i obradio kompletan SQL izvoz. Odbijena operacija nije izvršena. Bezbednija provera potvrdila je integritet šifrata C1 i podudaranje zbirnog otiska metapodataka staging stabla sa C1. To ne dokazuje aktuelnu bajt-identičnost fajlova ni sadržaja stare baze. Bez potpunog razrešenja odstupanja i opsega obrade nema zamene.
-- Objavljena lokalna dopuna tools/private27611/C3.md, journal.py i test_c3.py. Udaljeni SHA 9bc499346bfd23e0a93fee9cdadf66be2643e17d. Git diff --check PASS. Docker bez mreže, četiri testa PASS. Sintetički stari raspored sa 12 ugnježdenih pravila i 81 nestandardnim imenom prihvaćen samo uz pojedinačne otiske. Odbijeni pogrešan otisak i dodatno pravilo u kandidatu. Prošlo 30 prekida prenosa i 30 prekida obnove, kao i zasebna obnova u novom kontejneru. Zatvoreni manifest ostaje fb1bc2984633978ab0c035457c8da4c5c846db1c7702fe1c99a32a07a5a37cd3.
-- C3 STOP. Pre prenosa potreban je potvrđen dokaz aktuelnog stanja starog izvora, pregled stvarnih izuzetaka, integracija u dozvoljeni deploy postupak i provera povratka na ciljnom okruženju. D i E nisu pokrenuti. Bez izmene DNS-a, cache-a, PHP bootstrapa, deploya, otvaranja ili rollbacka. Cron nije vraćen. Backup očuvan. Production touched: NO
+- PASS lokalna provera SHA-256 očuvanog šifrata C1 i formata referentnog zaglavlja. Provera dešifrovanog toka u izolovanom lokalnom kontejneru bez mreže.
+- PASS provere identiteta staging korena, markera i otiska zabrane 27512 pre čitanja. Stara staging baza identifikovana iz potvrđenog staging konteksta. Prošle provere 88 InnoDB tabela i odsustva vidljivih rutina, događaja i okidača. Preuzete brave runner pa runtime. Obe otpuštene obrnutim redom.
+- FAIL DATABASE_MATCH=False. Jedan read-only izvoz stare staging baze prosleđen direktno u SHA-256. Bez prikaza ili čuvanja SQL sadržaja, kredencijala ili privatnih podataka. Iste opcije mariadb-dump kao u uspešnom C1 toku, proveren indeks odgovarajućeg otiska u zaglavlju. Nije ponavljan pristup. Ranije podudaranje metapodataka stabla nije dokaz podudaranja baze.
+- Potvrđeno je nepodudaranje rezultata poređenja. Uzrok nije poznat. Nema dokaza o gubitku podataka, odstupanju konkretne tabele ili poslovnoj mutaciji. Početna provera C1 obnove ostaje važeća za tadašnji snimak. Nije dokazana mogućnost povratka na sadašnje stanje.
+- Sledeća odluka vlasnika je da li odobriti novu odvojenu šifrovanu kopiju aktuelnog staging stanja i proverenu izdvojenu obnovu sa privatnim poređenjem prema C1 uz samo zbirne rezultate. Očuvati prvobitnu kopiju. U slučaju daljih promena prvo identifikovati i zaustaviti izvor. Bez novog odobrenja nema dodatne obrade stare baze.
+- Nije pokrenut prenos, deploy, WordPress, seed, otvaranje sajta, funkcionalno testiranje ili rollback. Nema promene DNS-a, keša, aplikacije ili baza. Cron nije vraćen. D i E SKIPPED. Production touched: NO
