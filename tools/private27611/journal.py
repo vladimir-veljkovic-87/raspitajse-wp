@@ -3,6 +3,7 @@ import fcntl
 import subprocess
 import sys
 import json
+import re
 import os
 import tempfile
 from contextlib import contextmanager
@@ -27,8 +28,33 @@ def pin(p):
     return digest(repr(fingerprint(p)).encode())
 
 
-def inventory(folder):
-    return {str(k): digest(repr(v).encode()) for k, v in tree(folder, folder / DENY).items()}
+def inventory(folder, original_exceptions=None):
+    """Only pre-reviewed, pinned original descendants may depart from strict naming."""
+    if not original_exceptions:
+        return {str(k): digest(repr(v).encode()) for k, v in tree(folder, folder / DENY).items()}
+    result = {}
+    device = identity(folder)[0]
+
+    def visit(directory):
+        for path in directory.iterdir():
+            if path == folder / DENY:
+                continue
+            name = path.name
+            key = str(path.relative_to(folder))
+            require(identity(path)[0] == device)
+            require(not any(ord(c) < 32 or ord(c) == 127 for c in name))
+            require(name.lower() not in (".user.ini", "php.ini"))
+            value = pin(path)
+            if name.lower() == DENY or not re.fullmatch(r"[A-Za-z0-9_.+-]+", name):
+                require(directory != folder and original_exceptions.get(key) == value)
+                if name.lower() == DENY:
+                    require(path.is_file())
+            result[key] = value
+            if path.is_dir():
+                visit(path)
+
+    visit(folder)
+    return result
 
 
 def publish(directory, name, value):
@@ -85,13 +111,17 @@ class Swap:
         require(not any(os.path.lexists(d / DENY) for d in (self.old, self.new)))
         return [pin(p) for p in paths]
 
-    def prepare(self, approved_guard=GUARD_SHA):
+    def prepare(self, approved_guard=GUARD_SHA, reviewed=None):
         with self.locked():
             pins = self.pins()
             require(digest(self.guard.read_bytes()) == approved_guard)
             require(set(self.private.iterdir()) == {self.old, self.new})
             require(not list(self.old.iterdir()))
-            plan = dict(pins=pins, original=inventory(self.root), candidate=inventory(self.new))
+            reviewed = dict(reviewed or {})
+            original = inventory(self.root, reviewed)
+            require(all("/" in k and original.get(k) == v for k, v in reviewed.items()))
+            plan = dict(pins=pins, original=original, reviewed=reviewed,
+                        candidate=inventory(self.new))
             require(plan["original"] and plan["candidate"])
             for directory in (*self.volumes, self.private, self.base):
                 sync(directory)
@@ -123,7 +153,8 @@ class Swap:
         require(0 <= min(a, b) <= max(a, b) <= len(self.steps))
         require((a == b and phase in ("ready", "done", "closed", "restored"))
                 or (abs(a-b) == 1 and phase == "intent"))
-        actual = [inventory(p) for p in self.volumes]
+        actual = [inventory(p, self.plan["reviewed"] if p != self.new else None)
+                  for p in self.volumes]
         matches = [i for i in {a, b} if actual == self.layout(i)]
         require(len(matches) == 1)
         return matches[0], phase

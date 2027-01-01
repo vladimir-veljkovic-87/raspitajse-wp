@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from candidate import build, CLOSED
-from journal import Swap, digest, inventory, supervise, worker
+from journal import Swap, digest, inventory, pin, supervise, worker
 
 FIXTURE = b"ErrorDocument 403 \"Staging maintenance 27512\"\nRewriteEngine On\nRewriteRule ^ - [F,L]\n"
 CUTS = ("intent", "rename", "sync-source", "sync-target", "done")
@@ -67,6 +67,33 @@ class Tests(unittest.TestCase):
                 self.assertEqual(worker(s.base, token, True), 0)
                 self.restored(s, token)
         print("PASS 30 forward crashes with automatic rollback + 30 recovery crashes", flush=True)
+
+    def test_reviewed_old_descendants(self):
+        s = self.create()
+        reviewed = {}
+        for i in range(12):
+            p = s.root / f"wp-content/sub{i}/.htaccess"
+            p.parent.mkdir()
+            p.write_bytes(b"Require all denied\n")
+            reviewed[str(p.relative_to(s.root))] = pin(p)
+        for i in range(81):
+            p = s.root / f"wp-content/uploads/primer {i} (č).txt"
+            p.write_bytes(b"fixture")
+            reviewed[str(p.relative_to(s.root))] = pin(p)
+        with self.assertRaises(RuntimeError):
+            s.prepare(digest(FIXTURE))
+        with self.assertRaises(RuntimeError):
+            s.prepare(digest(FIXTURE), dict(reviewed, **{next(iter(reviewed)): "0"*64}))
+        nested = s.new / "wp-content/.htaccess"
+        nested.write_bytes(b"Require all denied\n")
+        with self.assertRaises(RuntimeError):
+            s.prepare(digest(FIXTURE), reviewed)
+        nested.unlink()
+        token = s.prepare(digest(FIXTURE), reviewed)
+        self.assertEqual(supervise(s.base, token, "rename", 5), -signal.SIGKILL)
+        self.restored(s, token)
+        self.assertTrue(all(pin(s.root / k) == v for k, v in reviewed.items()))
+        print("PASS 12 + 81 exact original-only pins, unapproved changes denied")
 
     def test_refusal(self):
         for defect in ("cursor", "plan", "guard", "inode", "collision", "data", "symlink"):
