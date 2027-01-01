@@ -1,28 +1,60 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76.11 — Faza A, fiksni staging koren i oporavak
+- Task: Zadatak 2.76.11 — Faza C priprema postupka bez izvrsenja
 - Task ID: 2.76.11
 - Result: PARTIAL
-- Recorded at (UTC): 2026-12-31T16:22:17Z
+- Recorded at (UTC): 2027-01-01T15:15:12Z
 - Source branch: feature/task-2.76.11-private-staging
 - Source HEAD: a1d08a56c8118a6d189e9959d0c48bc552fbe18d
 - Source working tree clean: YES
 - Staging deploy marker: not checked (local only)
-- Staging environment: unavailable
+- Staging environment: not checked
 
-[Izveštaj 2.76.11 A](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/codex-reports/reports/20261231T162217Z-zadatak-2_76_11.md)
+## Task report
 
-## Faza A završena, ukupno PARTIAL
-Specifikacija 27fb7d2fa770c58a4489bc1cae91e7ad5fab2c80. Osnova fc1edfb54c24fb7240ef904d1fb888a2e8744614. Grana feature/task-2.76.11-private-staging, udaljeni SHA a1d08a56c8118a6d189e9959d0c48bc552fbe18d. Dodati samo [tools/private27611/proof.py i README.md](https://github.com/vladimir-veljkovic-87/raspitajse-wp/tree/a1d08a56c8118a6d189e9959d0c48bc552fbe18d/tools/private27611).
+## Faza C — postupak za stage.raspitajse.com, bez izvršenja
 
-## Novi dokazi
-- PASS git diff --check. Privatni manifest ima 3342 jedinstvena zapisa i SHA-256 0fbc36ca43f475dba3f3a9bef6d32a010d7239971542845faec37bbe0fe5eff6. Za model izdvojena laboratorijska konfiguracija, preostala 3341 putanja sa sintetičkim sadržajem. Nije ponavljana izgradnja ili ranija WP proba. Prenos zahteva zaseban hosting manifest.
-- PASS četiri testa u Dockeru bez mreže i bez radnih volumena. Fiksni koren i simulirana zabrana ostaju na mestu. Staro se potpuno izdvaja pre unosa novog. Normalan ciklus i oporavak u 29 tačaka uključujući početak i prekide na svim granicama povratka. Odbijeni pogrešni identiteti, kolizije, linkovi, nestandardne putanje i promenjeni podaci unutar stabla. Provereno ponovno zatvaranje modela i očuvanje kontrolnih fajlova roditelja i baza.
-- Oporavak koristi roditeljski proces sa planom u memoriji. Nema dokaza stvarnog LiteSpeed ponašanja, trajnosti dnevnika posle gubitka hosta ili obnove stvarnih podataka. PHP 8.2 SKIPPED jer nije pronađen u lokalnim projektnim okruženjima. PHP 8.3.37 samo iz ranije evidencije WP probe.
+PARTIAL. Priprema dokumenta završena. Prenos, prvi PHP i privatni pristup su tri zasebne odluke. PASS tek posle dokazanog privatnog udaljenog WordPressa u obimu 2.76.10.
 
-## Odluke
-- B čeka zasebnu dozvolu samo za ograničenu proveru staginga bez upisa ili PHP-a. Potrebni su redigovani hPanel dokazi vlasnika, uključujući alternativne putanje i zaštitu pre cache-a. Marker i zabrana 27512 su istorijski podaci.
-- Prenos NO-GO do posebnog odobrenja, stvarnog šifrovanog backupa i izdvojene obnove, dokaza neprekidne zabrane, mirovanja i mogućnosti povratka. Nema preimenovanja korena.
-- Prvi PHP NO-GO do zasebne odluke o verziji, praznoj bazi, zaštiti tajni, priloga, izolaciji isporuka, automatizaciji i cache-u. Privatno otvaranje NO-GO do posebne dozvole i dokaza zaštite svih ulaza pre PHP-a i cache-a. Rizici deljenog naloga nisu prihvaćeni.
-- Bez SSH, hPanela, kontakta sa živim sajtovima i podrškom, backupa servera, prenosa, deploya ili merge-a. Radni Docker vlasnika nije menjan.
-- Production touched: NO
+### Osnova i granice dokaza
+
+- [Specifikacija](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/27fb7d2fa770c58a4489bc1cae91e7ad5fab2c80/tasks/current.md), izveštaji 2.76.2, 2.76.9, 2.76.10 i [faza A](https://github.com/vladimir-veljkovic-87/raspitajse-wp/blob/81324f09a492d014839c9d734511f66083fac75c/reports/latest.md). Lokalni model prošao četiri testa i 29 granica prekida. Ne dokazuje LiteSpeed ni oporavak nakon gubitka roditeljskog procesa.
+- B i odgovor podrške koji je dostavio vlasnik potvrđuju fiksni koren, prethodnu zabranu 27512, PHP 8.2, aktivan SSL i CDN bez bypass-a. Poslednji marker 4340255ac3909ee3f3f83de864244e881c87f09c. hPanel je prikazao 191,77 GB i 392.829 slobodnih inode-a za ceo paket. Podrška navodi 4/300 baza, 296 slobodnih mesta. To ne potvrđuje veličinu konkretnog backupa.
+- hPanel je prikazao LiteSpeed ON, Object Cache ON, Automatic cache OFF i samo bezbednosna ažuriranja. Podrška potvrđuje zasebno upravljanje, ali ne i efektivni Memcached ili ažuriranja. Ranije prisutan object-cache.php. Cacheless režim nije aktivan. Nema evidentiranih parkiranih aliasa. Ugnježden koren i nepoznati privremeni URL ostavljaju otvorene alternativne ulaze. hPanel ne garantuje atomsku zamenu pravila.
+- Bez promene DNS-a, roditelja, domena, paketa ili radnog Dockera. Bez slanja podataka podršci. Nema ponavljanja inventara. Sledeći koraci su predlog, nijedna dozvola se ne podrazumeva.
+
+### C1 — jedino sledeće odobrenje, priprema i očuvanje izvornog stanja
+
+1. Vlasnik potvrđuje operatora, početak i kraj po Europe/Belgrade, kontakt i mirovanje ručnih intervencija. Privatno beleži stare postavke samo za staging i komandu iz Cron Jobs. Potvrđuje lokalno šifrovano odredište van Git-a i sinhronizovanih foldera, dostupnost ključa za obnovu i obim obrade ispod. Bez slanja ključa ili pristupnih podataka u razgovor.
+2. Codex prvo lokalno pregleda tok arhiviranja i obnove, proverava dostupnost alata, slobodan prostor i probu sa sintetičkim podacima, uključujući prekid i pogrešan ključ. Bez uspešne probe nema promena. Potom proverava samo promenljive uslove na stagingu. R = $HOME/domains/raspitajse.com/public_html/public_html_stage. Zahtevati tačan prethodno potvrđen realpath, direktorijum bez linka, istorijski marker, identitet korena i regularne jednostruko povezane R/.htaccess, SHA-256, prava i pravila 27512 ispred ostalih. Uporediti sa privatnim dokazom B. Bez podudaranja STOP. Ne otvarati roditelja.
+3. Vlasnik u staging Advanced → Cron Jobs, ako i dalje nema Pause, tek po potvrdi da nema aktivnog runnera uklanja samo red owned-cron-27512.sh na */15 * * * * posle privatnog beleženja za obnovu. Ne briše skriptu, ne klikće Run now. Codex proverava odsustvo izvršilaca i automatizovanih pisaca, uključujući update, Git, deploy, PHP i redove poslova. Preuzima nonblocking /tmp/raspitajse-staging-owned-cron-runner.lock pa /tmp/raspitajse-staging-runtime.lock bez skraćivanja, proverava regularnost i identitet. Zauzeta, nestala ili zamenjena brava znači STOP. Oslobađanje obrnutim redom na svakom izlazu. Brave ne zaustavljaju nezavisne procese.
+4. Vlasnik bira samo stage.raspitajse.com. Za mirovanje pre kopije dozvoljene su samo potvrđene hosting kontrole koje ne pozivaju PHP, ne menjaju izvorne fajlove ili bazu i ne utiču na druge sajtove. Isključiti hosting automatizaciju za staging ako ispunjava te uslove. Ako se ne može obezbediti mirovanje tokom kopije, STOP. Ne koristiti WordPress prekidače koji bi promenili original pre kopije.
+5. Codex uz odobrenje obrađuje samo postojeće staging stablo sa skrivenim stavkama, konfiguracijom kao neprozirnim sadržajem, prilozima, pripadajućim privatnim prilozima samo sa potvrđenih odobrenih putanja, markerom i samo vezanom staging bazom. Uključuje eventualne lične podatke isključivo radi oporavka. Bez pregleda sadržaja, izvoza kredencijala, kopije naloga hostinga ili drugih baza. Bezbedan pristup bazi bez argumenata sa tajnama i bez PHP-a, provera identiteta pre čitanja. Ako nema takvog pristupa, STOP.
+6. Codex privatno meri veličinu, broj stavki, metapodatke i SHA-256 redovnih fajlova. Ne prati linkove. Nepoznate spoljne zavisnosti i specijalne stavke zaustavljaju postupak. Tok arhive sa pravima i vremenima i konzistentan logički izvoz šeme i podataka idu preko verifikovanog SSH direktno u lokalno šifrovanje javnim ključem vlasnika (predlog age), bez otvorenog dumpa na disku ili u web prostoru. Proveriti podršku konzistentnog snimka za sve tabele, obuhvat pogleda, okidača, rutina i događaja, isključiti zaključavanje tabela i globalne operacije. Ne zaobilaziti nedostajuća prava. Proveriti izlaz svakog procesa, integritet šifrata, privatni manifest, nepromenjen izvor i zabranu pre i posle. Prekid znači nevažeću kopiju.
+7. Codex obnavlja iz upravo napravljenog šifrata u novom lokalnom Docker okruženju bez mreže, portova, radnih volumena, web servera ili WP-a. Samo šifrovano privatno skladište ili dovoljno velik tmpfs, kompatibilna prazna baza preko lokalnog socketa, bez event schedulera i spoljnih integracija. Proveriti bezbedne putanje pre raspakivanja i ograničiti uvoz na izdvojenu bazu. Porediti 100% putanja, bajtova, prava, identiteta vlasništva prema manifestu, marker i zabranu, šemu, objekte, brojeve redova i determinističke otiske sadržaja po tabeli. Bez ispisa redova. Svako nepodudaranje ili neproverljiva stavka blokira prenos. Ukloniti samo jednokratnu radnu obnovu po odobrenju. Vlasnik zadržava šifrat i ključ odvojeno do posebne odluke. Ne brisati original.
+8. STOP i izveštaj vlasniku. Ako se rad prekine, zadržati 27512 i mirovanje, prijaviti poslednju potvrđenu granicu. Ne vraćati cron automatski. C1 ne uključuje promene cache-a, kreiranje baze, prenos ili PHP.
+
+### C2 — posle proverene obnove i posebne odluke
+
+1. Vlasnik uz proveru Codexa u Performance → CDN na tačnom redu staginga bira bypass ako je dostupan bez DNS promene, zatim Flush cache samo tog reda. Disable samo uz potvrdu da nema ni automatske DNS izmene za ovaj vhost. [Hostinger opisuje promenu rutiranja](https://www.hostinger.com/support/hostinger-cdn-and-your-dns-records/). Ako nema potvrde, ne kliknuti Disable. Privremeni bypass ne računati kao trajno gašenje.
+2. Vlasnik isključuje serverski page cache i prazni samo staging cache preko potvrđene per-vhost kontrole. Ako nedostaje, traži od Hostinger podrške staging-only postupak. Cacheless privremeno nije trajni OFF. Ne menjati .htaccess, ne prazniti deljeni cache. U WordPress → Overview proveriti LiteSpeed, Object Cache i WordPress Updates. Isključiti Memcached samo za tu instalaciju i sve automatske izmene jezgra, dodataka i tema. [Kontrola Object Cache-a](https://www.hostinger.com/support/6099689-how-to-manage-object-cache-for-wordpress-websites-at-hostinger/). Ako bilo koja radnja aktivira PHP, menja 27512 ili ima nepoznat opseg, STOP pre klika. Tražiti hosting kontrolu bez takvog efekta. Ne prihvatiti security-only kao OFF.
+3. Codex potvrđuje izolaciju, identitet zabrane, stanje drop-in fajlova i odsustvo regeneracije kroz relevantni ciklus automatizacije. Promene starog stabla ili baze u odnosu na obnovljenu kopiju evidentirati i razrešiti pre prenosa. Ako se promenilo stanje za povratak, ponoviti odobreni backup i obnovu samo uz dozvolu. Nema globalnog flush-a.
+4. Vlasnik u Databases → Management → Add database kreira jednu praznu bazu i jedinstvenog korisnika sa novom lozinkom u privatnom menadžeru. [Access → Change](https://www.hostinger.com/support/4564363-how-to-change-permissions-for-a-database-user-in-hostinger/) odmah ograničiti samo na novu bazu, početno SELECT. Codex uz odobrenje proverava identitet, praznu šemu i efektivna prava sopstvenog korisnika bez upita drugim bazama. Bez globalnih prava, GRANT OPTION ili FILE. Tek pri odobrenoj inicijalizaciji dodati INSERT, UPDATE, DELETE i samo dokazano nužne CREATE, ALTER, INDEX. Ukinuti DDL odmah po instalaciji i ponovo proveriti samo SELECT, INSERT, UPDATE, DELETE. Ne povezivati stari WP s novom bazom.
+
+### C3 — prenos samo po posebnom odobrenom obimu odluke vlasnika
+
+- Codex priprema hosting manifest iz izvora fc1edfb54c24fb7240ef904d1fb888a2e8744614. Laboratorijski SHA-256 0fbc36ca43f475dba3f3a9bef6d32a010d7239971542845faec37bbe0fe5eff6 za 3342 stavke nije hosting otisak. 3341 putanja za pregled posle uklanjanja probne konfiguracije. Isključiti most, alate, seed, laboratorijske tajne, sesije i lokalne baze. Sprečiti učitavanje roditeljske konfiguracije kad lokalna nedostaje. Bez PHP-a i bez oslanjanja na roditelja.
+- Pre dozvole privatno fiksirati termin, operatora, kontakt, R, marker, otiske 27512, izvora, kopije, novog manifesta i postupka povratka. Predlog van weba P = $HOME/deploy-tools/27611/<jedinstveni-ID> sa old, new, quarantine i journal, 0700, isti filesystem. Potvrditi tačne putanje i podršku za trajni dnevnik, fsync i renameat2 NOREPLACE. Dokazati oporavak posle gubitka procesa. Laboratorijski proof.py nije instalater. Potrebna je pregledana i testirana podrška u dozvoljenom deployment/deploy-staging.sh. Bez dokaza ne koristiti changed, full niti ručno kopiranje kao zamenu.
+- Vlasnik potvrđuje mirovanje i dokaz podrške za alternativne ulaze bez pristupa produkciji. Codex ponavlja samo promenljive kontrole C1, brave i potvrdu da nema keširanog ili nezaštićenog ulaza. Ne menjati R ili R/.htaccess ni na trenutak. Pod zaštitom 27512 uporediti kandidat u new sa manifestom. Za svaki potez trajno beležiti nameru, proveriti identitet, pomeriti samo odobrenu neposrednu stavku bez prepisivanja, sinhronizovati direktorijume i evidentirati ishod. Sve staro prvo u old. Tek kada je stara kopija kompletna i u R ostane samo zabrana, unositi novo. Provera celog stabla, prava, zabrane i odvojenosti baza. Ne predstavljati istorijski marker kao novi deploy. Bez inicijalizacije.
+- Pri grešci zadržati zabranu i obavestiti vlasnika. Posle prekida prvo utvrditi jedinstvenu lokaciju svake stavke iz dnevnika i otisaka. Samo pri nedvosmislenom stanju i odobrenom povratku izdvojiti sve novo u quarantine pre vraćanja starog iz old. Potvrditi kompletan stari manifest, konfiguracionu vezu, marker i 27512 bez WP-a. Bez prepisivanja baza, brisanja, ponavljanja prenosa ili automatskog vraćanja servisnih postavki. Neizvesnost znači STOP pod zabranom.
+
+### Zasebne kasnije odluke
+
+- Prvi udaljeni PHP samo pod 27512 posle ciljane probe PHP 8.2, provere CLI i web profila, odvojenih ključeva, sesija i priloga van weba, zaštite pre MU plugina, automatizacije, zabrane stvarnog maila, plaćanja, webhookova, drugih isporuka i poslova. Potrebna izričita odluka o preostalim rizicima deljenog naloga. Docker nije dokaz mrežne izolacije hostinga. Samo sintetički nalozi i 50 oglasa, novi ID-evi stranica, staging i kanonski HTTPS.
+- Privatni pristup posebno. Prvo bezazlena proba iza neprekidne zaštite, TLS, kontrola pre PHP-a i cache-a za sve ulaze, medije, direktne putanje i alternativne URL-ove, dokaz povratka na 27512 bez javnog intervala. Nema uklanjanja zabrane radi probe. Proveriti anonimno pre i posle sesije, hladan i topao cache, vlasnički pristup, početnu, Poslove, pretragu, detalj, prijavu, dashboard i odjavu na desktopu i mobilnom. Bez ovih dokaza nema PASS.
+
+### Evidencija ove pripreme
+
+Provereni udaljeni izvori i prethodni dokazi. Nema novih izvršnih testova, SSH, hPanela, backupa, DB pristupa, deploya, WP bootstrapa, promena aplikacije ili radnog Dockera. Rollback nije bio potreban. Jedina objava je ovaj izveštaj i reports/latest.md.
+
+Production touched: NO
