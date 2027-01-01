@@ -1,24 +1,23 @@
 # Codex Execution Report
 
-- Task: Zadatak 2.76.11 — C2 potvrda cache stanja i C3 kompatibilnost
+- Task: Zadatak 2.76.11 — C2 read-only baza i lokalni oporavak C3
 - Task ID: 2.76.11
 - Result: PARTIAL
-- Recorded at (UTC): 2027-01-01T21:58:32Z
+- Recorded at (UTC): 2027-01-01T22:28:30Z
 - Source branch: feature/task-2.76.11-private-staging
-- Source HEAD: de2a54d89440aacc3617376212f8e6b12cb7c955
+- Source HEAD: 9bc499346bfd23e0a93fee9cdadf66be2643e17d
 - Source working tree clean: YES
 - Staging deploy marker: 4340255ac3909ee3f3f83de864244e881c87f09c
 - Staging environment: not checked
 
 ## Task report
 
-## 2.76.11 — C2, izdvojena baza još nije kreirana. Ukupno PARTIAL.
+## 2.76.11 — C2 završen, C3 delimično pripremljen, ukupno PARTIAL
 
-Termin 01.01.2027. 21:27:55 – 02.01.2027. 01:27:55 Europe/Belgrade. Nastavak prethodnog izveštaja 534ba99e9fa9311d966bbc745260d2516082293d. Bez ponavljanja mrežnih proba i C1.
+Nastavak u terminu 01.01.2027. 21:27:55 – 02.01.2027. 01:27:55 Europe/Belgrade. Prethodni izveštaj a044e207cdeeef1aa0aa0a3c485e86abd2478e96.
 
-- Prema dostavljenoj potvrdi Hostingera Object Cache/Memcached za staru staging instalaciju je neaktivan, serverski page cache isključen, LiteSpeed dodatak aktivan. Nema potrebe za deaktivacijom. Ne postoji host kontrola koja trajno zaključava drop-in. Nije menjan. Za novu instalaciju izostaviti LiteSpeed i drop-in, proveriti odsustvo pre PHP-a i pri svakoj promeni, zaustaviti se ako se ponovo pojavi. Ovo nije dokaz budućeg runtime stanja.
-- Podrška potvrđuje da nema aktivnog CDN cilja za čišćenje. Posebno brisanje svih starih kopija nije dokazano. Nema zahteva za globalno čišćenje. Ranije 12/12 pojedinačnih proba odbijeno. Zadržati zabranu do provere privatnog pristupa.
-- SSH ciljano potvrdio fiksni koren, marker, SHA-256 zabrane 27512, odsustvo vidljivih ciljanih izvršilaca, isti uređaj privatnog odredišta i korena, privatni roditelj 0700. Obe brave oslobođene. Bez upisa.
-- C3 BLOCKED za postojeći model na de2a54d89440aacc3617376212f8e6b12cb7c955. Staro stablo ima 27 neposrednih stavki, pet skrivenih uključujući postojeću autentifikacionu datoteku. Od 12 ugnježdenih .htaccess šest je jednostavna zabrana, šest zahteva pregled. Ukupno 81 nestandardno ime bez kontrolnih znakova, osam u uploads. Raniji lokalni model odbija ova stanja. Nisu pomerani niti prepisani. Potrebno je vezati identitet i dozvoljeni raspored isključivo starog stabla za C1, sačuvati ga kao celinu izvan weba, zadržati stroga pravila za novo i dokazati oporavak. Python 3 i gcc nisu na hosting PATH. Pre prenosa potrebna je testirana prenosiva integracija kroz dozvoljeni deploy postupak.
-- Za nastavak C2 vlasnik kreira zasebnu praznu bazu sa posebnim korisnikom i samo SELECT za početak. Privatni lokalni upitnik izvan Git-a proveren sintetičkim unosom, ACL i DPAPI. Bez unosa stvarnih kredencijala u razgovor. Efektivna prava i prazna šema još nisu potvrđeni.
-- Nema deploya, inicijalizacije, PHP zahteva, testova sajta, izmene cache-a, DNS-a ili poslovnih podataka. Bez promene backupa i originala. Nije bilo rollbacka. Production touched: NO
+- C2 PASS za početnu zasebnu bazu. Prethodno puna prava. Posle intervencije vlasnika read-only provera iz staging konteksta potvrdila identitet novog korisnika i baze, nula tabela, rutina i događaja. Samo SELECT na novoj šemi. Nema drugih utvrđenih privilegija. Prava za inicijalizaciju nisu uključena. Nema prenosa korisnika.
+- Marker, koren i SHA-256 zabrane 27512 potvrđeni. Obe brave otpuštene. Potvrđen alternativni Python 3.11 van PATH sa simbolom renameat2. Nije testirano stvarno premeštanje na serveru. Staro stablo sadrži i ugnježdena pravila sa handler i rewrite direktivama. Nema dozvole da se ona automatski prihvate kao bezopasna.
+- Automatizovana kontrola odbila je ponovno računanje otiska stare baze jer bi postupak čitao pristupne vrednosti iz konfiguracije i obradio kompletan SQL izvoz. Odbijena operacija nije izvršena. Bezbednija provera potvrdila je integritet šifrata C1 i podudaranje zbirnog otiska metapodataka staging stabla sa C1. To ne dokazuje aktuelnu bajt-identičnost fajlova ni sadržaja stare baze. Bez potpunog razrešenja odstupanja i opsega obrade nema zamene.
+- Objavljena lokalna dopuna tools/private27611/C3.md, journal.py i test_c3.py. Udaljeni SHA 9bc499346bfd23e0a93fee9cdadf66be2643e17d. Git diff --check PASS. Docker bez mreže, četiri testa PASS. Sintetički stari raspored sa 12 ugnježdenih pravila i 81 nestandardnim imenom prihvaćen samo uz pojedinačne otiske. Odbijeni pogrešan otisak i dodatno pravilo u kandidatu. Prošlo 30 prekida prenosa i 30 prekida obnove, kao i zasebna obnova u novom kontejneru. Zatvoreni manifest ostaje fb1bc2984633978ab0c035457c8da4c5c846db1c7702fe1c99a32a07a5a37cd3.
+- C3 STOP. Pre prenosa potreban je potvrđen dokaz aktuelnog stanja starog izvora, pregled stvarnih izuzetaka, integracija u dozvoljeni deploy postupak i provera povratka na ciljnom okruženju. D i E nisu pokrenuti. Bez izmene DNS-a, cache-a, PHP bootstrapa, deploya, otvaranja ili rollbacka. Cron nije vraćen. Backup očuvan. Production touched: NO
