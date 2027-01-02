@@ -13,6 +13,30 @@ CUTS = ("intent", "rename", "sync-source", "sync-target", "done")
 
 
 class Tests(unittest.TestCase):
+    def test_hosted(self):
+        from host import assemble, transfer
+        def kill(event, step):
+            if event == "rename" and step == 2:
+                os.kill(os.getpid(), signal.SIGKILL)
+        def fail():
+            raise RuntimeError()
+        for check, hook in [(lambda: None, kill), (fail, lambda *_: None)]:
+            tx = self.create()
+            token = tx.prepare(digest(FIXTURE))
+            with self.assertRaises(RuntimeError):
+                transfer(tx, token, check, hook)
+            self.assertEqual(tx.load(token), (0, "restored"))
+        tx = self.create()
+        for p in sorted(tx.new.rglob("*"), reverse=True):
+            p.rmdir() if p.is_dir() else p.unlink()
+        with open("/input.tar", "rb") as stream:
+            assemble(stream, tx.new)
+        token = tx.prepare(digest(FIXTURE))
+        transfer(tx, token, lambda: None)
+        self.assertEqual(tx.load(token)[1], "closed")
+        tx.execute(token, reverse=True)
+        self.assertEqual(tx.load(token), (0, "restored"))
+
     def create(self, full=False):
         temp = tempfile.TemporaryDirectory(prefix="c3-", dir="/tmp")
         self.addCleanup(temp.cleanup)

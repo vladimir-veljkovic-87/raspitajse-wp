@@ -10,6 +10,24 @@ TARGET_SITE_ROOT="${EXPECTED_TARGET_SITE_ROOT}"
 STATE_FILE="/home/u601262303/deploy-state/raspitajse-staging.commit"
 MANIFEST_FILE="/home/u601262303/deploy-state/raspitajse-staging-communications.manifest"
 
+# Single closed transfer. No checkout, reset, rsync or production fallback.
+if [[ "$MODE" == private-27611 ]]; then
+  [[ "$BRANCH" == feature/task-2.76.11-private-staging && "$PWD" == "$REPO_DIR" ]]
+  [[ "$(pwd -P)" == "$REPO_DIR" && "$(git branch --show-current)" == feature/* ]]
+  [[ "$(git rev-parse HEAD)" == 4340255ac3909ee3f3f83de864244e881c87f09c ]]
+  [[ -z "$(git status --porcelain)" && "$3" =~ ^[a-f0-9]{40}$ ]]
+  [[ "$(git rev-parse "refs/remotes/origin/$BRANCH")" == "$3" ]]
+  kit=/home/u601262303/deploy-tools/27611
+  [[ "$(realpath -e "$kit")" == "$kit" && -O "$kit" && "$(stat -c %a "$kit")" == 700 ]]
+  for part in deployment/deploy-staging.sh tools/private27611/{host,journal,proof,candidate}.py; do
+    [[ -f "$kit/$part" && ! -L "$kit/$part" ]]
+    git show "$3:$part" | cmp -s - "$kit/$part"
+  done
+  [[ "${BASH_SOURCE[0]}" == "$kit/deployment/deploy-staging.sh" ]]
+  shift 3
+  exec /opt/alt/python311/bin/python3 -IB -c 'import sys,runpy;sys.path.insert(0,"/home/u601262303/deploy-tools/27611/tools/private27611");runpy.run_module("host",run_name="__main__")' "$@"
+fi
+
 ALLOWLIST=(
   "wp-content/themes/superio-child"
   "wp-content/themes/superio"
