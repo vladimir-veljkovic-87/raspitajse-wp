@@ -20,7 +20,7 @@ MARKER = HOME / "deploy-state/raspitajse-staging.commit"
 SOURCE = "fc1edfb54c24fb7240ef904d1fb888a2e8744614"
 OLD = "4340255ac3909ee3f3f83de864244e881c87f09c"
 EXPECTED = "fb1bc2984633978ab0c035457c8da4c5c846db1c7702fe1c99a32a07a5a37cd3"
-END = 1798872840
+END = 1798907520
 PATHS = ("wp-includes wp-admin wp-settings.php wp-load.php wp-blog-header.php "
          "index.php wp-login.php wp-content/mu-plugins/raspitajse-job-seo.php "
          "tools/private27610/guard.php tools/private27610/detail.php").split()
