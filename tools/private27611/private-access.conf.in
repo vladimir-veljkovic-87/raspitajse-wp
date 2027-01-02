@@ -1,0 +1,23 @@
+# Review template only. Install only behind independently verified ingress.
+ErrorDocument 401 "Authentication required"
+ErrorDocument 403 "Forbidden"
+ErrorDocument 404 "Not found"
+Header always set Cache-Control "private, no-store, max-age=0"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+AuthType Basic
+AuthName "Private preview"
+AuthUserFile "@PASSWORD_FILE@"
+<RequireAll>
+  Require expr "%{HTTPS} == 'on' && %{HTTP_HOST} == 'stage.raspitajse.com'"
+  Require valid-user
+</RequireAll>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^stage\.raspitajse\.com$
+RewriteRule ^ - [F,L]
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(?:wp-config\.php|wp-cron\.php|xmlrpc\.php|wp-admin/(?:setup-config|install|upgrade)\.php|wp-content/uploads/.*\.php)(?:/|$) - [F,L,NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
