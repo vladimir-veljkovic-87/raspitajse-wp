@@ -88,7 +88,7 @@ async function denied(auth,code){
       await p.getByRole('link',{name:'Obriši filtere'}).click();
       assert.equal(await p.locator('h2 b').innerText(),'50');
       console.log('PASS home/search/detail',width);
-      if(width===1440){
+      if(width===1440 || process.argv[3]==='--mobile-admin'){
         step='wp login';
         await go('/wp-login.php');
         await p.locator('#user_login').fill('operator');
